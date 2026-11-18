@@ -8,7 +8,7 @@ use super::{Me, WriteOutcome, ensure_allowed, issue_key, issue_project, me_of, r
 use crate::adf::{self, Media, Mentionable};
 use crate::db::Db;
 use crate::error::{AppError, AppResult};
-use crate::issues::store_comment;
+use crate::issues::{browse_url, store_comment};
 use crate::jira::capability::Capability;
 use crate::jira::dto::Comment;
 use crate::store::settings::Settings;
@@ -36,7 +36,9 @@ pub async fn add_comment(
         .into_iter()
         .map(Mentionable::from)
         .collect();
-    let body = adf::from_markdown(&text, &people);
+    let mut body = adf::from_markdown(&text, &people);
+    let site_url = &settings.connection.site_url;
+    adf::link_issue_keys(&mut body, &|key| browse_url(site_url, key));
     let change = super::sent::typed("Comment", &text);
     let html = adf::to_html(&body, &Media::default()).unwrap_or_default();
     let text = html_to_text(&html);

@@ -133,7 +133,8 @@ and turns it into ADF (`adf::from_markdown`, [ADR 0063](adr/0063-comments-are-wr
 strike-through, code, links, lists, quotes, headings, code blocks and rules; a line break is a hard break, bare
 `http(s)://` addresses become links, raw HTML stays text). `@Full Name` of someone `writes::mentionable` lists
 (the issue's Space's active team without me; command `issue_mentionable`) becomes an ADF mention, so Jira
-notifies them ([ADR 0064](adr/0064-comment-mentions-come-from-the-space-team.md)). The comment shows in the activity at once as a `cache.comment` row with
+notifies them ([ADR 0064](adr/0064-comment-mentions-come-from-the-space-team.md)). Issue keys (`NW-123`, between
+word boundaries) outside code and links become links to `<site>/browse/<key>` (`adf::link_issue_keys`). The comment shows in the activity at once as a `cache.comment` row with
 the id `pending:<random>` by the connected account, and the issue's `comment_count` goes up, so the fetch that
 brings Jira's comment records no change and the own comment isn't unread. Both comment replacements (the sync's
 and `issue_sync_comments`) keep `pending:` rows. Jira accepts: its answer replaces the pending row

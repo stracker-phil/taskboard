@@ -11,10 +11,12 @@
 mod blocks;
 mod from_markdown;
 mod inline;
+mod issue_keys;
 mod markdown;
 mod media;
 
 pub use from_markdown::{Mentionable, from_markdown};
+pub use issue_keys::link_issue_keys;
 pub use markdown::to_markdown;
 pub use media::{File, Media, is_inline_image};
 
