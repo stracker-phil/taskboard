@@ -109,6 +109,7 @@ pub fn handlers() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         crate::issues::commands::issue_forget,
         crate::issues::commands::issue_activity,
         crate::issues::commands::issue_related,
+        crate::issues::commands::issue_at_link,
         crate::issues::commands::issue_sync_comments,
         crate::issues::commands::issue_web_links,
         crate::issues::commands::issue_markdown,

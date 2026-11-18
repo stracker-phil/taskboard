@@ -193,6 +193,7 @@ export function createApiMock(): Api {
     issueGet: vi.fn(async (id: string): Promise<IssueDetail> => issueDetail({ id })),
     issueActivity: vi.fn().mockResolvedValue([]),
     issueRelated: vi.fn(async (): Promise<Related> => ({ children: { open: [], done: [] }, links: [] })),
+    issueAtLink: vi.fn(async (): Promise<string | null> => null),
     issueWebLinks: vi.fn().mockResolvedValue([]),
     issueMarkdown: vi.fn().mockResolvedValue("# Demo issue\n"),
     issueSyncWebLinks: vi.fn().mockResolvedValue(false),

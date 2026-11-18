@@ -603,7 +603,9 @@ view with its place intact).
   a refetch from Jira, which drops them, doesn't leave the pull requests and web links missing.
 - Rich text is rendered by Rust from ADF ([ADR 0036](adr/0036-rich-text-renders-from-adf-not-renderedfields.md),
   [jira.md](jira.md#rich-text-adf)) and sanitized (`lib/jiraHtml.ts`,
-  [ADR 0027](adr/0027-jira-html-is-sanitised-and-shows-no-remote-content.md)): links open in the browser, remote
+  [ADR 0027](adr/0027-jira-html-is-sanitised-and-shows-no-remote-content.md)): a `<site>/browse/<key>` link to an
+  issue Taskboard holds opens it in the Issue view, on top of the one shown (`issue_at_link`, `useOpenIssueHere`);
+  other links open in the browser, remote
   images and other attachments become chips, and only the renderer's `adf-*` class names and `jira-chip` survive.
   An image attached to the issue shows inline ([ADR 0039](adr/0039-inline-images-come-from-issue-attachments-through-rust.md),
   `InlineImage`): at most the content width, keeping its aspect ratio, radius 8 and a `--hairline` border; while

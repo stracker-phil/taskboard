@@ -10,6 +10,7 @@ mod download;
 mod fetched;
 mod history;
 mod inline_image;
+mod link_target;
 mod markdown;
 mod preview;
 mod related;
@@ -26,6 +27,7 @@ pub use inline_image::{
     INLINE_IMAGE_SCHEME, InlineImage, MAX_INLINE_IMAGE_BYTES, attachment_image, image_path,
     image_response,
 };
+pub use link_target::issue_at_link;
 pub use markdown::{browse_url, issue_markdown};
 pub use preview::{
     attachment_file, attachment_name, cache_root, cached_path, clear as clear_attachment_cache,

@@ -40,6 +40,13 @@ pub async fn issue_forget(state: State<'_, AppState>, id: String) -> AppResult<(
     super::issue_forget(&state.db, id).await
 }
 
+/// The cached issue a link in Jira text browses to on the connected site, if any.
+#[tauri::command]
+pub async fn issue_at_link(state: State<'_, AppState>, href: String) -> AppResult<Option<String>> {
+    let site_url = state.settings.get().connection.site_url;
+    super::issue_at_link(&state.db, &site_url, &href).await
+}
+
 /// Children (an epic's issues, a task's subtasks) and links.
 #[tauri::command]
 pub async fn issue_related(state: State<'_, AppState>, id: String) -> AppResult<Related> {

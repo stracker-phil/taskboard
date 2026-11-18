@@ -5,6 +5,7 @@ import { sanitizeJiraHtml } from "../lib/jiraHtml";
 import { useConnection } from "../queries/settings";
 import { attempt } from "../state/requests";
 import { InlineImage, type InlineImageProps } from "./InlineImage";
+import { useOpenIssueHere } from "./useOpenIssueHere";
 
 const SLOT = "jira-image-slot";
 
@@ -39,8 +40,8 @@ function slotsIn(root: HTMLElement): Slot[] {
   }));
 }
 
-/** Jira's HTML (a description, a comment) of one issue, sanitized; its links open in the default browser and its
- *  attached images show inline (ADR 0039). */
+/** Jira's HTML (a description, a comment) of one issue, sanitized; a link to an issue Taskboard holds opens it
+ *  here, other links open in the default browser, and its attached images show inline (ADR 0039). */
 export function JiraHtml({ html, issueId, className }: { html: string; issueId: string; className?: string }) {
   const { data: connection } = useConnection();
   const site = connection?.connection.siteUrl;
@@ -50,12 +51,17 @@ export function JiraHtml({ html, issueId, className }: { html: string; issueId: 
   useLayoutEffect(() => {
     setSlots(root.current ? slotsIn(root.current) : []);
   }, [clean]);
+  const openIssue = useOpenIssueHere();
   const openLink = (e: MouseEvent) => {
     const link = e.target instanceof Element ? e.target.closest("a") : null;
     if (!link) return;
     e.preventDefault();
     const href = link.getAttribute("href");
-    if (href) void attempt(api.openUrl(href), "Could not open the link");
+    if (!href) return;
+    void attempt(api.issueAtLink(href), "Could not open the link").then((id) => {
+      if (id) openIssue(id);
+      else void attempt(api.openUrl(href), "Could not open the link");
+    });
   };
   return (
     <>

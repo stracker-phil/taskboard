@@ -7,7 +7,9 @@ vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await impo
 
 import { api } from "../api";
 import { createQueryClient } from "../queries/queryClient";
+import { resetStore, useStore } from "../state/store";
 import { connectionView } from "../test/jira";
+import { nav } from "../test/nav";
 import { JiraHtml } from "./JiraHtml";
 
 const mocked = vi.mocked(api, true);
@@ -46,8 +48,8 @@ describe("JiraHtml", () => {
     const event = new MouseEvent("click", { bubbles: true, cancelable: true });
     screen.getByRole("link", { name: "Spec" }).dispatchEvent(event);
 
-    expect(mocked.openUrl).toHaveBeenCalledWith("https://example.com/spec");
     expect(event.defaultPrevented).toBe(true);
+    await vi.waitFor(() => expect(mocked.openUrl).toHaveBeenCalledWith("https://example.com/spec"));
   });
 
   it("opens a relative link on the Jira site once the connection is known", async () => {
@@ -56,7 +58,55 @@ describe("JiraHtml", () => {
     await vi.waitFor(() => expect(screen.getByRole("link", { name: "NW-1" })).toHaveAttribute("href", "https://example.atlassian.net/browse/NW-1"));
     await userEvent.click(screen.getByRole("link", { name: "NW-1" }));
 
-    expect(mocked.openUrl).toHaveBeenCalledWith("https://example.atlassian.net/browse/NW-1");
+    await vi.waitFor(() => expect(mocked.openUrl).toHaveBeenCalledWith("https://example.atlassian.net/browse/NW-1"));
+  });
+
+  describe("a link to an issue Taskboard holds", () => {
+    const HREF = "https://example.atlassian.net/browse/NW-42";
+    const LINK = `<p><a href="${HREF}">NW-42</a></p>`;
+
+    beforeEach(() => {
+      resetStore();
+      mocked.issueAtLink.mockResolvedValue("10042");
+      mocked.navCurrent.mockResolvedValue(nav({ listId: 11, viewId: 101 }));
+    });
+
+    it("asks the core about the clicked address", async () => {
+      renderHtml(LINK);
+
+      await userEvent.click(screen.getByRole("link", { name: "NW-42" }));
+
+      expect(mocked.issueAtLink).toHaveBeenCalledWith(HREF);
+    });
+
+    it("opens it on top of the shown issue, keeping that one below, and not in the browser", async () => {
+      useStore.getState().openIssue("10001", { listId: 11, viewId: 101 });
+      renderHtml(LINK);
+
+      await userEvent.click(screen.getByRole("link", { name: "NW-42" }));
+
+      await vi.waitFor(() => expect(useStore.getState().issueView?.stack).toEqual(["10001", "10042"]));
+      expect(mocked.openUrl).not.toHaveBeenCalled();
+    });
+
+    it("opens the Issue view over the current view when none is open", async () => {
+      renderHtml(LINK);
+      await vi.waitFor(() => expect(mocked.navCurrent).toHaveBeenCalled());
+      await userEvent.click(screen.getByRole("link", { name: "NW-42" }));
+
+      await vi.waitFor(() => expect(useStore.getState().issueView).toEqual({ origin: { listId: 11, viewId: 101 }, stack: ["10042"] }));
+      expect(mocked.openUrl).not.toHaveBeenCalled();
+    });
+
+    it("opens the address in the browser when the core finds no such issue", async () => {
+      mocked.issueAtLink.mockResolvedValue(null);
+      renderHtml(LINK);
+
+      await userEvent.click(screen.getByRole("link", { name: "NW-42" }));
+
+      await vi.waitFor(() => expect(mocked.openUrl).toHaveBeenCalledWith(HREF));
+      expect(useStore.getState().issueView).toBeNull();
+    });
   });
 
   it("does nothing when a link without an address is clicked", async () => {

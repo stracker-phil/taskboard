@@ -247,6 +247,8 @@ export const api = {
   issueForget: (id: string) => invoke<void>("issue_forget", { id }),
   issueActivity: (id: string) => invoke<ActivityItem[]>("issue_activity", { id }),
   issueRelated: (id: string) => invoke<Related>("issue_related", { id }),
+  /** The id of the issue Taskboard holds that a link in Jira text browses to on the site; null for any other link. */
+  issueAtLink: (href: string) => invoke<string | null>("issue_at_link", { href }),
   /** The command palette's issues (by key and full text) and filter lists for the typed text; a scope searches one kind with room for more. */
   paletteQuery: (text: string, scope: PaletteScope = "all") => invoke<PaletteResults>("palette_query", { text, scope }),
   /** The filter lists that only search for text (the palette's saved searches). */
