@@ -12,7 +12,9 @@ import { useJiraChange } from "./useJiraChanges";
 /** Absent while changes to Jira, or comments, are off. */
 export function CommentBox({ issueId }: { issueId: string }) {
   const jiraChanges = useJiraChange("comment");
-  const [text, setText] = useState("");
+  const text = useStore((s) => s.commentDrafts[issueId] ?? "");
+  const setDraft = useStore((s) => s.setCommentDraft);
+  const setText = (next: string) => setDraft(issueId, next);
   const [sending, setSending] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const mention = useMentionPicker(issueId, jiraChanges, text);

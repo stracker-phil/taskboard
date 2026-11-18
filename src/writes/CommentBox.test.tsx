@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -143,6 +143,83 @@ describe("CommentBox", () => {
     await vi.waitFor(() => expect(toasts()).toEqual([["error", "Could not add the comment: No permission to comment"]]));
     expect(input).toHaveValue("Ready for review");
     expect(input).toBeEnabled();
+  });
+
+  describe("drafts per issue", () => {
+    const client = createQueryClient();
+    const boxFor = (...ids: string[]) => (
+      <QueryClientProvider client={client}>
+        {ids.map((id) => (
+          <section key={id} aria-label={`Issue ${id}`}>
+            <CommentBox issueId={id} />
+          </section>
+        ))}
+      </QueryClientProvider>
+    );
+    const boxIn = (id: string) => within(screen.getByRole("region", { name: `Issue ${id}` })).findByRole("combobox", { name: "Add a comment" });
+
+    it("shows an empty box for another issue when the same box switches to it, and brings the draft back on return", async () => {
+      const view = render(<QueryClientProvider client={client}><CommentBox issueId="10042" /></QueryClientProvider>);
+      await userEvent.type(await box(), "Draft for A");
+
+      view.rerender(<QueryClientProvider client={client}><CommentBox issueId="10077" /></QueryClientProvider>);
+      expect(await box()).toHaveValue("");
+
+      view.rerender(<QueryClientProvider client={client}><CommentBox issueId="10042" /></QueryClientProvider>);
+      expect(await box()).toHaveValue("Draft for A");
+    });
+
+    it("shares the text between two boxes for the same issue", async () => {
+      render(
+        <QueryClientProvider client={client}>
+          <section aria-label="Issue first"><CommentBox issueId="10042" /></section>
+          <section aria-label="Issue second"><CommentBox issueId="10042" /></section>
+        </QueryClientProvider>,
+      );
+
+      await userEvent.type(await boxIn("first"), "Seen in both");
+
+      expect(await boxIn("second")).toHaveValue("Seen in both");
+    });
+
+    it("keeps the text of two boxes for different issues apart", async () => {
+      render(boxFor("10042", "10077"));
+
+      await userEvent.type(await boxIn("10042"), "About A");
+      await userEvent.type(await boxIn("10077"), "About B");
+
+      expect(await boxIn("10042")).toHaveValue("About A");
+      expect(await boxIn("10077")).toHaveValue("About B");
+    });
+
+    it("clears the draft once the comment is sent, so a new box for that issue is empty", async () => {
+      mocked.issueComment.mockResolvedValue({ done: "Commented on NW-1042", reverse: null });
+      const view = render(boxFor("10042"));
+      const input = await boxIn("10042");
+      await userEvent.type(input, "Ready for review");
+      await userEvent.click(screen.getByRole("button", { name: "Comment" }));
+      await vi.waitFor(() => expect(input).toHaveValue(""));
+
+      view.unmount();
+      render(boxFor("10042"));
+
+      expect(await boxIn("10042")).toHaveValue("");
+    });
+
+    it("keeps the draft when the send is refused", async () => {
+      mocked.issueComment.mockRejectedValue({ kind: "auth", message: "No permission to comment", code: null });
+      const view = render(boxFor("10042"));
+      const input = await boxIn("10042");
+      await userEvent.type(input, "Ready for review");
+      await userEvent.click(screen.getByRole("button", { name: "Comment" }));
+      await vi.waitFor(() => expect(toasts()).toEqual([["error", "Could not add the comment: No permission to comment"]]));
+      expect(input).toBeEnabled();
+
+      view.unmount();
+      render(boxFor("10042"));
+
+      expect(await boxIn("10042")).toHaveValue("Ready for review");
+    });
   });
 
   describe("height", () => {

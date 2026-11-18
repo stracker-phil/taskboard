@@ -170,7 +170,7 @@ export function Activity({ id }: { id: string }) {
           ))}
         </div>
       </header>
-      <CommentBox issueId={id} />
+      <CommentBox key={id} issueId={id} />
       <div className="activity__list">
         {shown.length === 0 ? <p className="activity__empty">Nothing here yet.</p> : <ActivityList items={shown} issueId={id} />}
       </div>

@@ -139,7 +139,9 @@ brings Jira's comment records no change and the own comment isn't unread. Both c
 and `issue_sync_comments`) keep `pending:` rows. Jira accepts: its answer replaces the pending row
 (`issues::store_comment`) in the transaction that stores the fetched issue. Jira refuses: the row and the count go
 and the box keeps the text. There is no reverse; editing and deleting comments aren't built. The box sits above
-the Issue view's activity (`CommentBox`): ⌘↩ sends, esc leaves it. Typing `@` and letters opens the people to
+the Issue view's activity (`CommentBox`): ⌘↩ sends, esc leaves it. Unsent text is a draft of that issue
+(`commentDrafts` in the page's store): it comes back with the issue, every tab showing the issue shares it, and
+it is gone when Taskboard quits. Typing `@` and letters opens the people to
 mention under the caret (`MentionList`, `writes/mentions.ts`); ↑↓ move, ↩ or ⇥ insert `@Full Name `, esc hides it.
 
 ## Titles
