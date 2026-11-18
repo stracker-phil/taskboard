@@ -192,7 +192,7 @@ function IssueMain({ issue, origin }: { issue: IssueDetail; origin: IssueOrigin 
       {issue.since && <SinceBanner since={issue.since} onMarkSeen={() => void attempt(api.issuesMarkSeen([issue.id]), "Could not mark it read")} />}
       <FieldGrid issue={issue} onOpenEpic={openRelated} />
       <PullRequests id={issue.id} variant="issue" />
-      {related && <Links links={related.links} onOpen={openRelated} />}
+      {related && <Links issueId={issue.id} links={related.links} onOpen={openRelated} />}
       <section className="issue-main__description" aria-label="Description">
         <h2>Description</h2>
         {issue.descriptionHtml && hasContent(issue.descriptionHtml) ? (

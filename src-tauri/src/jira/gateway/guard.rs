@@ -119,6 +119,7 @@ const RULES: &[Rule] = &[
         &[Literal("issue"), IssueIdOrKey, Literal("remotelink")],
         &[],
     ),
+    write(Post, &[Literal("issueLink")], &[]),
     write(
         Put,
         &[Literal("issue"), IssueIdOrKey, Literal("assignee")],

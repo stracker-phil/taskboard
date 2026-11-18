@@ -82,6 +82,8 @@ pub trait Source: Send + Sync {
         url: &'a str,
         title: &'a str,
     ) -> Answer<'a, String>;
+    /// Write: links the issue (by id) to the other one (by key) with “relates to”.
+    fn add_issue_link<'a>(&'a self, issue_id: &'a str, other_key: &'a str) -> Answer<'a, ()>;
     /// Write: sets the issue's (by id) priority by name.
     fn set_priority<'a>(&'a self, issue_id: &'a str, name: &'a str) -> Answer<'a, ()>;
     /// Write: renames the issue (by id).

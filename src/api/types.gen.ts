@@ -186,7 +186,7 @@ export type BulkStatus = { statusName: string, style: Style,
  */
 changes: Array<IssueChange>, };
 
-export type Capability = "account" | "projects" | "issues" | "issueDetails" | "checkQueries" | "assign" | "changeStatus" | "changePriority" | "changeTitle" | "comment" | "addWebLink";
+export type Capability = "account" | "projects" | "issues" | "issueDetails" | "checkQueries" | "assign" | "changeStatus" | "changePriority" | "changeTitle" | "comment" | "addWebLink" | "linkIssues";
 
 /**
  * A capability as Settings → Connection shows it.

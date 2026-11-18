@@ -5,6 +5,7 @@ mod bulk;
 pub mod commands;
 mod comment;
 mod drop;
+mod issue_link;
 mod offers;
 mod pending;
 mod priority;
@@ -24,6 +25,7 @@ pub use bulk::{
 };
 pub use comment::{MAX_COMMENT_CHARS, add_comment, mentionable};
 pub use drop::{DropOutcome, DropTarget, DropTargets, ViewGroup, arrange, drop_on, drop_targets};
+pub use issue_link::add_issue_link;
 pub use offers::Offers;
 pub use pending::{forget_all, overlay};
 pub use priority::{Priorities, priorities};

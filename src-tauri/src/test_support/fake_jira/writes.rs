@@ -69,6 +69,65 @@ pub fn add_remote_link(site: &mut Content, id_or_key: &str, body: &Value) -> Res
     )
 }
 
+/// `POST /issueLink` with `{ "type": { "name" }, "outwardIssue": { "key" }, "inwardIssue": { "key" } }`: both
+/// issues get the link in `issuelinks` and a newer `updated`, answered `201` with an empty body like Jira. An issue
+/// that is missing or hidden is Jira's `404`, and so is a link type other than "Relates".
+pub fn add_issue_link(site: &mut Content, body: &Value) -> Response {
+    let key_of = |side: &str| body[side]["key"].as_str().unwrap_or_default().to_string();
+    let (outward_key, inward_key) = (key_of("outwardIssue"), key_of("inwardIssue"));
+    let (Some(outward), Some(inward)) = (
+        visible_issue(site, &outward_key).map(link_target),
+        visible_issue(site, &inward_key).map(link_target),
+    ) else {
+        return Response::json(404, json!({ "errorMessages": ["Issue Does Not Exist"] }));
+    };
+    let kind = body["type"]["name"].as_str().unwrap_or_default();
+    if kind != "Relates" {
+        return Response::json(
+            404,
+            json!({ "errorMessages": [format!("No issue link type with name '{kind}' found.")] }),
+        );
+    }
+    let kind = json!({ "id": "10003", "name": "Relates", "inward": "relates to", "outward": "relates to" });
+    let now = site.now;
+    for (holder, entry) in [
+        (
+            &outward_key,
+            json!({ "id": format!("{outward_key}-{inward_key}"), "type": kind, "inwardIssue": inward }),
+        ),
+        (
+            &inward_key,
+            json!({ "id": format!("{outward_key}-{inward_key}"), "type": kind, "outwardIssue": outward }),
+        ),
+    ] {
+        if let Some(issue) = visible_issue_mut(site, holder) {
+            let links = &mut issue["fields"]["issuelinks"];
+            match links.as_array_mut() {
+                Some(list) => list.push(entry),
+                None => *links = json!([entry]),
+            }
+            stamp_after(issue, now);
+        }
+    }
+    Response::raw(201, "text/plain", "")
+}
+
+/// An issue as another issue's link shows it: ids and the summary, status, priority and type.
+fn link_target(issue: &Value) -> Value {
+    let fields = &issue["fields"];
+    json!({
+        "id": issue["id"],
+        "key": issue["key"],
+        "self": format!("{}/rest/api/3/issue/{}", crate::test_support::demo::SITE_URL, issue["id"].as_str().unwrap_or_default()),
+        "fields": {
+            "summary": fields["summary"],
+            "status": fields["status"],
+            "priority": fields["priority"],
+            "issuetype": fields["issuetype"],
+        },
+    })
+}
+
 /// The priorities every demo issue may take, Jira's defaults.
 const PRIORITIES: [(&str, &str); 5] = [
     ("1", "Highest"),

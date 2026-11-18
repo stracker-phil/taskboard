@@ -27,6 +27,7 @@ impl Endpoint {
             Self::AssignIssue { .. } => "Saving the assignee",
             Self::AddComment { .. } => "Sending the comment",
             Self::AddRemoteLink { .. } => "Adding the web link",
+            Self::AddIssueLink { .. } => "Linking the issues",
         }
     }
 }

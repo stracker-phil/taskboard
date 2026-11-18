@@ -70,6 +70,12 @@
 .issue-links__row { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .issue-links__relation { flex: none; width: 110px; font-size: 13px; color: var(--text-muted); white-space: nowrap; }
 .issue-links__relation::first-letter { text-transform: uppercase; }
+.issue-links__add { display: inline-flex; align-items: center; gap: 5px; }
+/* "Link issue": the key, the fixed relation, then the buttons on one line. */
+.issue-link-form { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+.issue-link-form__key { width: 140px; text-transform: uppercase; }
+.issue-link-form__key::placeholder { text-transform: none; }
+.issue-link-form__relation { flex: 1; font-size: 13px; color: var(--text-muted); }
 
 /* Pull requests: between the field grid and the links, in the field grid's label column, with a hairline
    above and below; the status fades in when gh answers. */

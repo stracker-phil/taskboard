@@ -4,10 +4,14 @@ import { useState } from "react";
 import type { IssueLink, Related as RelatedData, RelatedIssue } from "../api";
 import { Avatar } from "../components/issue/Avatar";
 import { StatusSquare } from "../components/issue/StatusSquare";
+import { AddIssueLink } from "../writes/AddIssueLink";
+import { useJiraChange } from "../writes/useJiraChanges";
 
-/** "Blocks NW-1051 …": the issue's links; a cached linked issue opens in this view. */
-export function Links({ links, onOpen }: { links: IssueLink[]; onOpen: (id: string) => void }) {
-  if (links.length === 0) return null;
+/** "Blocks NW-1051 …": the issue's links; a cached linked issue opens in this view. While linking issues is allowed,
+ *  "Link issue" adds one, so the section shows even without links. */
+export function Links({ issueId, links, onOpen }: { issueId: string; links: IssueLink[]; onOpen: (id: string) => void }) {
+  const adding = useJiraChange("linkIssues");
+  if (links.length === 0 && !adding) return null;
   return (
     <section className="issue-links" aria-label="Links">
       {links.map((link) => (
@@ -16,6 +20,7 @@ export function Links({ links, onOpen }: { links: IssueLink[]; onOpen: (id: stri
           <IssueButton issue={link.issue} onOpen={onOpen} compact />
         </div>
       ))}
+      {adding && <AddIssueLink issueId={issueId} />}
     </section>
   );
 }

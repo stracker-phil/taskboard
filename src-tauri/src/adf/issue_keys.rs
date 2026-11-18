@@ -58,7 +58,7 @@ fn split_text_node(node: &Value, browse: &dyn Fn(&str) -> Option<String>) -> Vec
         pieces.push(piece(&text[start..end], Some(href)));
         plain_from = end;
     }
-    if plain_from == 0 {
+    if pieces.is_empty() {
         return vec![node.clone()];
     }
     if plain_from < text.len() {
@@ -67,46 +67,47 @@ fn split_text_node(node: &Value, browse: &dyn Fn(&str) -> Option<String>) -> Vec
     pieces
 }
 
-/// Byte ranges of the issue keys in `text`: capitals (then capitals, digits or `_`), a dash and digits, between
-/// word boundaries.
+/// Byte ranges of the issue keys in `text`, between word boundaries.
 fn keys(text: &str) -> Vec<(usize, usize)> {
     let bytes = text.as_bytes();
-    let word = |b: u8| b.is_ascii_alphanumeric() || b == b'_';
     let mut found = Vec::new();
     let mut i = 0;
     while i < bytes.len() {
-        let starts_word = i == 0 || !word(bytes[i - 1]) && !is_utf8_continuation(bytes[i - 1]);
-        if !(starts_word && bytes[i].is_ascii_uppercase()) {
-            i += 1;
-            continue;
-        }
-        let mut j = i + 1;
-        while j < bytes.len()
-            && (bytes[j].is_ascii_uppercase() || bytes[j].is_ascii_digit() || bytes[j] == b'_')
-        {
-            j += 1;
-        }
-        let digits_from = j + 1;
-        if j < bytes.len() && bytes[j] == b'-' {
-            let mut k = digits_from;
-            while k < bytes.len() && bytes[k].is_ascii_digit() {
-                k += 1;
+        // A non-ASCII letter before the capital (as in `ÄNW-1`) also puts it inside a word.
+        let starts_word = i == 0 || (!is_word(bytes[i - 1]) && bytes[i - 1].is_ascii());
+        match starts_word.then(|| key_end(bytes, i)).flatten() {
+            Some(end) => {
+                found.push((i, end));
+                i = end;
             }
-            let ends_word = k == bytes.len() || !word(bytes[k]);
-            if k > digits_from && ends_word {
-                found.push((i, k));
-                i = k;
-                continue;
-            }
+            None => i += 1,
         }
-        i = j;
     }
     found
 }
 
-/// A non-ASCII letter before the capital (as in `ÄNW-1`) means the key is inside a word.
-fn is_utf8_continuation(b: u8) -> bool {
-    b >= 0x80
+/// The end of a key starting at `start`: a capital, then capitals, digits or `_`, a dash and digits, then a word
+/// boundary.
+fn key_end(bytes: &[u8], start: usize) -> Option<usize> {
+    if !bytes[start].is_ascii_uppercase() {
+        return None;
+    }
+    let run = |from: usize, take: fn(u8) -> bool| {
+        from + bytes[from..].iter().take_while(|&&b| take(b)).count()
+    };
+    let dash = run(start + 1, |b| {
+        b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_'
+    });
+    if bytes.get(dash) != Some(&b'-') {
+        return None;
+    }
+    let end = run(dash + 1, |b| b.is_ascii_digit());
+    let ends_word = bytes.get(end).is_none_or(|&b| !is_word(b));
+    (end > dash + 1 && ends_word).then_some(end)
+}
+
+fn is_word(b: u8) -> bool {
+    b.is_ascii_alphanumeric() || b == b'_'
 }
 
 #[cfg(test)]

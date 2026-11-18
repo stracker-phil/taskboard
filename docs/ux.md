@@ -557,7 +557,8 @@ view with its place intact).
   selectable while a find is active. esc clears the field, then leaves it, then goes back.
 - Main column: type badge · key · comment count (· attachment count, when there are any), the 30/750 title, the field grid (Status, Assignee, Epic chip
   that opens the epic here, Release, Priority, Sprint, then the custom fields opted in for the Issue view that the issue
-  fills, by name), the pull requests, links ("blocks", "is blocked by"), the description,
+  fills, by name), the pull requests, links ("blocks", "is blocked by"; while linking issues is allowed, a "Link
+  issue" button under them grows a one-line form: the key, "relates to", Cancel, Add), the description,
   then each rich text custom field with content (acceptance criteria, steps to reproduce) as its own section
   under its Jira name (`RichFields`; the preview shows them under its description too), Web links other than pull
   requests when there are any (`WebLinks`, also in the preview: a link icon, the title and the host; a row opens its

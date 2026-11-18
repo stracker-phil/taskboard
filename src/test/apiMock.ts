@@ -200,6 +200,7 @@ export function createApiMock(): Api {
     issuePullRequests: vi.fn().mockResolvedValue({ items: [], refreshInMs: null }),
     issueSyncPullRequests: vi.fn().mockResolvedValue({ items: [], refreshInMs: null }),
     issueAddWebLink: vi.fn(async (): Promise<WriteOutcome> => ({ done: "Added the link to NW-1042", reverse: null })),
+    issueAddIssueLink: vi.fn(async (): Promise<WriteOutcome> => ({ done: "Linked NW-1042 to NW-1051", reverse: null })),
     issueSyncHistory: vi.fn().mockResolvedValue(false),
     issueForget: done(),
     issueComment: vi.fn(async (): Promise<WriteOutcome> => ({ done: "Done", reverse: null })),

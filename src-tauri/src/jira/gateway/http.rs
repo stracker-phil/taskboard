@@ -122,8 +122,9 @@ impl Http {
         }
         let is_json = header(CONTENT_TYPE.as_str())
             .is_some_and(|value| value.to_ascii_lowercase().starts_with("application/json"));
-        // A write's `204 No Content` has no body to be JSON.
-        if expect == Expect::Json && (200..300).contains(&status) && status != 204 && !is_json {
+        // A write's `204 No Content`, or an empty `201` (a new issue link), has no body to be JSON.
+        let empty = status == 204 || response.content_length() == Some(0);
+        if expect == Expect::Json && (200..300).contains(&status) && !empty && !is_json {
             return Err(NetError::Unexpected(
                 "Jira answered with something other than JSON".into(),
             ));

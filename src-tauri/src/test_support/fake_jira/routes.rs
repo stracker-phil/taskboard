@@ -62,6 +62,7 @@ pub fn route(site: &mut Content, request: &Recorded) -> Response {
         ("GET", ["issue", key, "comment"]) => comments(site, key, request),
         ("GET", ["issue", key, "remotelink"]) => remote_links(site, key),
         ("POST", ["issue", key, "remotelink"]) => writes::add_remote_link(site, key, &request.body),
+        ("POST", ["issueLink"]) => writes::add_issue_link(site, &request.body),
         ("GET", ["issue", key, "changelog"]) => changelog(site, key, request),
         ("GET", ["attachment", "content", id]) => attachment_content(site, id, request),
         ("POST", ["jql", "parse"]) => parse_jql(&request.body),

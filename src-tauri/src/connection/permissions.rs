@@ -126,6 +126,10 @@ mod tests {
                     capability: Capability::AddWebLink,
                     projects: vec!["NW".into()],
                 },
+                ChangeNotAllowed {
+                    capability: Capability::LinkIssues,
+                    projects: vec!["NW".into()],
+                },
             ]
         );
     }
@@ -148,6 +152,7 @@ mod tests {
                 (Capability::ChangeTitle, ops()),
                 (Capability::Comment, ops()),
                 (Capability::AddWebLink, ops()),
+                (Capability::LinkIssues, ops()),
             ]
         );
     }

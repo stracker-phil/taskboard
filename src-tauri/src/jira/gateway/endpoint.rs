@@ -15,6 +15,8 @@ use crate::jira::site::Site;
 /// Results per search, comment or changelog page.
 pub const PAGE_SIZE: u32 = 100;
 const PROJECT_PAGE_SIZE: u32 = 50;
+/// Jira's default link type, “relates to” both ways; a site that renamed it refuses new links.
+const RELATES: &str = "Relates";
 
 /// Reads may be retried; writes never are.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -101,6 +103,11 @@ pub enum Endpoint {
         url: WebUrl,
         title: LinkTitle,
     },
+    /// Write: links two issues with Jira's “Relates” link type.
+    AddIssueLink {
+        issue: IssueRef,
+        other: IssueRef,
+    },
     /// The fields the issue's edit screen offers, with their allowed values.
     IssueEditMeta {
         issue: IssueRef,
@@ -171,6 +178,7 @@ impl Endpoint {
             Self::SetTitle { .. } => Capability::ChangeTitle,
             Self::AddComment { .. } => Capability::Comment,
             Self::AddRemoteLink { .. } => Capability::AddWebLink,
+            Self::AddIssueLink { .. } => Capability::LinkIssues,
         }
     }
 
@@ -262,6 +270,16 @@ impl Endpoint {
                 Method::POST,
                 &["issue", issue.as_str(), "remotelink"],
                 json!({ "object": { "url": url.as_str(), "title": title.as_str() } }),
+            )
+            .plan(site),
+            Self::AddIssueLink { issue, other } => Rest::write(
+                Method::POST,
+                &["issueLink"],
+                json!({
+                    "type": { "name": RELATES },
+                    "outwardIssue": { "key": issue.as_str() },
+                    "inwardIssue": { "key": other.as_str() },
+                }),
             )
             .plan(site),
             Self::IssueEditMeta { issue } => {

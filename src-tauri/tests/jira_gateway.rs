@@ -77,6 +77,52 @@ mod refused_answers {
     }
 
     #[tokio::test]
+    async fn a_write_answered_with_an_empty_body_succeeds_whatever_its_content_type() {
+        for (status, content_type) in [
+            (201, "text/plain"),
+            (201, "text/html"),
+            (200, "text/plain"),
+            (204, "text/plain"),
+        ] {
+            let fake = FakeJira::start_demo().await;
+            fake.answer_raw(status, &[], content_type, String::new());
+
+            fake.client(TokenKind::Classic)
+                .add_issue_link("101042", "NW-1044")
+                .await
+                .unwrap_or_else(|e| panic!("HTTP {status} {content_type}: {e}"));
+
+            assert_eq!(fake.requests().len(), 1, "HTTP {status} {content_type}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_write_answered_with_a_non_json_body_fails_even_when_it_succeeds() {
+        for status in [200, 201] {
+            let fake = FakeJira::start_demo().await;
+            fake.answer_raw(
+                status,
+                &[],
+                "text/html",
+                "<html><body>Sign in</body></html>".into(),
+            );
+
+            let err = fake
+                .client(TokenKind::Classic)
+                .add_issue_link("101042", "NW-1044")
+                .await
+                .unwrap_err();
+
+            assert_eq!(err.kind(), ErrorKind::Internal, "HTTP {status}");
+            assert!(
+                err.to_string()
+                    .contains("Jira answered with something other than JSON"),
+                "HTTP {status}: {err}"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn an_answer_over_the_size_cap_fails_without_hanging() {
         let fake = FakeJira::start_demo().await;
         fake.answer_raw(

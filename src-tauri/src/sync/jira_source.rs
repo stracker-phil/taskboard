@@ -116,6 +116,10 @@ impl Source for JiraSource {
         Box::pin(self.client.add_remote_link(issue_id, url, title))
     }
 
+    fn add_issue_link<'a>(&'a self, issue_id: &'a str, other_key: &'a str) -> Answer<'a, ()> {
+        Box::pin(self.client.add_issue_link(issue_id, other_key))
+    }
+
     fn set_priority<'a>(&'a self, issue_id: &'a str, name: &'a str) -> Answer<'a, ()> {
         Box::pin(self.client.set_priority(issue_id, name))
     }

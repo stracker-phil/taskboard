@@ -313,6 +313,8 @@ export const api = {
   jiraCapabilitySet: (capability: Capability, enabled: boolean) => invoke<Settings>("jira_capability_set", { capability, enabled }),
   issueComment: (id: string, text: string) => invoke<WriteOutcome>("issue_comment", { id, text }),
   /** `title` null: named after its pull request or address. */
+  /** Links the issue to the one with the typed key (“relates to”). */
+  issueAddIssueLink: (id: string, key: string) => invoke<WriteOutcome>("issue_add_issue_link", { id, key }),
   issueAddWebLink: (id: string, url: string, title: string | null) => invoke<WriteOutcome>("issue_add_web_link", { id, url, title }),
   /** The groups of a view grouped this way that may take the dragged issue. */
   /** `groups`: the view's groups in its order; the issue comes from the group `fromKey`. */

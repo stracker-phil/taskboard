@@ -18,7 +18,7 @@ use taskboard_lib::test_support::demo::ME_EMAIL;
 use taskboard_lib::test_support::fake_jira::{DEMO_TOKEN, FakeJira};
 use taskboard_lib::test_support::{FakeSecrets, temp_config_dir};
 use taskboard_lib::writes::sent::{SentChange, sent_changes};
-use taskboard_lib::writes::{Change, Offers, add_comment, add_web_link, apply};
+use taskboard_lib::writes::{Change, Offers, add_comment, add_issue_link, add_web_link, apply};
 
 const PROJECT_IDS: [&str; 5] = ["10001", "10002", "10003", "10004", "10005"];
 const ALEX: &str = "712020:5a1e0c3f-8d2b-4f61-9c7e-1b2a3c4d5e01";
@@ -146,6 +146,22 @@ impl Rig {
             issue_id.into(),
             SPEC_URL.into(),
             Some("Spec".into()),
+        )
+        .await
+    }
+
+    async fn link_issues(
+        &self,
+        issue_id: &str,
+        other_key: &str,
+    ) -> taskboard_lib::error::AppResult<taskboard_lib::writes::WriteOutcome> {
+        let source = self.ctx.source().unwrap();
+        add_issue_link(
+            &self.ctx.db,
+            &*source,
+            &self.ctx.settings.get(),
+            issue_id.into(),
+            other_key.into(),
         )
         .await
     }
@@ -373,6 +389,42 @@ async fn a_web_link_records_the_start_of_its_address_and_never_all_of_it() {
             false
         )]
     );
+}
+
+#[tokio::test]
+async fn an_issue_link_records_the_key_it_points_to() {
+    let rig = Rig::synced().await;
+
+    rig.link_issues(NW_1042, " nw-1044 ").await.unwrap();
+
+    assert_eq!(
+        rig.record().await,
+        [entry("NW-1042", "Issue link: relates to NW-1044", false)]
+    );
+}
+
+#[tokio::test]
+async fn an_issue_link_jira_refuses_is_recorded_as_refused() {
+    let rig = Rig::synced().await;
+
+    rig.link_issues(NW_1042, "NW-9999").await.unwrap_err();
+
+    assert_eq!(
+        rig.record().await,
+        [entry("NW-1042", "Issue link: relates to NW-9999", true)]
+    );
+}
+
+#[tokio::test]
+async fn an_issue_link_that_is_not_sent_leaves_no_record() {
+    let rig = Rig::synced().await;
+    rig.link_issues(NW_1042, "NW 1044").await.unwrap_err();
+    rig.link_issues(NW_1042, "NW-1042").await.unwrap_err();
+    rig.link_issues("999999", "NW-1044").await.unwrap_err();
+    rig.switch_off(Capability::LinkIssues).await;
+    rig.link_issues(NW_1042, "NW-1044").await.unwrap_err();
+
+    assert_eq!(rig.record().await, []);
 }
 
 #[tokio::test]

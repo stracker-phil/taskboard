@@ -20,10 +20,11 @@ pub enum Capability {
     ChangeTitle,
     Comment,
     AddWebLink,
+    LinkIssues,
 }
 
 impl Capability {
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 12] = [
         Self::Account,
         Self::Projects,
         Self::Issues,
@@ -35,6 +36,7 @@ impl Capability {
         Self::ChangeTitle,
         Self::Comment,
         Self::AddWebLink,
+        Self::LinkIssues,
     ];
 
     /// Changes Jira; the rest only read.
@@ -47,6 +49,7 @@ impl Capability {
                 | Self::ChangeTitle
                 | Self::Comment
                 | Self::AddWebLink
+                | Self::LinkIssues
         )
     }
 
@@ -62,7 +65,8 @@ impl Capability {
             | Self::ChangePriority
             | Self::ChangeTitle
             | Self::Comment
-            | Self::AddWebLink => "write:jira-work",
+            | Self::AddWebLink
+            | Self::LinkIssues => "write:jira-work",
         }
     }
 
@@ -73,7 +77,7 @@ impl Capability {
             Self::ChangeStatus => Some("TRANSITION_ISSUES"),
             Self::ChangePriority | Self::ChangeTitle => Some("EDIT_ISSUES"),
             Self::Comment => Some("ADD_COMMENTS"),
-            Self::AddWebLink => Some("LINK_ISSUES"),
+            Self::AddWebLink | Self::LinkIssues => Some("LINK_ISSUES"),
             Self::Account
             | Self::Projects
             | Self::Issues
@@ -95,6 +99,7 @@ impl Capability {
             Self::ChangeTitle => "Change the title",
             Self::Comment => "Add comments",
             Self::AddWebLink => "Add web links",
+            Self::LinkIssues => "Link issues",
         }
     }
 
@@ -113,6 +118,7 @@ impl Capability {
             Self::ChangeTitle => "Rename an issue in the Issue view or the Preview",
             Self::Comment => "Comment on issues from the Issue view",
             Self::AddWebLink => "Add links such as a pull request to issues",
+            Self::LinkIssues => "Link an issue to another one (“relates to”) from the Issue view",
         }
     }
 }
@@ -152,13 +158,14 @@ mod tests {
     use super::*;
     use std::collections::HashSet;
 
-    const CHANGES: [Capability; 6] = [
+    const CHANGES: [Capability; 7] = [
         Capability::Assign,
         Capability::ChangeStatus,
         Capability::ChangePriority,
         Capability::ChangeTitle,
         Capability::Comment,
         Capability::AddWebLink,
+        Capability::LinkIssues,
     ];
 
     #[test]
@@ -166,7 +173,7 @@ mod tests {
         let unique: HashSet<Capability> = Capability::ALL.into_iter().collect();
 
         assert_eq!(unique.len(), Capability::ALL.len());
-        assert_eq!(unique.len(), 11);
+        assert_eq!(unique.len(), 12);
     }
 
     #[test]
@@ -176,13 +183,13 @@ mod tests {
         assert_eq!(
             flags,
             [
-                false, false, false, false, false, true, true, true, true, true, true
+                false, false, false, false, false, true, true, true, true, true, true, true
             ]
         );
     }
 
     #[test]
-    fn exactly_the_six_kinds_of_write_are_changes() {
+    fn exactly_the_seven_kinds_of_write_are_changes() {
         let changes: Vec<Capability> = Capability::ALL
             .into_iter()
             .filter(|c| c.is_change())
@@ -248,6 +255,7 @@ mod tests {
                 (Capability::ChangeTitle, true),
                 (Capability::Comment, false),
                 (Capability::AddWebLink, true),
+                (Capability::LinkIssues, true),
             ]
         );
     }
@@ -290,6 +298,7 @@ mod tests {
             (Capability::ChangeTitle, "write:jira-work"),
             (Capability::Comment, "write:jira-work"),
             (Capability::AddWebLink, "write:jira-work"),
+            (Capability::LinkIssues, "write:jira-work"),
         ] {
             assert_eq!(capability.scope(), scope, "{capability:?}");
         }
@@ -304,6 +313,7 @@ mod tests {
             (Capability::ChangeTitle, "EDIT_ISSUES"),
             (Capability::Comment, "ADD_COMMENTS"),
             (Capability::AddWebLink, "LINK_ISSUES"),
+            (Capability::LinkIssues, "LINK_ISSUES"),
         ] {
             assert_eq!(
                 capability.jira_permission(),
@@ -344,6 +354,22 @@ mod tests {
         assert_eq!(
             serde_json::to_value(Capability::ChangeTitle).unwrap(),
             serde_json::json!("changeTitle")
+        );
+    }
+
+    #[test]
+    fn linking_issues_is_a_labeled_change_after_the_web_links() {
+        let position = |c: Capability| Capability::ALL.iter().position(|&x| x == c).unwrap();
+
+        assert_eq!(Capability::LinkIssues.label(), "Link issues");
+        assert!(Capability::LinkIssues.is_change());
+        assert_eq!(
+            position(Capability::LinkIssues),
+            position(Capability::AddWebLink) + 1
+        );
+        assert_eq!(
+            serde_json::to_value(Capability::LinkIssues).unwrap(),
+            serde_json::json!("linkIssues")
         );
     }
 

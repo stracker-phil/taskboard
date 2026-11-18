@@ -1,7 +1,7 @@
 # Writes
 
 `src-tauri/src/writes/` changes Jira: it assigns issues (`assign.rs`), moves them along their workflow
-(`transition.rs`), sets their priority (`priority.rs`), renames them (`title.rs`), adds comments (`comment.rs`) and web links (`web_link.rs`) ([ADR 0044](adr/0044-writes-show-at-once-and-settle-after-jira.md)).
+(`transition.rs`), sets their priority (`priority.rs`), renames them (`title.rs`), adds comments (`comment.rs`), web links (`web_link.rs`) and issue links (`issue_link.rs`) ([ADR 0044](adr/0044-writes-show-at-once-and-settle-after-jira.md)).
 Every write is an allowlisted gateway endpoint with `Access::Write` ([jira.md](jira.md#gateway-and-allowlist)),
 sent once and never retried.
 
@@ -11,7 +11,7 @@ sent once and never retried.
 - The user: Settings → Connection → Changes → **Allow changes to Jira** (`behaviour.allowJiraChanges`, off by
   default; the debug build turns it on when it first connects to the fake Jira), then each kind of change on its own
   (`behaviour.disabledChanges`: Change the assignee, Change the status, Change the priority, Change the title, Add
-  comments, Add web links). Off, a write fails as `invalid_input` ("Changes to Jira are off…" or "“Add comments” is switched off…"),
+  comments, Add web links, Link issues). Off, a write fails as `invalid_input` ("Changes to Jira are off…" or "“Add comments” is switched off…"),
   the page hides that change's buttons, menu items and keys, and a drag onto groups it would change says why.
 - The list is `jira::capability`: every gateway endpoint names its `Capability` (`Endpoint::capability`, an
   exhaustive match), so a new request can't exist without one, and `writes::ensure_allowed` checks the change's
@@ -180,10 +180,21 @@ fetch of the issue's links replaces them as usual. There is no reverse and no re
 links section shows while changes to Jira are on, even without links, with an "Add link" button that grows a form
 open (`AddWebLink.tsx`): the address, focused, and an optional title; ↩ adds, esc closes.
 
+## Issue links
+
+`issue_add_issue_link(id, key)` (`writes::add_issue_link`, [ADR 0076](adr/0076-issue-links-always-relate.md)) links the
+issue to another one with Jira's “Relates” type: `POST issueLink`, the issue outward, the other inward, so Jira shows
+“relates to” on both. The key is trimmed and upper-cased and must look like `NW-123`; the issue's own key is
+refused. Jira answers nothing, so both issues the cache holds are fetched again (`sync::refetch_issue`) and show the
+link. A key Jira doesn't know (or the owner can't see) is `not_found`; a site that renamed “Relates” refuses the
+link. There is no reverse and no removing. In the Issue view the Links section shows while linking issues is
+allowed, even without links, with a "Link issue" button that grows a one-line form open (`AddIssueLink.tsx`): the
+key, focused, the fixed "relates to", Cancel and Add; ↩ adds, esc closes.
+
 ## Record of changes
 
 Every change Jira is asked for is recorded with Jira's answer in `local.write_log` (`writes::sent`): when, the issue
-key, what in plain words ("Status: Done", "Assignee: Jamie Doe", "Comment (42 characters)", "Web link: …") and the
+key, what in plain words ("Status: Done", "Assignee: Jamie Doe", "Comment (42 characters)", "Web link: …", "Issue link: relates to NW-123") and the
 refusal, if any; a comment's text is not kept. Field changes record in `send`, comments and web links after their
 request. Records are kept for 180 days. Settings → Status lists the newest 50 ("Changes Sent to Jira",
 `diagnostics::sent`); Export… (`app:exportChanges`) saves all of them as a CSV in Downloads and shows it in Finder.
@@ -208,6 +219,7 @@ A change refused before it is sent (changes off, a switched-off kind) records no
 | `issue_priorities(id)` | the priorities the issue's edit screen offers, and the one it has |
 | `issue_comment(id, text)` | adds a comment written in Markdown, with `@Full Name` mentions |
 | `issue_add_web_link(id, url, title)` | adds a web link; `title` null names it after its pull request or address |
+| `issue_add_issue_link(id, key)` | links the issue to the one with `key` (“relates to”) |
 | `issue_drop_targets(id, groupBy, fromKey, groups)` | the places a dragged issue may go, each with its action, in the view's order |
 | `issue_drop(id, groupBy, key)` | moves the issue into a group of the view (a drop) |
 

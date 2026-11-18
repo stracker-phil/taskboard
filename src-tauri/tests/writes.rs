@@ -14,7 +14,7 @@ use taskboard_lib::connection::{
 use taskboard_lib::db::Db;
 use taskboard_lib::error::{AppError, AppResult, ErrorKind};
 use taskboard_lib::issues::{
-    WebLink, WebLinkKind, issue_sync_comments, issue_sync_web_links, issue_web_links,
+    WebLink, WebLinkKind, issue_related, issue_sync_comments, issue_sync_web_links, issue_web_links,
 };
 use taskboard_lib::jira::capability::Capability;
 use taskboard_lib::jira::{Limiter, TokenKind};
@@ -3183,6 +3183,194 @@ mod adding_a_web_link {
         assert_eq!(rig.shown_links(NW_1042).await, before);
         assert_eq!(rig.links_posted(), 1);
         assert_eq!(rig.jira_links("NW-1042").await.len(), 1);
+    }
+}
+
+mod linking_issues {
+    use super::*;
+    use taskboard_lib::lists::Viewer;
+    use taskboard_lib::writes::add_issue_link;
+
+    const NW_1042_KEY: &str = "NW-1042";
+    const NW_1044_KEY: &str = "NW-1044";
+
+    impl Rig {
+        async fn link_issues(&self, issue_id: &str, other_key: &str) -> AppResult<WriteOutcome> {
+            let source = self.ctx.source().unwrap();
+            add_issue_link(
+                &self.ctx.db,
+                &*source,
+                &self.settings(),
+                issue_id.into(),
+                other_key.into(),
+            )
+            .await
+        }
+
+        /// The keys of the issues the cache shows under "relates to" for the issue, in order.
+        async fn related_keys(&self, issue_id: &str) -> Vec<String> {
+            let viewer = Viewer {
+                me: Some(ALEX.into()),
+                time_zone: Some("Europe/Berlin".into()),
+                now: demo_now(),
+            };
+            issue_related(&self.ctx.db, viewer, issue_id.into())
+                .await
+                .unwrap()
+                .links
+                .into_iter()
+                .filter(|link| link.relation == "relates to")
+                .map(|link| link.issue.key)
+                .collect()
+        }
+
+        fn issue_links_posted(&self) -> usize {
+            self.fake
+                .requests()
+                .iter()
+                .filter(|r| r.method == "POST" && r.path.ends_with("/issueLink"))
+                .count()
+        }
+    }
+
+    #[tokio::test]
+    async fn shows_the_link_on_both_cached_issues_after_the_refetch() {
+        let rig = Rig::synced().await;
+
+        let done = rig.link_issues(NW_1042, NW_1044_KEY).await.unwrap();
+
+        assert_eq!(
+            done,
+            WriteOutcome {
+                done: "Linked NW-1042 to NW-1044".into(),
+                reverse: None
+            }
+        );
+        assert_eq!(rig.related_keys(NW_1042).await, [NW_1044_KEY]);
+        assert_eq!(rig.related_keys(NW_1044).await, [NW_1042_KEY]);
+        assert_eq!(rig.issue_links_posted(), 1);
+    }
+
+    #[tokio::test]
+    async fn lowercase_or_padded_keys_are_taken_as_the_key() {
+        for input in ["nw-1044", "  NW-1044  ", " nw-1044\n"] {
+            let rig = Rig::synced().await;
+
+            let done = rig.link_issues(NW_1042, input).await.unwrap();
+
+            assert_eq!(done.done, "Linked NW-1042 to NW-1044", "{input:?}");
+            assert_eq!(rig.related_keys(NW_1042).await, [NW_1044_KEY], "{input:?}");
+            assert_eq!(rig.related_keys(NW_1044).await, [NW_1042_KEY], "{input:?}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_malformed_key_or_the_issues_own_key_is_refused_and_nothing_is_sent() {
+        let rig = Rig::synced().await;
+        let requests_before = rig.fake.requests().len();
+        for input in [
+            "",
+            "   ",
+            "1044",
+            "NW-",
+            "NW-12a",
+            "-1044",
+            "NW 1044",
+            "NW-1042",
+            " nw-1042 ",
+        ] {
+            let err = rig.link_issues(NW_1042, input).await.unwrap_err();
+            assert_eq!(err.kind(), ErrorKind::InvalidInput, "{input:?}");
+        }
+        assert_eq!(rig.fake.requests().len(), requests_before);
+        assert_eq!(rig.related_keys(NW_1042).await, Vec::<String>::new());
+    }
+
+    #[tokio::test]
+    async fn the_issues_own_key_is_refused_with_its_own_message() {
+        let rig = Rig::synced().await;
+
+        match rig.link_issues(NW_1042, NW_1042_KEY).await {
+            Err(AppError::InvalidInput(message)) => {
+                assert_eq!(message, "An issue can't be linked to itself")
+            }
+            other => panic!("expected InvalidInput, got {other:?}"),
+        }
+    }
+
+    #[tokio::test]
+    async fn a_key_jira_does_not_know_is_not_found_with_a_friendly_message() {
+        let rig = Rig::synced().await;
+
+        match rig.link_issues(NW_1042, "NW-9999").await {
+            Err(AppError::NotFound(message)) => {
+                assert_eq!(message, "Jira has no issue NW-9999 that you can see")
+            }
+            other => panic!("expected NotFound, got {other:?}"),
+        }
+        assert_eq!(rig.issue_links_posted(), 1);
+        assert_eq!(rig.related_keys(NW_1042).await, Vec::<String>::new());
+    }
+
+    #[tokio::test]
+    async fn an_issue_missing_from_the_cache_is_not_found_and_nothing_is_sent() {
+        let rig = Rig::synced().await;
+
+        let err = rig.link_issues("999999", NW_1044_KEY).await.unwrap_err();
+
+        assert_eq!(err.kind(), ErrorKind::NotFound);
+        assert_eq!(rig.issue_links_posted(), 0);
+    }
+
+    #[tokio::test]
+    async fn changes_to_jira_that_are_off_send_nothing_and_link_nothing() {
+        let rig = Rig::synced().await;
+        rig.ctx
+            .settings
+            .edit(|s| s.behaviour.allow_jira_changes = false)
+            .await
+            .unwrap();
+        let requests_before = rig.fake.requests().len();
+
+        let err = rig.link_issues(NW_1042, NW_1044_KEY).await.unwrap_err();
+
+        assert_eq!(err.kind(), ErrorKind::InvalidInput);
+        assert_eq!(rig.fake.requests().len(), requests_before);
+        assert_eq!(rig.related_keys(NW_1042).await, Vec::<String>::new());
+    }
+
+    #[tokio::test]
+    async fn the_kind_of_change_switched_off_is_refused_naming_its_label() {
+        let rig = Rig::synced().await;
+        rig.ctx
+            .settings
+            .edit(|s| s.behaviour.disabled_changes = vec![Capability::LinkIssues])
+            .await
+            .unwrap();
+        let requests_before = rig.fake.requests().len();
+
+        match rig.link_issues(NW_1042, NW_1044_KEY).await {
+            Err(AppError::InvalidInput(message)) => assert_eq!(
+                message,
+                "“Link issues” is switched off in Settings → Connection."
+            ),
+            other => panic!("expected InvalidInput, got {other:?}"),
+        }
+        assert_eq!(rig.fake.requests().len(), requests_before);
+        assert_eq!(rig.related_keys(NW_1042).await, Vec::<String>::new());
+    }
+
+    #[tokio::test]
+    async fn a_link_jira_refuses_returns_the_error_and_links_nothing() {
+        let rig = Rig::synced().await;
+        rig.fake
+            .answer_next_write(400, json!({ "errorMessages": ["Not allowed"] }));
+
+        let err = rig.link_issues(NW_1042, NW_1044_KEY).await.unwrap_err();
+
+        assert_eq!(err.kind(), ErrorKind::InvalidInput);
+        assert_eq!(rig.related_keys(NW_1042).await, Vec::<String>::new());
+        assert_eq!(rig.related_keys(NW_1044).await, Vec::<String>::new());
     }
 }
 

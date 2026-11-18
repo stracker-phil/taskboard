@@ -82,6 +82,18 @@ pub async fn issue_add_web_link(
     super::add_web_link(&state.db, source.as_ref(), &settings, id, url, title).await
 }
 
+/// Links the issue to the one with the typed key (“relates to”).
+#[tauri::command]
+pub async fn issue_add_issue_link(
+    state: State<'_, AppState>,
+    id: String,
+    key: String,
+) -> AppResult<WriteOutcome> {
+    let settings = state.settings.get();
+    let source = crate::sync::source_for(&state.jira, &settings.connection)?;
+    super::add_issue_link(&state.db, source.as_ref(), &settings, id, key).await
+}
+
 /// The groups of a view grouped by `group_by` that may take the dragged issue.
 #[tauri::command]
 pub async fn issue_drop_targets(

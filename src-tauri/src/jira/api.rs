@@ -179,6 +179,15 @@ impl JiraClient {
         Ok(created.id.to_string())
     }
 
+    /// Links the issue to the other one (an id or key) with “relates to”. A write: sent once, never retried.
+    pub async fn add_issue_link(&self, issue_id: &str, other: &str) -> AppResult<()> {
+        let endpoint = Endpoint::AddIssueLink {
+            issue: IssueRef::parse(issue_id)?,
+            other: IssueRef::parse(other)?,
+        };
+        self.gateway().send(endpoint).await
+    }
+
     /// The priorities the issue's edit screen offers; empty when its priority can't be changed.
     pub async fn priorities(&self, issue_id: &str) -> AppResult<Vec<String>> {
         let issue = IssueRef::parse(issue_id)?;

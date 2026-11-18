@@ -1517,6 +1517,78 @@ fn only_a_plain_issue_reference_may_get_a_web_link() {
     }
 }
 
+fn add_issue_link(issue_text: &str, other: &str) -> Endpoint {
+    Endpoint::AddIssueLink {
+        issue: issue(issue_text),
+        other: issue(other),
+    }
+}
+
+#[test]
+fn linking_issues_plans_a_post_on_issuelink_with_the_relates_type_and_both_keys() {
+    for (prefix, site) in sites() {
+        for (from, to) in [("NW-1042", "NW-7"), ("10001", "NW-7")] {
+            let plan = add_issue_link(from, to).plan(&site).unwrap();
+
+            assert_eq!(plan.url.as_str(), format!("{prefix}issueLink"), "{from}");
+            assert_eq!(plan.method, Method::POST, "{from}");
+            assert_eq!(
+                plan.body,
+                Some(json!({
+                    "type": { "name": "Relates" },
+                    "outwardIssue": { "key": from },
+                    "inwardIssue": { "key": to },
+                })),
+                "{from}"
+            );
+            assert!(plan.authenticated, "{from}");
+            assert_eq!(plan.access, Access::Write, "{from}");
+            assert!(check(&plan, &site).is_ok(), "{prefix} {from}");
+        }
+    }
+}
+
+#[test]
+fn the_issue_link_request_is_refused_once_it_is_planned_as_a_read_or_changed_in_shape() {
+    for (label, site) in sites() {
+        let plan = add_issue_link("NW-1", "NW-2").plan(&site).unwrap();
+
+        let mut as_read = plan.clone();
+        as_read.access = Access::Read;
+        assert_refused(&as_read, &site, &format!("{label} planned as a read"));
+
+        let mut unauthenticated = plan.clone();
+        unauthenticated.authenticated = false;
+        assert_refused(&unauthenticated, &site, &format!("{label} unauthenticated"));
+
+        let mut with_query = plan.clone();
+        with_query.url.query_pairs_mut().append_pair("x", "y");
+        assert_refused(&with_query, &site, &format!("{label} with a query"));
+
+        for method in [Method::PUT, Method::DELETE, Method::PATCH, Method::GET] {
+            let mut other = plan.clone();
+            other.method = method.clone();
+            assert_refused(&other, &site, &format!("{label} as {method}"));
+        }
+    }
+}
+
+#[test]
+fn only_the_bare_issuelink_path_may_be_posted() {
+    let paths = [
+        "rest/api/3/issueLink/10001",
+        "rest/api/3/issueLink/",
+        "rest/api/3/issuelink",
+        "rest/api/2/issueLink",
+    ];
+    for (label, site) in sites() {
+        for relative in paths {
+            let plan = write_request(Method::POST, &url_for(&site, relative), Access::Write);
+            assert_refused(&plan, &site, &format!("{label} POST {relative}"));
+        }
+    }
+}
+
 #[test]
 fn a_web_address_is_a_trimmed_http_or_https_address_with_a_host() {
     let longest = format!("https://example.com/{}", "a".repeat(2000 - 20));
@@ -1601,6 +1673,7 @@ fn every_endpoint_kind() -> Vec<Endpoint> {
         transition("NW-1042", "31"),
         add_comment("NW-1042"),
         add_remote_link("NW-1042", "https://example.com/spec", "Spec"),
+        add_issue_link("NW-1042", "NW-7"),
         set_priority("NW-1042", "High"),
         set_title("NW-1042", "Checkout: address validation"),
     ]);
