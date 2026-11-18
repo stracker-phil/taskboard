@@ -555,10 +555,12 @@ view with its place intact).
   current match into view, then steps to the next (⇧↩ back), wrapping; the count reads "2/7". It follows content
   that loads later and the next issue (J/K). WebKit paints highlights only on selectable text, so the columns turn
   selectable while a find is active. esc clears the field, then leaves it, then goes back.
-- Main column: type badge · key · comment count (· attachment count, when there are any), the 30/750 title, the field grid (Status, Assignee, Epic chip
+- Main column: type badge · key · comment count (· attachment count, when there are any), and at its right end, while
+  those changes are allowed, "+ Link issue" and "+ Add web link" (13px `--text-tertiary` text buttons, `--hover-bg` on
+  hover; each grows its form open under its section), the 30/750 title, the field grid (Status, Assignee, Epic chip
   that opens the epic here, Release, Priority, Sprint, then the custom fields opted in for the Issue view that the issue
-  fills, by name), the pull requests, links ("blocks", "is blocked by"; while linking issues is allowed, a "Link
-  issue" button under them grows a one-line form: the key, "relates to", Cancel, Add), the description,
+  fills, by name), the pull requests, links ("blocks", "is blocked by"; "Link issue" grows a one-line form under them: the key with
+  the issue's own key as placeholder, "relates to", Cancel, Add), the description,
   then each rich text custom field with content (acceptance criteria, steps to reproduce) as its own section
   under its Jira name (`RichFields`; the preview shows them under its description too), Web links other than pull
   requests when there are any (`WebLinks`, also in the preview: a link icon, the title and the host; a row opens its
@@ -1040,7 +1042,8 @@ global shortcuts.
   (`NavStore::on_move`): `menu/place.rs` updates the items in place and builds the bar again only when the
   level's views change. Issue acts on the selected one
   (Open, Open in New Tab ⌘⇧↩, Open or Close Preview, Open Epic, Open in Jira ⌘↩, Copy Key, Copy Link ⇧⌘C, Copy Taskboard Link, Add or Remove Bookmark, Mark as Read or Unread,
-  Assign to Me or Unassign, Change Status…, Assign To…, Change Priority…, Rename… F2).
+  Assign to Me or Unassign, Change Status…, Assign To…, Change Priority…, Rename… F2, Comment… (C), Link Issue… (L),
+  Add Web Link… (⇧L); the letters are the page's keys, not the menu's).
   View is the window's appearance only (Toggle Sidebar ⌘\, Show Bookmarks Bar ⇧⌘B, Enter Full Screen; the debug build's Reload ⌥⌘R),
   never what the page shows. Window holds the tabs ([Window → Tabs](#window)). Help has Open Log Folder and Show Data Folder. Plain-letter keys stay off menu
   items so they never take a typed letter; Copy Key has no ⌘C there because Edit → Copy owns it.

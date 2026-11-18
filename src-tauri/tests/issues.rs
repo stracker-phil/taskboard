@@ -20,7 +20,7 @@ use taskboard_lib::issues::{
     ActivityItem, ChangeValue, CustomField, InlineImage, IssueDetail, IssueLink,
     MAX_INLINE_IMAGE_BYTES, RelatedIssue, WebLink, WebLinkKind, attachment_file, attachment_image,
     image_response, issue_activity, issue_forget, issue_get, issue_other_web_links, issue_related,
-    issue_sync_comments, issue_sync_history, issue_sync_web_links, issue_web_links,
+    issue_sync_comments, issue_sync_history, issue_sync_web_links, issue_web_links, linked_keys,
 };
 use taskboard_lib::jira::{Limiter, TokenKind};
 use taskboard_lib::lists::Viewer;
@@ -1404,6 +1404,55 @@ async fn the_blocked_issue_links_back_with_the_inward_words() {
             },
         }]
     );
+}
+
+impl Site {
+    async fn linked_keys(&self, key: &str) -> Vec<String> {
+        let id = self.id_of(key).await;
+        self.db()
+            .read(move |conn| linked_keys(conn, &id))
+            .await
+            .unwrap()
+    }
+}
+
+#[tokio::test]
+#[ignore = "syncs the demo site into a temp database"]
+async fn the_linked_keys_name_the_other_issue_on_either_side_of_a_link() {
+    let site = Site::new().await;
+
+    assert_eq!(site.linked_keys("NW-1042").await, ["NW-1051"]);
+    assert_eq!(site.linked_keys("NW-1051").await, ["NW-1042"]);
+}
+
+#[tokio::test]
+#[ignore = "syncs the demo site into a temp database"]
+async fn the_linked_keys_are_upper_cased() {
+    let site = Site::new().await;
+    let mut raw = site.raw_of("NW-1042").await;
+    raw["fields"]["issuelinks"][0]["outwardIssue"]["key"] = serde_json::json!("nw-1051");
+    let raw = raw.to_string();
+    site.db()
+        .write(move |tx, _| {
+            tx.execute(
+                "UPDATE cache.issue_body SET raw = ?1
+                 WHERE issue_id = (SELECT id FROM cache.issue WHERE key = 'NW-1042')",
+                [&raw],
+            )?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+
+    assert_eq!(site.linked_keys("NW-1042").await, ["NW-1051"]);
+}
+
+#[tokio::test]
+#[ignore = "syncs the demo site into a temp database"]
+async fn an_issue_without_links_has_no_linked_keys() {
+    let site = Site::new().await;
+
+    assert_eq!(site.linked_keys("NW-1046").await, Vec::<String>::new());
 }
 
 #[tokio::test]

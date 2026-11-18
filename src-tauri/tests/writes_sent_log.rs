@@ -421,6 +421,7 @@ async fn an_issue_link_that_is_not_sent_leaves_no_record() {
     rig.link_issues(NW_1042, "NW 1044").await.unwrap_err();
     rig.link_issues(NW_1042, "NW-1042").await.unwrap_err();
     rig.link_issues("999999", "NW-1044").await.unwrap_err();
+    rig.link_issues(NW_1042, "nw-1051").await.unwrap_err();
     rig.switch_off(Capability::LinkIssues).await;
     rig.link_issues(NW_1042, "NW-1044").await.unwrap_err();
 

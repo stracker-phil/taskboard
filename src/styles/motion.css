@@ -44,7 +44,8 @@
 
 /* Disclosures (sidebar Spaces) grow open and shrink closed. */
 .disclosure { display: grid; grid-template-rows: 1fr; animation: grow-in var(--motion-slow) var(--ease-in-out); }
-.disclosure__inner { min-height: 0; overflow: hidden; }
+/* The padding (given back by the margin) leaves room for a field's focus ring, which `overflow` would clip. */
+.disclosure__inner { min-height: 0; overflow: hidden; padding: 3px; margin: -3px; }
 .disclosure--leaving {
   grid-template-rows: 0fr; opacity: 0;
   transition: grid-template-rows var(--motion-slow) var(--ease-in-out), opacity var(--motion-slow) var(--ease-in-out);

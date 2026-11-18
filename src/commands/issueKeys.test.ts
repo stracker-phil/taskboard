@@ -691,6 +691,38 @@ describe("issue keys", () => {
     });
   });
 
+  describe("Issue view forms", () => {
+    it.each([
+      ["C", "c", false, "issue.comment", "comment"],
+      ["L", "l", false, "issue.linkIssue", "linkIssue"],
+      ["⇧L", "L", true, "issue.addWebLink", "addWebLink"],
+    ] as const)("%s runs the view's %s handler", (_label, key, shift, id, handler) => {
+      const h = handlers({ [handler]: vi.fn() });
+      register(h);
+
+      const command = press(key, { shift });
+      void command?.run();
+
+      expect(command?.id).toBe(id);
+      expect(h[handler]).toHaveBeenCalled();
+    });
+
+    it.each([
+      ["C", "c", false],
+      ["L", "l", false],
+      ["⇧L", "L", true],
+    ])("leaves %s to nobody where the view has no handler for it", (_label, key, shift) => {
+      register(handlers());
+
+      expect(press(key, { shift })).toBeNull();
+    });
+
+    it("leaves L and ⇧L to nobody without a view that handles the issue keys", () => {
+      expect(press("l")).toBeNull();
+      expect(press("L", { shift: true })).toBeNull();
+    });
+  });
+
   describe("releasing", () => {
     it("disables the commands again", () => {
       const off = register(handlers());

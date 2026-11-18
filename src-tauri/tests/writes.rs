@@ -3193,6 +3193,7 @@ mod linking_issues {
 
     const NW_1042_KEY: &str = "NW-1042";
     const NW_1044_KEY: &str = "NW-1044";
+    const NW_1051: &str = "101051";
 
     impl Rig {
         async fn link_issues(&self, issue_id: &str, other_key: &str) -> AppResult<WriteOutcome> {
@@ -3284,6 +3285,50 @@ mod linking_issues {
         }
         assert_eq!(rig.fake.requests().len(), requests_before);
         assert_eq!(rig.related_keys(NW_1042).await, Vec::<String>::new());
+    }
+
+    #[tokio::test]
+    async fn an_issue_already_linked_by_the_demo_blocks_link_is_refused_without_a_request() {
+        let rig = Rig::synced().await;
+        let requests_before = rig.fake.requests().len();
+
+        match rig.link_issues(NW_1042, "nw-1051").await {
+            Err(AppError::InvalidInput(message)) => {
+                assert_eq!(message, "NW-1042 is already linked to NW-1051")
+            }
+            other => panic!("expected InvalidInput, got {other:?}"),
+        }
+        assert_eq!(rig.fake.requests().len(), requests_before);
+    }
+
+    #[tokio::test]
+    async fn linking_the_same_issue_twice_refuses_the_second_attempt_without_a_request() {
+        let rig = Rig::synced().await;
+        rig.link_issues(NW_1042, NW_1044_KEY).await.unwrap();
+        let requests_before = rig.fake.requests().len();
+
+        match rig.link_issues(NW_1042, NW_1044_KEY).await {
+            Err(AppError::InvalidInput(message)) => {
+                assert_eq!(message, "NW-1042 is already linked to NW-1044")
+            }
+            other => panic!("expected InvalidInput, got {other:?}"),
+        }
+        assert_eq!(rig.fake.requests().len(), requests_before);
+        assert_eq!(rig.issue_links_posted(), 1);
+    }
+
+    #[tokio::test]
+    async fn the_inward_side_of_a_link_counts_as_linked_too() {
+        let rig = Rig::synced().await;
+        let requests_before = rig.fake.requests().len();
+
+        match rig.link_issues(NW_1051, NW_1042_KEY).await {
+            Err(AppError::InvalidInput(message)) => {
+                assert_eq!(message, "NW-1051 is already linked to NW-1042")
+            }
+            other => panic!("expected InvalidInput, got {other:?}"),
+        }
+        assert_eq!(rig.fake.requests().len(), requests_before);
     }
 
     #[tokio::test]

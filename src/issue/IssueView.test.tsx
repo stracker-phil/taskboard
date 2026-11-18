@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
-import { api, type IssueDetail, type Row, type ViewPlace } from "../api";
+import { api, type Capability, type IssueDetail, type Row, type ViewPlace } from "../api";
 import { installCommands } from "../commands";
 import { allCommands, bindingFor, getCommand, resolveKeydown } from "../commands/registry";
 import { issueKey } from "../queries/issues";
@@ -981,6 +981,84 @@ describe("IssueView", () => {
     });
   });
 
+  describe("adding links", () => {
+    const allowChanges = (disabledChanges: Capability[] = []) =>
+      mocked.getSettings.mockResolvedValue(settings({ behaviour: behaviour({ allowJiraChanges: true, disabledChanges }) }));
+
+    it("ends the meta line with a Link issue and an Add web link chip while changes to Jira are on", async () => {
+      allowChanges();
+      renderIssue();
+
+      expect(await screen.findByRole("button", { name: "Link issue" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Add web link" })).toBeInTheDocument();
+    });
+
+    it("shows no chips while changes to Jira are off", async () => {
+      renderIssue();
+      await title("Checkout: address validation for DACH postcodes");
+      await waitFor(() => expect(mocked.getSettings).toHaveBeenCalled());
+
+      expect(screen.queryByRole("button", { name: "Link issue" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Add web link" })).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ["linkIssues", "Link issue", "Add web link"],
+      ["addWebLink", "Add web link", "Link issue"],
+    ] as const)("hides only the chip of a capability that is switched off (%s)", async (off, hidden, kept) => {
+      allowChanges([off]);
+      renderIssue();
+
+      expect(await screen.findByRole("button", { name: kept })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: hidden })).not.toBeInTheDocument();
+    });
+
+    it("opens the issue key form with its field focused when Link issue is clicked", async () => {
+      allowChanges();
+      renderIssue();
+
+      await userEvent.click(await screen.findByRole("button", { name: "Link issue" }));
+
+      const field = await screen.findByRole("textbox", { name: "Issue key" });
+      expect(field).toHaveAttribute("placeholder", "NW-1042");
+      await waitFor(() => expect(field).toHaveFocus());
+      expect(screen.getByRole("region", { name: "Links" })).toBeInTheDocument();
+    });
+
+    it("opens the web link form with its address field focused when Add web link is clicked", async () => {
+      allowChanges();
+      renderIssue();
+
+      await userEvent.click(await screen.findByRole("button", { name: "Add web link" }));
+
+      await waitFor(() => expect(screen.getByRole("textbox", { name: "Link address" })).toHaveFocus());
+      expect(screen.getByRole("region", { name: "Web links" })).toBeInTheDocument();
+    });
+
+    it("keeps only one form open when the other chip is clicked", async () => {
+      allowChanges();
+      renderIssue();
+      await userEvent.click(await screen.findByRole("button", { name: "Link issue" }));
+      await screen.findByRole("textbox", { name: "Issue key" });
+
+      await userEvent.click(screen.getByRole("button", { name: "Add web link" }));
+
+      await screen.findByRole("textbox", { name: "Link address" });
+      await waitFor(() => expect(screen.queryByRole("textbox", { name: "Issue key" })).not.toBeInTheDocument());
+    });
+
+    it("closes the form again on Cancel", async () => {
+      allowChanges();
+      renderIssue();
+      await userEvent.click(await screen.findByRole("button", { name: "Link issue" }));
+      await screen.findByRole("textbox", { name: "Issue key" });
+
+      await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+      await waitFor(() => expect(screen.queryByRole("textbox", { name: "Issue key" })).not.toBeInTheDocument());
+    });
+  });
+
   describe("children", () => {
     const children = {
       open: [relatedIssue({ id: "10051", key: "NW-1051" }), relatedIssue({ id: "10052", key: "NW-1052", summary: "Saved addresses" })],
@@ -1188,6 +1266,92 @@ describe("IssueView", () => {
 
       expect(useStore.getState().toasts.map((t) => [t.kind, t.message])).toEqual([["info", "Changes to Jira are off. Turn them on in Settings → Connection."]]);
       expect(mocked.issueToggleMine).not.toHaveBeenCalled();
+    });
+
+    const allowChanges = (disabledChanges: Capability[] = []) =>
+      mocked.getSettings.mockResolvedValue(settings({ behaviour: behaviour({ allowJiraChanges: true, disabledChanges }) }));
+    const infoToasts = () => useStore.getState().toasts.map((t) => [t.kind, t.message]);
+    const WRITES_OFF = ["info", "Changes to Jira are off. Turn them on in Settings → Connection."];
+
+    it.each([
+      ["c", false, "issue.comment"],
+      ["l", false, "issue.linkIssue"],
+      ["L", true, "issue.addWebLink"],
+    ])("resolves %s (shift: %s) to %s", async (key, shiftKey, id) => {
+      renderIssue("10042");
+      await title("Checkout: address validation for DACH postcodes");
+
+      const command = resolveKeydown({ key, metaKey: false, ctrlKey: false, altKey: false, shiftKey }, ["global", "main"]);
+
+      expect(command?.id).toBe(id);
+    });
+
+    it("C focuses the comment box", async () => {
+      allowChanges();
+      renderIssue("10042");
+      const box = await screen.findByRole("combobox", { name: "Add a comment" });
+
+      await press("issue.comment");
+
+      expect(box).toHaveFocus();
+      expect(infoToasts()).toEqual([]);
+    });
+
+    it("C explains that changes to Jira are off when there is no comment box", async () => {
+      renderIssue("10042");
+      await title("Checkout: address validation for DACH postcodes");
+
+      await press("issue.comment");
+
+      expect(infoToasts()).toEqual([WRITES_OFF]);
+    });
+
+    it("L opens the issue key form for the shown issue with its field focused", async () => {
+      allowChanges();
+      renderIssue("10042");
+      await screen.findByRole("button", { name: "Link issue" });
+
+      await press("issue.linkIssue");
+
+      const field = await screen.findByRole("textbox", { name: "Issue key" });
+      await waitFor(() => expect(field).toHaveFocus());
+      expect(useStore.getState().issueForm).toEqual({ issueId: "10042", kind: "issueLink" });
+    });
+
+    it("⇧L opens the web link form for the shown issue with its field focused", async () => {
+      allowChanges();
+      renderIssue("10042");
+      await screen.findByRole("button", { name: "Add web link" });
+
+      await press("issue.addWebLink");
+
+      const field = await screen.findByRole("textbox", { name: "Link address" });
+      await waitFor(() => expect(field).toHaveFocus());
+      expect(useStore.getState().issueForm).toEqual({ issueId: "10042", kind: "webLink" });
+    });
+
+    it.each([
+      ["L", "issue.linkIssue", "linkIssues", "Link issue"],
+      ["⇧L", "issue.addWebLink", "addWebLink", "Add web link"],
+    ] as const)("%s explains that changes to Jira are off when %s is switched off, instead of opening a form", async (_key, id, off, chip) => {
+      allowChanges([off]);
+      renderIssue("10042");
+      await screen.findByRole("button", { name: chip === "Link issue" ? "Add web link" : "Link issue" });
+
+      await press(id);
+
+      expect(infoToasts()).toEqual([WRITES_OFF]);
+      expect(useStore.getState().issueForm).toBeNull();
+    });
+
+    it("L explains that changes to Jira are off while they are off", async () => {
+      renderIssue("10042");
+      await title("Checkout: address validation for DACH postcodes");
+
+      await press("issue.linkIssue");
+
+      expect(infoToasts()).toEqual([WRITES_OFF]);
+      expect(useStore.getState().issueForm).toBeNull();
     });
 
     it("shows an error toast when M cannot mark the issue read", async () => {

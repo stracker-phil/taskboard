@@ -49,6 +49,13 @@
 .issue-main { display: flex; flex: 1; flex-direction: column; gap: 22px; min-width: 0; overflow: auto; padding: 26px 36px 32px 40px; }
 .issue-main > * { animation: fade-in var(--motion-base) var(--ease-out); }
 .issue-main__type { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text-tertiary); }
+/* "Link issue" and "Add web link": quiet text buttons at the end of the meta line. */
+.issue-main__adds { display: flex; gap: 2px; margin-left: auto; }
+.issue-main__add {
+  display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 6px; border: 0; border-radius: 6px;
+  background: none; color: var(--text-tertiary); font: inherit; cursor: pointer;
+}
+.issue-main__add:hover { background: var(--hover-bg); color: var(--text-secondary); }
 .issue-main__key { font-family: var(--font-mono); color: var(--text-muted); }
 .type-badge { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border: 1px solid var(--border); border-radius: 6px; white-space: nowrap; }
 .issue-main__title { margin: 0; font-size: 30px; font-weight: 750; line-height: 1.2; letter-spacing: -0.01em; color: var(--text); }
@@ -70,7 +77,6 @@
 .issue-links__row { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .issue-links__relation { flex: none; width: 110px; font-size: 13px; color: var(--text-muted); white-space: nowrap; }
 .issue-links__relation::first-letter { text-transform: uppercase; }
-.issue-links__add { display: inline-flex; align-items: center; gap: 5px; }
 /* "Link issue": the key, the fixed relation, then the buttons on one line. */
 .issue-link-form { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
 .issue-link-form__key { width: 140px; text-transform: uppercase; }
@@ -232,7 +238,6 @@ button.pull-request:hover { background: var(--row-hover-bg); }
 .web-links { display: flex; flex-direction: column; gap: 2px; }
 .web-links h2 { margin: 0; font-weight: 700; }
 .web-links__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
-.web-links__add { display: inline-flex; align-items: center; gap: 5px; }
 /* "Add link": the address and an optional title, then the buttons, like the comment box. */
 .web-link-form { display: flex; flex-direction: column; gap: 8px; padding: 2px 0 12px; }
 .web-link-form__field {

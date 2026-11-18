@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Link2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Link2, Plus } from "lucide-react";
 import { useShortcuts } from "../commands/useShortcuts";
 import { CopyKey } from "../components/issue/CopyKey";
 import { useQueryClient } from "@tanstack/react-query";
@@ -36,6 +36,8 @@ import { assignMenuAnchor } from "../writes/assignMenu";
 import { priorityMenuAnchor } from "../writes/priorityMenu";
 import { EditableTitle, requestRename } from "../writes/EditableTitle";
 import { statusMenuAnchor } from "../writes/statusMenu";
+import { useJiraChange } from "../writes/useJiraChanges";
+import type { IssueFormKind } from "../state/slices/issueForm";
 
 /** The issue's neighbors among the rows the origin view shows (open groups, expanded subtrees), for the
  *  previous/next arrows and J/K; an issue the view hides steps through all of its rows. */
@@ -173,6 +175,8 @@ function IssueMain({ issue, origin }: { issue: IssueDetail; origin: IssueOrigin 
   };
   const comments = issue.commentCount === 1 ? "1 comment" : `${issue.commentCount} comments`;
   const files = issue.attachments.length;
+  const linkIssues = useJiraChange("linkIssues");
+  const addWebLink = useJiraChange("addWebLink");
   return (
     <div ref={scrollRef} className="issue-main">
       <div className="issue-main__type">
@@ -186,13 +190,17 @@ function IssueMain({ issue, origin }: { issue: IssueDetail; origin: IssueOrigin 
             <span>{files === 1 ? "1 attachment" : `${files} attachments`}</span>
           </>
         )}
+        <span className="issue-main__adds">
+          {linkIssues && <AddChip issueId={issue.id} kind="issueLink" label="Link issue" command="issue.linkIssue" />}
+          {addWebLink && <AddChip issueId={issue.id} kind="webLink" label="Add web link" command="issue.addWebLink" />}
+        </span>
       </div>
       <EditableTitle key={issue.id} issue={issue} as="h1" className="issue-main__title" />
       {issue.gone && <GoneNotice issue={issue} onRemoved={closeIssue} />}
       {issue.since && <SinceBanner since={issue.since} onMarkSeen={() => void attempt(api.issuesMarkSeen([issue.id]), "Could not mark it read")} />}
       <FieldGrid issue={issue} onOpenEpic={openRelated} />
       <PullRequests id={issue.id} variant="issue" />
-      {related && <Links issueId={issue.id} links={related.links} onOpen={openRelated} />}
+      {related && <Links issueId={issue.id} issueKey={issue.key} links={related.links} onOpen={openRelated} />}
       <section className="issue-main__description" aria-label="Description">
         <h2>Description</h2>
         {issue.descriptionHtml && hasContent(issue.descriptionHtml) ? (
@@ -209,14 +217,28 @@ function IssueMain({ issue, origin }: { issue: IssueDetail; origin: IssueOrigin 
   );
 }
 
-/** J/K move to the neighbors; E opens the epic; ⌘C, ⌘⇧C and ⌘↩ act on the shown issue. */
+/** A quiet button at the end of the meta line that opens one of the Issue view's forms under its section. */
+function AddChip({ issueId, kind, label, command }: { issueId: string; kind: IssueFormKind; label: string; command: string }) {
+  const openIssueForm = useStore((s) => s.openIssueForm);
+  const { title } = useShortcuts();
+  return (
+    <button type="button" className="issue-main__add" title={title(label, command)} onClick={() => openIssueForm(issueId, kind)}>
+      <Plus size={13} strokeWidth={2.2} aria-hidden="true" />
+      {label}
+    </button>
+  );
+}
+
+/** J/K move to the neighbors; E opens the epic; C, L and ⇧L comment and add links; ⌘C, ⌘⇧C and ⌘↩ act on the
+ *  shown issue. */
 function IssueKeys({ issue, neighbors }: { issue: IssueDetail | undefined; neighbors: { previous: string | null; next: string | null } }) {
   const showIssue = useStore((s) => s.showIssue);
   const openRelated = useStore((s) => s.openRelated);
   const actions = useIssueActions();
-  const state = useRef({ issue, neighbors, showIssue, openRelated, actions });
+  const allowed = { issueLink: useJiraChange("linkIssues"), webLink: useJiraChange("addWebLink") };
+  const state = useRef({ issue, neighbors, showIssue, openRelated, actions, allowed });
   useEffect(() => {
-    state.current = { issue, neighbors, showIssue, openRelated, actions };
+    state.current = { issue, neighbors, showIssue, openRelated, actions, allowed };
   });
   useEffect(() => {
     const withIssue = (run: (issue: IssueDetail) => void) => {
@@ -224,6 +246,8 @@ function IssueKeys({ issue, neighbors }: { issue: IssueDetail | undefined; neigh
       if (issue) run(issue);
     };
     const withKey = (run: (key: string) => void) => withIssue((issue) => run(issue.key));
+    const openForm = (kind: IssueFormKind) =>
+      withIssue((issue) => (state.current.allowed[kind] ? useStore.getState().openIssueForm(issue.id, kind) : explainWritesOff()));
     return onIssueKeys({
       move: (step) => {
         const { neighbors, showIssue } = state.current;
@@ -274,6 +298,14 @@ function IssueKeys({ issue, neighbors }: { issue: IssueDetail | undefined; neigh
         else explainWritesOff();
       },
       toggleRead: () => withIssue(toggleRead),
+      comment: () => {
+        // Absent while comments are off.
+        const box = document.querySelector<HTMLTextAreaElement>(".comment-box__input");
+        if (box) box.focus();
+        else explainWritesOff();
+      },
+      linkIssue: () => openForm("issueLink"),
+      addWebLink: () => openForm("webLink"),
       hasSelection: () => state.current.issue !== undefined,
       peekOpen: () => false,
     });

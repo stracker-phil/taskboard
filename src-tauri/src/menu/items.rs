@@ -116,6 +116,9 @@ pub const ISSUE: &[Item] = &[
     plain("Assign To…", "page:issue.assignTo"),
     plain("Change Priority…", "page:issue.changePriority"),
     item("Rename…", "page:issue.rename", "F2"),
+    plain("Comment…", "page:issue.comment"),
+    plain("Link Issue…", "page:issue.linkIssue"),
+    plain("Add Web Link…", "page:issue.addWebLink"),
 ];
 /// The window's appearance only; what the page shows lives in Go, List and Issue.
 pub const VIEW: &[Item] = &[
@@ -268,6 +271,9 @@ mod tests {
                 "issue.assignTo",
                 "issue.changePriority",
                 "issue.rename",
+                "issue.comment",
+                "issue.linkIssue",
+                "issue.addWebLink",
             ]
         );
     }

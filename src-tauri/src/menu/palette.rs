@@ -275,6 +275,9 @@ mod tests {
                 "page:issue.assignTo",
                 "page:issue.changePriority",
                 "page:issue.rename",
+                "page:issue.comment",
+                "page:issue.linkIssue",
+                "page:issue.addWebLink",
             ]
         );
     }

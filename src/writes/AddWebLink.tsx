@@ -1,23 +1,17 @@
-import { Plus } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { api } from "../api";
 import { Disclosure } from "../components/Disclosure";
 import { attempt } from "../state/requests";
 import { useStore } from "../state/store";
 
-/** The Web links section's "Add link" button. */
-export function AddWebLinkButton({ open, onOpen }: { open: boolean; onOpen: () => void }) {
-  return (
-    <button type="button" className="btn web-links__add" aria-expanded={open} onClick={onOpen}>
-      <Plus size={13} strokeWidth={2.2} aria-hidden="true" />
-      Add link
-    </button>
-  );
-}
+/** Whether the issue's "Add web link" form is open (the meta line's chip, ⇧L, the palette). */
+export const useWebLinkFormOpen = (issueId: string) => useStore((s) => s.issueForm?.issueId === issueId && s.issueForm.kind === "webLink");
 
 /** Adds a web link (a pull request, a document) to the issue in Jira: the address, focused as it opens, and a title,
  *  which Rust fills in from a pull request or the address when left empty. ↩ adds, esc closes. It grows open. */
-export function AddWebLinkForm({ issueId, open, onClose }: { issueId: string; open: boolean; onClose: () => void }) {
+export function AddWebLinkForm({ issueId }: { issueId: string }) {
+  const open = useWebLinkFormOpen(issueId);
+  const closeIssueForm = useStore((s) => s.closeIssueForm);
   const [url, setUrl] = useState("");
   const [title, setTitle] = useState("");
   const [sending, setSending] = useState(false);
@@ -29,7 +23,7 @@ export function AddWebLinkForm({ issueId, open, onClose }: { issueId: string; op
   const close = () => {
     setUrl("");
     setTitle("");
-    onClose();
+    closeIssueForm();
   };
   const add = (e: FormEvent) => {
     e.preventDefault();

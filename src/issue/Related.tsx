@@ -4,14 +4,15 @@ import { useState } from "react";
 import type { IssueLink, Related as RelatedData, RelatedIssue } from "../api";
 import { Avatar } from "../components/issue/Avatar";
 import { StatusSquare } from "../components/issue/StatusSquare";
-import { AddIssueLink } from "../writes/AddIssueLink";
+import { AddIssueLink, useIssueLinkFormOpen } from "../writes/AddIssueLink";
 import { useJiraChange } from "../writes/useJiraChanges";
 
-/** "Blocks NW-1051 …": the issue's links; a cached linked issue opens in this view. While linking issues is allowed,
- *  "Link issue" adds one, so the section shows even without links. */
-export function Links({ issueId, links, onOpen }: { issueId: string; links: IssueLink[]; onOpen: (id: string) => void }) {
+/** "Blocks NW-1051 …": the issue's links; a cached linked issue opens in this view. The "Link issue" form grows open
+ *  under them, so the section also shows without links while it is open. */
+export function Links({ issueId, issueKey, links, onOpen }: { issueId: string; issueKey: string; links: IssueLink[]; onOpen: (id: string) => void }) {
   const adding = useJiraChange("linkIssues");
-  if (links.length === 0 && !adding) return null;
+  const formOpen = useIssueLinkFormOpen(issueId);
+  if (links.length === 0 && !(adding && formOpen)) return null;
   return (
     <section className="issue-links" aria-label="Links">
       {links.map((link) => (
@@ -20,7 +21,7 @@ export function Links({ issueId, links, onOpen }: { issueId: string; links: Issu
           <IssueButton issue={link.issue} onOpen={onOpen} compact />
         </div>
       ))}
-      {adding && <AddIssueLink issueId={issueId} />}
+      {adding && <AddIssueLink issueId={issueId} issueKey={issueKey} />}
     </section>
   );
 }

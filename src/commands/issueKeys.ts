@@ -42,6 +42,12 @@ export interface IssueKeyHandlers {
   changePriority: () => void;
   /** F2: edits the selected issue's title where it shows (the Preview or the Issue view). */
   rename: () => void;
+  /** C: the Issue view's comment box takes the focus; absent outside the Issue view. */
+  comment?: () => void;
+  /** L: the Issue view's "Link issue" form opens; absent outside the Issue view. */
+  linkIssue?: () => void;
+  /** ⇧L: the Issue view's "Add web link" form opens; absent outside the Issue view. */
+  addWebLink?: () => void;
   /** Space: opens or closes the selected issue's preview; absent where there is none, so Space scrolls. */
   togglePeek?: () => void;
   hasSelection: () => boolean;
@@ -98,6 +104,9 @@ export const ISSUE_KEY_COMMANDS: Command[] = [
   { id: "issue.changeStatus", title: "Change the issue's status", scope: "main", defaultBinding: "D", when: selected, run: () => handlers?.changeStatus() },
   { id: "issue.assignTo", title: "Assign the issue to someone", scope: "main", defaultBinding: "A", when: selected, run: () => handlers?.assignTo() },
   { id: "issue.changePriority", title: "Change the issue's priority", scope: "main", defaultBinding: "Shift+P", when: selected, run: () => handlers?.changePriority() },
+  { id: "issue.comment", title: "Comment on the issue", scope: "main", defaultBinding: "C", when: () => handlers?.comment !== undefined, run: () => handlers?.comment?.() },
+  { id: "issue.linkIssue", title: "Link the issue to another one", scope: "main", defaultBinding: "L", when: () => handlers?.linkIssue !== undefined, run: () => handlers?.linkIssue?.() },
+  { id: "issue.addWebLink", title: "Add a web link to the issue", scope: "main", defaultBinding: "Shift+L", when: () => handlers?.addWebLink !== undefined, run: () => handlers?.addWebLink?.() },
   { id: "issue.rename", title: "Rename the issue", scope: "main", defaultBinding: "F2", when: selected, run: () => handlers?.rename() },
   { id: "issue.markSeen", title: "Mark the issue as read or unread", scope: "main", defaultBinding: "M", when: selected, run: () => handlers?.toggleRead() },
   { id: "issue.togglePeek", title: "Open or close the preview", scope: "main", defaultBinding: "Space", when: () => selected() && handlers?.togglePeek !== undefined, run: () => handlers?.togglePeek?.() },

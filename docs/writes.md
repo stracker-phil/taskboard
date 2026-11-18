@@ -140,7 +140,7 @@ brings Jira's comment records no change and the own comment isn't unread. Both c
 and `issue_sync_comments`) keep `pending:` rows. Jira accepts: its answer replaces the pending row
 (`issues::store_comment`) in the transaction that stores the fetched issue. Jira refuses: the row and the count go
 and the box keeps the text. There is no reverse; editing and deleting comments aren't built. The box sits above
-the Issue view's activity (`CommentBox`): ⌘↩ sends, esc leaves it. Unsent text is a draft of that issue
+the Issue view's activity (`CommentBox`): **C** (`issue.comment`, Issue → Comment…) focuses it, ⌘↩ sends, esc leaves it. Unsent text is a draft of that issue
 (`commentDrafts` in the page's store): it comes back with the issue, every tab showing the issue shares it, and
 it is gone when Taskboard quits. Typing `@` and letters opens the people to
 mention under the caret (`MentionList`, `writes/mentions.ts`); ↑↓ move, ↩ or ⇥ insert `@Full Name `, esc hides it.
@@ -176,9 +176,10 @@ Jira refused, and carries each changed issue's reverse for **Change back**, itse
 a document) with `POST issue/{id}/remotelink`. The address must be http or https (`WebUrl`, at most 2000
 characters); without a title the link is named after its pull request (`repo#481`, `issues::classify`) or its
 address. Jira answers the link's id; the link joins the cached web links at once (`cache.remote_link`) and the next
-fetch of the issue's links replaces them as usual. There is no reverse and no removing. In the Issue view the Web
-links section shows while changes to Jira are on, even without links, with an "Add link" button that grows a form
-open (`AddWebLink.tsx`): the address, focused, and an optional title; ↩ adds, esc closes.
+fetch of the issue's links replaces them as usual. There is no reverse and no removing. In the Issue view, "Add web link" at the end of the meta line (also **⇧L**,
+`issue.addWebLink`, and Issue → Add Web Link…) grows a form open under the Web links heading (`AddWebLink.tsx`; the
+section shows for it even without links): the address, focused, and an optional title; ↩ adds, esc closes. The open
+form lives in the page's store (`issueForm`), one at a time.
 
 ## Issue links
 
@@ -187,9 +188,11 @@ issue to another one with Jira's “Relates” type: `POST issueLink`, the issue
 “relates to” on both. The key is trimmed and upper-cased and must look like `NW-123`; the issue's own key is
 refused. Jira answers nothing, so both issues the cache holds are fetched again (`sync::refetch_issue`) and show the
 link. A key Jira doesn't know (or the owner can't see) is `not_found`; a site that renamed “Relates” refuses the
-link. There is no reverse and no removing. In the Issue view the Links section shows while linking issues is
-allowed, even without links, with a "Link issue" button that grows a one-line form open (`AddIssueLink.tsx`): the
-key, focused, the fixed "relates to", Cancel and Add; ↩ adds, esc closes.
+link. A link to the issue itself or to an issue it already links to (`issues::linked_keys`, from the cached links) is
+refused before anything is sent. There is no reverse and no removing. In the Issue view, "Link issue" at the end of
+the meta line (also **L**, `issue.linkIssue`, and Issue → Link Issue…) grows a one-line form open under the links
+(`AddIssueLink.tsx`; the section shows for it even without links): the key, focused, with the issue's own key as
+its placeholder, the fixed "relates to", Cancel and Add; ↩ adds, esc closes.
 
 ## Record of changes
 

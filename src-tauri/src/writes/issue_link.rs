@@ -1,8 +1,10 @@
-//! Linking an issue to another one with “relates to”: Jira shows the link on both.
+//! Linking an issue to another one with “relates to”: Jira shows the link on both. A link to the issue itself or
+//! to an issue it already links to is refused before anything is sent.
 
 use super::{WriteOutcome, ensure_allowed, issue_key};
 use crate::db::Db;
 use crate::error::{AppError, AppResult};
+use crate::issues::linked_keys;
 use crate::jira::capability::Capability;
 use crate::store::settings::Settings;
 use crate::sync::refetch_issue;
@@ -26,13 +28,24 @@ pub async fn add_issue_link(
     }
     let id = issue_id.clone();
     let wanted = other_key.clone();
-    let (key, other_id) = db
-        .read(move |conn| Ok((issue_key(conn, &id)?, cached_id(conn, &wanted)?)))
+    let (key, other_id, linked) = db
+        .read(move |conn| {
+            Ok((
+                issue_key(conn, &id)?,
+                cached_id(conn, &wanted)?,
+                linked_keys(conn, &id)?,
+            ))
+        })
         .await?;
     if key == other_key {
         return Err(AppError::InvalidInput(
             "An issue can't be linked to itself".into(),
         ));
+    }
+    if linked.contains(&other_key) {
+        return Err(AppError::InvalidInput(format!(
+            "{key} is already linked to {other_key}"
+        )));
     }
     let answer = source
         .add_issue_link(&issue_id, &other_key)

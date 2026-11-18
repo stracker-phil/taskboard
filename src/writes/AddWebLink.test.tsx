@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -16,6 +16,7 @@ const mocked = vi.mocked(api, true);
 
 const allowChanges = (on = true) => mocked.getSettings.mockResolvedValue(settings({ behaviour: behaviour({ allowJiraChanges: on }) }));
 const toasts = () => useStore.getState().toasts.map((t) => [t.kind, t.message]);
+const openStoreForm = (issueId = "10042", kind: "issueLink" | "webLink" = "webLink") => act(() => useStore.getState().openIssueForm(issueId, kind));
 
 function renderLinks(variant: "issue" | "peek" = "issue") {
   render(
@@ -25,13 +26,13 @@ function renderLinks(variant: "issue" | "peek" = "issue") {
   );
 }
 
-const addButton = () => screen.findByRole("button", { name: "Add link" });
 const address = () => screen.findByRole("textbox", { name: "Link address" });
 const submit = () => screen.getByRole("button", { name: "Add Link" });
+const addressGone = () => waitFor(() => expect(screen.queryByRole("textbox", { name: "Link address" })).not.toBeInTheDocument());
 
 async function openForm() {
   renderLinks();
-  await userEvent.click(await addButton());
+  openStoreForm();
   return address();
 }
 
@@ -44,82 +45,107 @@ beforeEach(() => {
   mocked.issueAddWebLink.mockResolvedValue({ done: "Added the link to NW-1042", reverse: null });
 });
 
-describe("Add link", () => {
-  describe("availability", () => {
-    it("shows the Web links section with an Add link button in the Issue view even without links", async () => {
+describe("Add web link", () => {
+  describe("the Web links section", () => {
+    it("is hidden in the Issue view when there are no links and the form is closed", async () => {
       renderLinks();
-
-      expect(await addButton()).toBeInTheDocument();
-      expect(screen.getByRole("region", { name: "Web links" })).toBeInTheDocument();
-    });
-
-    it("offers Add link next to existing links", async () => {
-      mocked.issueWebLinks.mockResolvedValue([webLink()]);
-      renderLinks();
-
-      expect(await addButton()).toBeInTheDocument();
-      expect(await screen.findByRole("button", { name: /Postcode guide/ })).toBeInTheDocument();
-    });
-
-    it("has no button and no section in the peek when there are no links", async () => {
-      renderLinks("peek");
       await waitFor(() => expect(mocked.issueWebLinks).toHaveBeenCalled());
+      await waitFor(() => expect(mocked.getSettings).toHaveBeenCalled());
 
-      expect(screen.queryByRole("button", { name: "Add link" })).not.toBeInTheDocument();
       expect(screen.queryByRole("region", { name: "Web links" })).not.toBeInTheDocument();
     });
 
-    it("has no button in the peek next to existing links", async () => {
-      mocked.issueWebLinks.mockResolvedValue([webLink()]);
-      renderLinks("peek");
+    it("shows the form under the heading when there are no links and the form is open", async () => {
+      renderLinks();
+      openStoreForm();
 
-      expect(await screen.findByRole("button", { name: /Postcode guide/ })).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Add link" })).not.toBeInTheDocument();
+      expect(await address()).toBeInTheDocument();
+      expect(screen.getByRole("region", { name: "Web links" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Web links" })).toBeInTheDocument();
     });
 
-    it("has no button and no section while changes to Jira are off and there are no links", async () => {
+    it("lists the links without a form while the form is closed", async () => {
+      mocked.issueWebLinks.mockResolvedValue([webLink()]);
+      renderLinks();
+
+      expect(await screen.findByRole("button", { name: /Postcode guide/ })).toBeInTheDocument();
+      expect(screen.queryByRole("textbox", { name: "Link address" })).not.toBeInTheDocument();
+    });
+
+    it("shows the form next to existing links when it is open", async () => {
+      mocked.issueWebLinks.mockResolvedValue([webLink()]);
+      renderLinks();
+      openStoreForm();
+
+      expect(await address()).toBeInTheDocument();
+      expect(await screen.findByRole("button", { name: /Postcode guide/ })).toBeInTheDocument();
+    });
+
+    it("never shows the form in the peek, even when the store has it open", async () => {
+      mocked.issueWebLinks.mockResolvedValue([webLink()]);
+      renderLinks("peek");
+      openStoreForm();
+
+      expect(await screen.findByRole("button", { name: /Postcode guide/ })).toBeInTheDocument();
+      expect(screen.queryByRole("textbox", { name: "Link address" })).not.toBeInTheDocument();
+    });
+
+    it("stays hidden in the peek without links, even when the store has the form open", async () => {
+      renderLinks("peek");
+      openStoreForm();
+      await waitFor(() => expect(mocked.issueWebLinks).toHaveBeenCalled());
+
+      expect(screen.queryByRole("region", { name: "Web links" })).not.toBeInTheDocument();
+    });
+
+    it("stays hidden without links while changes to Jira are off, even when the form is open", async () => {
       allowChanges(false);
       renderLinks();
+      openStoreForm();
       await waitFor(() => expect(mocked.getSettings).toHaveBeenCalled());
       await waitFor(() => expect(mocked.issueWebLinks).toHaveBeenCalled());
 
-      expect(screen.queryByRole("button", { name: "Add link" })).not.toBeInTheDocument();
       expect(screen.queryByRole("region", { name: "Web links" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("textbox", { name: "Link address" })).not.toBeInTheDocument();
     });
 
-    it("has no button while adding links is switched off, but still lists the links", async () => {
+    it("lists the links without the form while adding links is switched off", async () => {
       mocked.getSettings.mockResolvedValue(settings({ behaviour: behaviour({ allowJiraChanges: true, disabledChanges: ["addWebLink"] }) }));
       mocked.issueWebLinks.mockResolvedValue([webLink()]);
       renderLinks();
+      openStoreForm();
 
       expect(await screen.findByRole("button", { name: /Postcode guide/ })).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Add link" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("textbox", { name: "Link address" })).not.toBeInTheDocument();
     });
 
-    it("keeps the button when only another kind of change is switched off", async () => {
+    it("shows the form while only another kind of change is switched off", async () => {
       mocked.getSettings.mockResolvedValue(settings({ behaviour: behaviour({ allowJiraChanges: true, disabledChanges: ["comment"] }) }));
       renderLinks();
+      openStoreForm();
 
-      expect(await addButton()).toBeInTheDocument();
-    });
-
-    it("has no button while changes to Jira are off, but still lists the links", async () => {
-      allowChanges(false);
-      mocked.issueWebLinks.mockResolvedValue([webLink()]);
-      renderLinks();
-
-      expect(await screen.findByRole("button", { name: /Postcode guide/ })).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Add link" })).not.toBeInTheDocument();
+      expect(await address()).toBeInTheDocument();
     });
   });
 
   describe("form", () => {
-    it("opens with the address field focused when Add link is clicked", async () => {
+    it("opens from the store with the address field focused and a title field", async () => {
       const field = await openForm();
 
-      expect(screen.getByRole("button", { name: "Add link" })).toHaveAttribute("aria-expanded", "true");
       await waitFor(() => expect(field).toHaveFocus());
       expect(screen.getByRole("textbox", { name: "Link title" })).toBeInTheDocument();
+    });
+
+    it.each([
+      ["another issue", "10099", "webLink"],
+      ["the issue link form", "10042", "issueLink"],
+    ] as const)("stays closed when the store has opened %s", async (_name, issueId, kind) => {
+      mocked.issueWebLinks.mockResolvedValue([webLink()]);
+      renderLinks();
+      openStoreForm(issueId, kind);
+      await screen.findByRole("button", { name: /Postcode guide/ });
+
+      expect(screen.queryByRole("textbox", { name: "Link address" })).not.toBeInTheDocument();
     });
 
     it("keeps Add Link disabled until the address has text beyond whitespace", async () => {
@@ -147,15 +173,14 @@ describe("Add link", () => {
 
   describe("adding", () => {
     it("sends the trimmed address with a null title on Enter, confirms, and closes the form", async () => {
-      mocked.issueAddWebLink.mockResolvedValue({ done: "Added the link to NW-1042", reverse: null });
       const field = await openForm();
 
       await userEvent.type(field, "  https://github.com/example/shop/pull/481  {Enter}");
 
       expect(mocked.issueAddWebLink).toHaveBeenCalledWith("10042", "https://github.com/example/shop/pull/481", null);
       await waitFor(() => expect(toasts()).toEqual([["success", "Added the link to NW-1042"]]));
-      await waitFor(() => expect(screen.queryByRole("textbox", { name: "Link address" })).not.toBeInTheDocument());
-      expect(screen.getByRole("button", { name: "Add link" })).toHaveAttribute("aria-expanded", "false");
+      await addressGone();
+      expect(useStore.getState().issueForm).toBeNull();
     });
 
     it("sends the trimmed title when one is typed, using the Add Link button", async () => {
@@ -171,9 +196,9 @@ describe("Add link", () => {
     it("starts with empty fields when the form is opened again after adding", async () => {
       const field = await openForm();
       await userEvent.type(field, "https://docs.example.com/postcodes{Enter}");
-      await waitFor(() => expect(screen.queryByRole("textbox", { name: "Link address" })).not.toBeInTheDocument());
+      await addressGone();
 
-      await userEvent.click(screen.getByRole("button", { name: "Add link" }));
+      openStoreForm();
 
       expect(await address()).toHaveValue("");
     });
@@ -186,7 +211,7 @@ describe("Add link", () => {
       expect(mocked.issueAddWebLink).not.toHaveBeenCalled();
     });
 
-    it("keeps the text and shows an error toast when adding fails", async () => {
+    it("keeps the text and the form open and shows an error toast when adding fails", async () => {
       mocked.issueAddWebLink.mockRejectedValue({ kind: "auth", message: "No permission to link", code: null });
       const field = await openForm();
 
@@ -196,6 +221,7 @@ describe("Add link", () => {
       expect(screen.getByRole("textbox", { name: "Link address" })).toHaveValue("https://docs.example.com/postcodes");
       expect(field).toBeEnabled();
       expect(submit()).toBeEnabled();
+      expect(useStore.getState().issueForm).toEqual({ issueId: "10042", kind: "webLink" });
     });
   });
 
@@ -209,7 +235,8 @@ describe("Add link", () => {
 
       await close();
 
-      await waitFor(() => expect(screen.queryByRole("textbox", { name: "Link address" })).not.toBeInTheDocument());
+      await addressGone();
+      expect(useStore.getState().issueForm).toBeNull();
       expect(mocked.issueAddWebLink).not.toHaveBeenCalled();
       expect(toasts()).toEqual([]);
     });
@@ -218,9 +245,9 @@ describe("Add link", () => {
       const field = await openForm();
       await userEvent.type(field, "https://docs.example.com/postcodes");
       await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-      await waitFor(() => expect(screen.queryByRole("textbox", { name: "Link address" })).not.toBeInTheDocument());
+      await addressGone();
 
-      await userEvent.click(screen.getByRole("button", { name: "Add link" }));
+      openStoreForm();
 
       expect(await address()).toHaveValue("");
     });

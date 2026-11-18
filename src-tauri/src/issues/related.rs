@@ -128,8 +128,16 @@ fn key_number(key: &str) -> u64 {
         .unwrap_or(u64::MAX)
 }
 
-/// From the issue's raw `issuelinks`; a linked issue the cache holds shows its cached status.
-fn links(conn: &Connection, id: &str, me: Option<&str>) -> AppResult<Vec<IssueLink>> {
+/// The keys of the issues the cached issue links to, either way.
+pub fn linked_keys(conn: &Connection, id: &str) -> AppResult<Vec<String>> {
+    let raw = raw_issue(conn, id)?;
+    Ok(link_sides(&raw)
+        .into_iter()
+        .map(|(_, key, _)| key.to_ascii_uppercase())
+        .collect())
+}
+
+fn raw_issue(conn: &Connection, id: &str) -> AppResult<Value> {
     let raw: Option<String> = conn
         .query_row(
             "SELECT raw FROM cache.issue_body WHERE issue_id = ?1",
@@ -137,10 +145,14 @@ fn links(conn: &Connection, id: &str, me: Option<&str>) -> AppResult<Vec<IssueLi
             |r| r.get(0),
         )
         .optional()?;
-    let raw: Value = raw
+    Ok(raw
         .and_then(|r| serde_json::from_str(&r).ok())
-        .unwrap_or(Value::Null);
-    let sides: Vec<(&Value, &str, &str)> = raw["fields"]["issuelinks"]
+        .unwrap_or(Value::Null))
+}
+
+/// Each link's other issue, its key and this side's words ("blocks").
+fn link_sides(raw: &Value) -> Vec<(&Value, &str, &str)> {
+    raw["fields"]["issuelinks"]
         .as_array()
         .into_iter()
         .flatten()
@@ -152,7 +164,13 @@ fn links(conn: &Connection, id: &str, me: Option<&str>) -> AppResult<Vec<IssueLi
             };
             Some((side, side["key"].as_str()?, words.as_str()?))
         })
-        .collect();
+        .collect()
+}
+
+/// From the issue's raw `issuelinks`; a linked issue the cache holds shows its cached status.
+fn links(conn: &Connection, id: &str, me: Option<&str>) -> AppResult<Vec<IssueLink>> {
+    let raw = raw_issue(conn, id)?;
+    let sides = link_sides(&raw);
     let keys: Vec<&str> = sides.iter().map(|(_, key, _)| *key).collect();
     let cached = related_by_keys(conn, &keys, me)?;
     let styles = Styles::load(conn)?;
