@@ -17,6 +17,8 @@ export interface MatrixCell {
 export interface MatrixRow {
   key: string;
   header: ReactNode;
+  /** Text for the `detail` column, when the matrix has one. */
+  detail?: string;
   /** By column; none leaves that cell empty. */
   cells: (MatrixCell | undefined)[];
 }
@@ -25,12 +27,14 @@ export interface MatrixRow {
  *  keeps them still while boxes are ticked. */
 interface SettingsMatrixProps {
   corner: string;
+  /** The header of a text column between the rows' names and the boxes (a field's id). */
+  detail?: string;
   columns: MatrixColumn[];
   rows: MatrixRow[];
   onToggle: (rowKey: string, columnKey: string, next: boolean) => void;
 }
 
-export function SettingsMatrix({ corner, columns, rows, onToggle }: SettingsMatrixProps) {
+export function SettingsMatrix({ corner, detail, columns, rows, onToggle }: SettingsMatrixProps) {
   return (
     <div className="settings-matrix scroller">
       <table>
@@ -39,6 +43,11 @@ export function SettingsMatrix({ corner, columns, rows, onToggle }: SettingsMatr
             <th scope="col" className="settings-matrix__row">
               {corner}
             </th>
+            {detail && (
+              <th scope="col" className="settings-matrix__detail">
+                {detail}
+              </th>
+            )}
             {columns.map((column) => (
               <th key={column.key} scope="col" title={column.title} className="settings-matrix__column">
                 {column.header}
@@ -52,6 +61,7 @@ export function SettingsMatrix({ corner, columns, rows, onToggle }: SettingsMatr
               <th scope="row" className="settings-matrix__row">
                 <span className="settings-matrix__name">{row.header}</span>
               </th>
+              {detail && <td className="settings-matrix__detail">{row.detail}</td>}
               {columns.map((column, i) => {
                 const cell = row.cells[i];
                 const cellClass = cell?.quiet ? "settings-matrix__cell settings-matrix__cell--quiet" : "settings-matrix__cell";

@@ -288,6 +288,7 @@ mod tests {
             status_name: "In Progress".to_string(),
             comment_count: 0,
             assignees: Vec::new(),
+            reporter: None,
             epic: None,
             release: None,
             priority: None,

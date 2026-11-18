@@ -1725,6 +1725,20 @@ describe("ListView", () => {
       expect(screen.queryByText("Launch Q4")).not.toBeInTheDocument();
     });
 
+    it("shows the reporter's avatar in the Reporter column, and a dash when the issue has no reporter", async () => {
+      mocked.columnsCatalogue.mockResolvedValue([...COLUMNS, { id: "reporter", name: "Reporter", custom: false }]);
+      const reported = row({ id: "4", key: "NW-1004", summary: "Plan the content migration", reporter: SAM });
+      const unreported = row({ id: "5", key: "NW-1005", summary: "Check the footer links", reporter: null });
+
+      await renderList(viewData([groupOf([reported, unreported])], [reported, unreported], { columns: ["reporter"], groupBy: "none" }));
+
+      expect(await screen.findByRole("columnheader", { name: "Reporter" })).toBeInTheDocument();
+      expect(within(screen.getByRole("row", { name: /NW-1004/ })).getByRole("img", { name: "Sam Lee" })).toBeInTheDocument();
+      const empty = screen.getByRole("row", { name: /NW-1005/ });
+      expect(within(empty).queryByRole("img")).not.toBeInTheDocument();
+      expect(empty).toHaveTextContent("—");
+    });
+
     it("shows the status as a pill in the row when the view has the Status column, beside the title's status square", async () => {
       await renderList(viewData([groupOf([OPEN])], [OPEN], { columns: ["status"], groupBy: "none" }));
 

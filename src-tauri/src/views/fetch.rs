@@ -27,8 +27,9 @@ pub(super) struct Source<'a> {
 const SELECT: &str = "i.id, i.key, i.summary, i.status_id, COALESCE(st.name, ''), i.status_category,
     i.comment_count, i.assignee_id, u.name, e.id, e.summary, e.epic_color, i.fix_versions, i.priority,
     i.labels, i.sprint, i.due_date, i.updated_at, i.created_at, i.project_id, i.parent_id,
-    (SELECT COUNT(*) FROM cache.issue c WHERE c.parent_id = i.id AND c.gone = 0), a.viewed_at, a.interacted_at";
-const CUSTOM_AT: usize = 24;
+    (SELECT COUNT(*) FROM cache.issue c WHERE c.parent_id = i.id AND c.gone = 0), a.viewed_at, a.interacted_at,
+    i.reporter_id, r.name";
+const CUSTOM_AT: usize = 26;
 
 pub(super) fn fetch(
     conn: &Connection,
@@ -51,6 +52,7 @@ pub(super) fn fetch(
          FROM cache.issue i
          LEFT JOIN cache.status st ON st.id = i.status_id
          LEFT JOIN cache.user u ON u.account_id = i.assignee_id
+         LEFT JOIN cache.user r ON r.account_id = i.reporter_id
          LEFT JOIN cache.issue e ON e.id = i.parent_id AND e.is_epic = 1
          LEFT JOIN issue_activity a ON a.issue_id = i.id
          WHERE {condition}"
@@ -70,6 +72,8 @@ fn row_from(r: &rusqlite::Row, source: &Source) -> AppResult<(Row, Facts)> {
     let category: String = r.get(5)?;
     let assignee_id: Option<String> = r.get(7)?;
     let assignee_name: Option<String> = r.get(8)?;
+    let reporter_id: Option<String> = r.get(24)?;
+    let reporter_name: Option<String> = r.get(25)?;
     let release_id = string_list(r.get::<_, Option<String>>(12)?.as_deref())
         .into_iter()
         .next();
@@ -111,6 +115,9 @@ fn row_from(r: &rusqlite::Row, source: &Source) -> AppResult<(Row, Facts)> {
             .map(|id| rows::person(id, assignee_name.as_deref().unwrap_or(id), me))
             .into_iter()
             .collect(),
+        reporter: reporter_id
+            .as_deref()
+            .map(|id| rows::person(id, reporter_name.as_deref().unwrap_or(id), me)),
         epic,
         release: release_id
             .as_ref()

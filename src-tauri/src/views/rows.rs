@@ -23,6 +23,7 @@ pub struct Row {
     /// When Jira last changed the issue (UTC); a row whose time moves while shown flashes once.
     pub updated_at: String,
     pub assignees: Vec<Person>,
+    pub reporter: Option<Person>,
     pub epic: Option<EpicChip>,
     pub release: Option<String>,
     pub priority: Option<Priority>,

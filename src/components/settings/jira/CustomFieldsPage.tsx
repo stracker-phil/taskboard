@@ -12,13 +12,14 @@ const COLUMNS = [
   { key: "detail", header: "Detail" },
 ];
 
-/** Every custom field of the site against where it shows in every Space; rows keep their order while ticked. */
+/** Every custom field of the site, with its Jira id, against where it shows in every Space; the search matches names
+ *  and ids; rows keep their order while ticked. */
 export function CustomFieldsPage() {
   const client = useQueryClient();
   const { data: fields } = useFieldChoices();
   const [search, setSearch] = useState("");
   const needle = search.trim().toLowerCase();
-  const shown = (fields ?? []).filter((field) => !needle || field.name.toLowerCase().includes(needle));
+  const shown = (fields ?? []).filter((field) => !needle || field.name.toLowerCase().includes(needle) || field.id.toLowerCase().includes(needle));
 
   const toggle = (fieldId: string, place: string, on: boolean) => {
     const field = shown.find((f) => f.id === fieldId);
@@ -36,6 +37,7 @@ export function CustomFieldsPage() {
         <span className="settings-matrix__kind">{field.kind}</span>
       </>
     ),
+    detail: field.id,
     cells: [
       { checked: field.inList, label: `${field.name} in the list` },
       { checked: field.inDetail, label: `${field.name} in the Issue view` },
@@ -49,14 +51,14 @@ export function CustomFieldsPage() {
           <span className="settings-empty">Custom fields appear after the first sync.</span>
         </div>
       ) : (
-        <SearchField label="Search fields" value={search} onChange={setSearch} />
+        <SearchField label="Search fields by name or id" value={search} onChange={setSearch} />
       )}
       {needle && shown.length === 0 && (
         <div className="settings-row">
           <span className="settings-empty">No field matches “{search.trim()}”.</span>
         </div>
       )}
-      {rows.length > 0 && <SettingsMatrix corner="Field" columns={COLUMNS} rows={rows} onToggle={toggle} />}
+      {rows.length > 0 && <SettingsMatrix corner="Field" detail="Field ID" columns={COLUMNS} rows={rows} onToggle={toggle} />}
     </Group>
   );
 }

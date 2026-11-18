@@ -557,7 +557,7 @@ view with its place intact).
   selectable while a find is active. esc clears the field, then leaves it, then goes back.
 - Main column: type badge · key · comment count (· attachment count, when there are any), and at its right end, while
   those changes are allowed, "+ Link issue" and "+ Add web link" (13px `--text-tertiary` text buttons, `--hover-bg` on
-  hover; each grows its form open under its section), the 30/750 title, the field grid (Status, Assignee, Epic chip
+  hover; each grows its form open under its section), the 30/750 title, the field grid (Status, Assignee, Reporter (read only), Epic chip
   that opens the epic here, Release, Priority, Sprint, then the custom fields opted in for the Issue view that the issue
   fills, by name), the pull requests, links ("blocks", "is blocked by"; "Link issue" grows a one-line form under them: the key with
   the issue's own key as placeholder, "relates to", Cancel, Add), the description,
@@ -985,7 +985,7 @@ no separate Settings design; owner, 2026-10-28). Its colors are the `--settings-
     Automatic and the six styles, the chosen one checked. A status whose style changes glides into its new
     section (`useListGlide`); the menu closed with the click, so nothing under the cursor moved.
   - **Custom fields** (`jira/CustomFieldsPage`): every custom field of the site (name, Jira type in tertiary
-    text, a search field) against List (a column and filter choice) and Detail (the Issue view), in the Team grid
+    text, its Jira id in a "Field ID" column in mono, selectable; a search field that matches names and ids) against List (a column and filter choice) and Detail (the Issue view), in the Team grid
     (`SettingsMatrix`). A field without a box is hidden everywhere; rows keep their order while boxes are ticked.
   - **Behavior** (Workspace): *Behavior* (read delay, where a click opens issues, default bookmark duration),
     *Me Mode* (the Me popover's switches, plus "Add Field…" for a user field from `cache.field`,

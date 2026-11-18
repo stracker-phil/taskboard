@@ -35,6 +35,11 @@ const STANDARD: Record<string, ColumnDef> = {
     cell: (row) => (row.assignees.length > 0 ? <AvatarStack people={row.assignees} /> : NONE),
     measure: (row) => widthOf.avatars(row.assignees.length),
   },
+  reporter: {
+    width: 96,
+    cell: (row) => (row.reporter ? <Avatar person={row.reporter} /> : NONE),
+    measure: (row) => widthOf.avatars(row.reporter ? 1 : 0),
+  },
   epic: {
     width: 176,
     cell: (row) => (row.epic ? <EpicChip epic={row.epic} /> : NONE),

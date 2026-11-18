@@ -1,4 +1,4 @@
-import { CircleDot, Flag, RotateCw, Tag, User, Zap, type LucideIcon } from "lucide-react";
+import { CircleDot, Flag, RotateCw, Tag, User, UserPen, Zap, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Cell, IssueDetail } from "../api";
 import { Avatar } from "../components/issue/Avatar";
@@ -33,7 +33,7 @@ function CellValue({ cell }: { cell: Cell | null }) {
   return <>{cell.value}</>;
 }
 
-/** Status, Assignee, Epic, Release, Priority, Sprint and the custom fields the owner shows. The epic chip opens
+/** Status, Assignee, Reporter, Epic, Release, Priority, Sprint and the custom fields the owner shows. The epic chip opens
  *  the epic in this view. */
 export function FieldGrid({ issue, onOpenEpic }: { issue: IssueDetail; onOpenEpic: (id: string) => void }) {
   return (
@@ -52,6 +52,16 @@ export function FieldGrid({ issue, onOpenEpic }: { issue: IssueDetail; onOpenEpi
               ))
             : NONE}
         </AssigneeMenuButton>
+      </Field>
+      <Field icon={UserPen} label="Reporter">
+        {issue.reporter ? (
+          <span className="field-grid__person">
+            <Avatar person={issue.reporter} size={24} />
+            {issue.reporter.name}
+          </span>
+        ) : (
+          NONE
+        )}
       </Field>
       {!issue.isEpic && (
         <Field icon={Zap} label="Epic">

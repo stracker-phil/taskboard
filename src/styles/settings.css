@@ -229,6 +229,9 @@
 .settings-matrix__name { display: flex; align-items: center; gap: 8px; max-width: 240px; }
 .settings-matrix__check { accent-color: var(--accent); }
 .settings-matrix__kind { flex: none; font-size: 11px; color: var(--settings-text-tertiary); }
+/* A field's Jira id, selectable so it can be copied into a query. */
+.settings-matrix__detail { text-align: left; white-space: nowrap; font-family: var(--font-mono); font-size: 12px; color: var(--settings-text-tertiary); user-select: text; }
+.settings-matrix thead .settings-matrix__detail { font-family: inherit; font-size: 11px; }
 .settings-matrix__cell--quiet .settings-matrix__check:not(:checked) { opacity: 0.45; }
 .settings-matrix__section { font-size: 11px; font-weight: 600; color: var(--settings-text-tertiary); }
 /* A native radio button or checkbox as a row's control (Settings → Notifications). */

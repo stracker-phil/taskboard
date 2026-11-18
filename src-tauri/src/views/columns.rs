@@ -10,10 +10,11 @@ use crate::filter::RELEVANT_FIELD;
 use crate::space_config::hidden_columns;
 
 /// Standard column ids with their names, in the Columns popover's order.
-const STANDARD: [(&str, &str); 11] = [
+const STANDARD: [(&str, &str); 12] = [
     ("status", "Status"),
     ("statusType", "Status type"),
     ("assignee", "Assignee"),
+    ("reporter", "Reporter"),
     ("epic", "Epic"),
     ("release", "Release"),
     ("priority", "Priority"),
@@ -166,6 +167,7 @@ mod tests {
                 "status",
                 "statusType",
                 "assignee",
+                "reporter",
                 "epic",
                 "release",
                 "priority",

@@ -502,6 +502,68 @@ mod rows {
         assert_eq!(row.status_name, "In Progress");
     }
 
+    async fn set_reporter(site: &Site, key: &str, reporter: Option<&str>) {
+        let key = key.to_string();
+        let reporter = reporter.map(str::to_string);
+        site.db()
+            .write(move |tx, _| {
+                tx.execute(
+                    "UPDATE cache.issue SET reporter_id = ?1 WHERE key = ?2",
+                    rusqlite::params![reporter, key],
+                )?;
+                Ok(())
+            })
+            .await
+            .unwrap();
+    }
+
+    #[tokio::test]
+    #[ignore = "syncs the demo site into a temp database"]
+    async fn a_row_shows_its_reporter_with_name_and_initials() {
+        let site = Site::new().await;
+
+        let data = site.nw_data(Narrowing::default()).await;
+
+        let reporter = row_of(&data, "NW-1038")
+            .reporter
+            .as_ref()
+            .expect("a reporter");
+        assert_eq!(
+            reporter.account_id,
+            "712020:5a1e0c3f-8d2b-4f61-9c7e-1b2a3c4d5e03"
+        );
+        assert_eq!(reporter.name, "Marta Klein");
+        assert_eq!(reporter.initials, "MK");
+        assert_ne!(reporter.color, 1);
+    }
+
+    #[tokio::test]
+    #[ignore = "syncs the demo site into a temp database"]
+    async fn an_issue_without_a_reporter_has_none() {
+        let site = Site::new().await;
+        set_reporter(&site, "NW-1038", None).await;
+
+        let data = site.nw_data(Narrowing::default()).await;
+
+        assert_eq!(row_of(&data, "NW-1038").reporter, None);
+    }
+
+    #[tokio::test]
+    #[ignore = "syncs the demo site into a temp database"]
+    async fn a_reporter_missing_from_the_user_cache_is_named_by_the_account_id() {
+        let site = Site::new().await;
+        set_reporter(&site, "NW-1038", Some("unknown-account")).await;
+
+        let data = site.nw_data(Narrowing::default()).await;
+
+        let reporter = row_of(&data, "NW-1038")
+            .reporter
+            .as_ref()
+            .expect("a reporter");
+        assert_eq!(reporter.account_id, "unknown-account");
+        assert_eq!(reporter.name, "unknown-account");
+    }
+
     #[tokio::test]
     #[ignore = "syncs the demo site into a temp database"]
     async fn the_highest_priority_is_level_one_and_epic_chips_use_the_five_tints() {
@@ -3467,11 +3529,12 @@ mod catalog {
 
         let ids: Vec<&str> = columns.iter().map(|c| c.id.as_str()).collect();
         assert_eq!(
-            ids[..11],
+            ids[..12],
             [
                 "status",
                 "statusType",
                 "assignee",
+                "reporter",
                 "epic",
                 "release",
                 "priority",
@@ -3483,8 +3546,8 @@ mod catalog {
             ]
         );
         assert_eq!(columns[1].name, "Status type");
-        assert!(columns[..11].iter().all(|c| !c.custom));
-        assert!(columns[11..].iter().all(|c| c.custom));
+        assert!(columns[..12].iter().all(|c| !c.custom));
+        assert!(columns[12..].iter().all(|c| c.custom));
         let reviewer = columns.iter().find(|c| c.id == REVIEWER).unwrap();
         assert_eq!(reviewer.name, "Reviewer");
         assert!(reviewer.custom);
@@ -3500,7 +3563,7 @@ mod catalog {
             .await
             .unwrap();
 
-        assert_eq!(columns.len(), 11);
+        assert_eq!(columns.len(), 12);
         assert!(columns.iter().all(|c| !c.custom));
     }
 

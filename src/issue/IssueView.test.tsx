@@ -889,9 +889,30 @@ describe("IssueView", () => {
       expect(screen.getAllByText("None")).toHaveLength(5);
     });
 
+    it("shows the reporter with an avatar and name after the assignee", async () => {
+      serve(issueDetail({ reporter: SAM }));
+      renderIssue();
+
+      await title("Checkout: address validation for DACH postcodes");
+      const reporter = screen.getByText("Reporter", { selector: "dt" });
+      expect(reporter.nextElementSibling).toHaveTextContent("Sam Lee");
+      expect(within(reporter.nextElementSibling as HTMLElement).getByRole("img", { name: "Sam Lee" })).toBeInTheDocument();
+      const labels = screen.getAllByText(/^(Status|Assignee|Reporter|Epic|Release|Priority|Sprint)$/, { selector: "dt" }).map((t) => t.textContent);
+      expect(labels.indexOf("Reporter")).toBe(labels.indexOf("Assignee") + 1);
+    });
+
+    it("shows None as the reporter when the issue has none", async () => {
+      serve(issueDetail({ reporter: null }));
+      renderIssue();
+
+      await title("Checkout: address validation for DACH postcodes");
+      expect(screen.getByText("Reporter", { selector: "dt" }).nextElementSibling).toHaveTextContent("None");
+    });
+
     it("shows the custom fields, a person with an avatar", async () => {
       serve(
         issueDetail({
+          reporter: null,
           custom: [
             { id: "customfield_10071", name: "Reviewer", value: { kind: "person", value: SAM }, html: null },
             { id: "customfield_10072", name: "Story points", value: { kind: "text", value: "5" }, html: null },

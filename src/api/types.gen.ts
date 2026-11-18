@@ -902,7 +902,7 @@ export type Row = { id: string, key: string, summary: string, style: Style, stat
 /**
  * When Jira last changed the issue (UTC); a row whose time moves while shown flashes once.
  */
-updatedAt: string, assignees: Array<Person>, epic: EpicChip | null, release: string | null, priority: Priority | null, labels: Array<Label>, sprint: string | null, 
+updatedAt: string, assignees: Array<Person>, reporter: Person | null, epic: EpicChip | null, release: string | null, priority: Priority | null, labels: Array<Label>, sprint: string | null, 
 /**
  * The due date as the list shows it ("Oct 30").
  */

@@ -12,7 +12,7 @@ import { MenuHost } from "../../components/menu";
 import { createQueryClient } from "../../queries/queryClient";
 import { NO_NARROWING } from "../../queries/views";
 import { resetStore, useStore } from "../../state/store";
-import { ALEX, COLUMNS, groupOf, row, viewData } from "../../test/issues";
+import { ALEX, COLUMNS, groupOf, row, SAM, viewData } from "../../test/issues";
 import { behaviour, settings } from "../../test/settings";
 import { tab, tabbedNav } from "../../test/nav";
 import { sidebarTree, space } from "../../test/spaces";
@@ -339,6 +339,17 @@ describe("TableView", () => {
         const cells = await cellsOf(row({ id: "7", key: "NW-1007", summary: "Archive the old blog" }));
 
         expect(cells.map((c) => c.textContent)).toEqual(["—", "—", "—"]);
+      });
+
+      it("shows the reporter's avatar in the Reporter column, and a dash without a reporter", async () => {
+        const reported = row({ id: "8", key: "NW-1008", summary: "Fix the cart badge", reporter: SAM });
+        const unreported = row({ id: "9", key: "NW-1009", summary: "Review the legal text", reporter: null });
+        await renderTable(viewData([groupOf([reported, unreported])], [reported, unreported], { columns: ["reporter"], groupBy: "none" }));
+
+        const withReporter = within(await screen.findByRole("row", { name: /NW-1008/ })).getAllByRole("gridcell").slice(2);
+        const without = within(screen.getByRole("row", { name: /NW-1009/ })).getAllByRole("gridcell").slice(2);
+        expect(within(withReporter[0]).getByRole("img", { name: "Sam Lee" })).toBeInTheDocument();
+        expect(without.map((c) => c.textContent)).toEqual(["—"]);
       });
 
       it("shows the values and no dash when the issue has them", async () => {

@@ -33,6 +33,23 @@ describe("SettingsMatrix", () => {
     expect(screen.getAllByRole("rowheader").map((h) => h.textContent)).toEqual(["Ada Example", "Ben Sample"]);
   });
 
+  it("adds no extra column without a detail header", () => {
+    render(<SettingsMatrix corner="Person" columns={columns} rows={rows()} onToggle={onToggle} />);
+
+    const row = screen.getByRole("row", { name: /Ada Example/ });
+    expect(within(row).getAllByRole("cell")).toHaveLength(2);
+  });
+
+  it("adds a text column between the names and the boxes when given a detail header", () => {
+    const detailed = rows().map((r, i) => ({ ...r, detail: ["id_ada", "id_ben"][i] }));
+    render(<SettingsMatrix corner="Person" detail="Account ID" columns={columns} rows={detailed} onToggle={onToggle} />);
+
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Person", "Account ID", "Read", "Write"]);
+    const row = screen.getByRole("row", { name: /Ada Example/ });
+    expect(within(row).getAllByRole("cell")).toHaveLength(3);
+    expect(within(row).getAllByRole("cell")[0]).toHaveTextContent("id_ada");
+  });
+
   it("names each box by its label and reflects checked", () => {
     render(<SettingsMatrix corner="Person" columns={columns} rows={rows({ adaRead: { checked: true } })} onToggle={onToggle} />);
 
