@@ -187,6 +187,9 @@ function Palette({ initialText }: { initialText: string }) {
     if (e.key === "Escape") {
       handled();
       dismiss();
+    } else if (e.key === "Tab") {
+      // The focus stays in the search field; it would otherwise leave the palette for the page behind it.
+      handled();
     } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       handled();
       if (all.length > 0) setActive((at) => (at + (e.key === "ArrowDown" ? 1 : -1) + all.length) % all.length);

@@ -461,7 +461,7 @@ and runs everything the menus offer ([ADR 0043](adr/0043-the-palette-runs-the-me
   word in label or menu, then letters in order. Each row has its menu or detail and its key (the rebound one)
   at the right; a checked option shows a check. `>` with nothing typed groups them under their menus.
 - Keys: ↑↓ move (wrapping), ↩ opens (an issue in the full Issue view over its Space's view, its row selected; a
-  list; a command), ⌘C copies the key, ⌘R refreshes, esc or a click outside closes. The active row is
+  list; a command), ⌘C copies the key, ⌘R refreshes, esc or a click outside closes; ⇥ does nothing, so the focus stays in the field. The active row is
   `--palette-active-bg`. Footer 38: the prefix buttons, then the keys.
 
 ## Bookmarks

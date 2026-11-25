@@ -785,6 +785,19 @@ describe("CommandPalette", () => {
 
       expect(selected()).toEqual([all[0]]);
     });
+
+    it.each<[string, () => Promise<void>]>([
+      ["Tab", () => userEvent.tab()],
+      ["Shift+Tab", () => userEvent.tab({ shift: true })],
+    ])("keeps focus in the search field and the palette open on %s", async (_, press) => {
+      await renderPalette();
+      expect(input()).toHaveFocus();
+
+      await press();
+
+      expect(input()).toHaveFocus();
+      expect(screen.getByRole("dialog", { name: "Command palette" })).toBeInTheDocument();
+    });
   });
 
   describe("choosing an entry", () => {
