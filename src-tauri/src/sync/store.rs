@@ -15,13 +15,17 @@ pub const SCOPE_ROW: &str = "scope";
 pub const PROJECT_ROW_PREFIX: &str = "full:";
 
 pub fn store_statuses(conn: &Connection, statuses: &[Status]) -> AppResult<()> {
-    for status in statuses {
-        conn.execute(
-            "INSERT INTO cache.status (id, name, category) VALUES (?1, ?2, ?3)
-             ON CONFLICT (id) DO UPDATE SET name = excluded.name, category = excluded.category",
-            params![status.id, status.name, status.status_category.key],
-        )?;
-    }
+    statuses
+        .iter()
+        .try_for_each(|status| store_status(conn, status))
+}
+
+pub fn store_status(conn: &Connection, status: &Status) -> AppResult<()> {
+    conn.execute(
+        "INSERT INTO cache.status (id, name, category) VALUES (?1, ?2, ?3)
+         ON CONFLICT (id) DO UPDATE SET name = excluded.name, category = excluded.category",
+        params![status.id, status.name, status.status_category.key],
+    )?;
     Ok(())
 }
 

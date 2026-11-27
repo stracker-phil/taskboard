@@ -15,6 +15,7 @@ use crate::filter::{Condition, Field, Filter, Op, Value, compile};
 use crate::look::Accent;
 use crate::look::{clean_color, clean_icon};
 use crate::order::Siblings;
+use crate::pins;
 use crate::views::model::to_text;
 use crate::views::{clean_name, copy_views};
 
@@ -157,16 +158,11 @@ pub async fn list_duplicate(db: &Db, id: i64) -> AppResult<i64> {
 pub async fn list_delete(db: &Db, id: i64) -> AppResult<()> {
     db.write(move |tx, changes| {
         let list = filter_list(tx, id)?;
-        tx.execute(
-            "DELETE FROM pin WHERE target_kind = 'filter_list' AND target_id = ?1",
-            [id.to_string()],
-        )?;
         tx.execute("DELETE FROM view WHERE list_id = ?1", [id])?;
         tx.execute("DELETE FROM filter_list WHERE id = ?1", [id])?;
         list_siblings(list.parent_id).renumber(tx)?;
         lists_and_views_changed(changes);
-        changes.local_changed(LocalPart::Pins);
-        Ok(())
+        pins::forget_deleted_targets(tx, changes)
     })
     .await
 }

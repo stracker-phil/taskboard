@@ -89,7 +89,13 @@ impl Gateway {
             &answer.body
         };
         serde_json::from_slice(body).map_err(|e| {
-            AppError::Internal(format!("Jira sent an unexpected answer to {path}: {e}"))
+            // Not serde's own message: it quotes the value it stumbled over, which is text from Jira.
+            AppError::Internal(format!(
+                "Jira sent an unexpected answer to {path}: {:?} at line {}, column {}",
+                e.classify(),
+                e.line(),
+                e.column()
+            ))
         })
     }
 

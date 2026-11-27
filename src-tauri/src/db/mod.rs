@@ -10,7 +10,7 @@ mod upkeep;
 
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock, TryLockError};
 
 use rusqlite::{Connection, Transaction};
 
@@ -72,8 +72,17 @@ impl Db {
     {
         let inner = Arc::clone(&self.inner);
         blocking(move || {
-            let index = inner.next_reader.fetch_add(1, Ordering::Relaxed) % inner.readers.len();
-            f(&inner.readers[index].lock_unpoisoned())
+            let readers = &inner.readers;
+            let first = inner.next_reader.fetch_add(1, Ordering::Relaxed) % readers.len();
+            // A reader that is free now, so a long query on one never holds up reads while another idles.
+            let free = (0..readers.len()).find_map(|step| {
+                match readers[(first + step) % readers.len()].try_lock() {
+                    Ok(reader) => Some(reader),
+                    Err(TryLockError::Poisoned(poisoned)) => Some(poisoned.into_inner()),
+                    Err(TryLockError::WouldBlock) => None,
+                }
+            });
+            f(&free.unwrap_or_else(|| readers[first].lock_unpoisoned()))
         })
         .await
     }
@@ -578,6 +587,42 @@ mod tests {
         .unwrap();
 
         assert_eq!(*seen.lock().unwrap(), vec![1]);
+    }
+
+    #[tokio::test]
+    async fn a_read_finishes_while_another_read_runs_a_long_closure() {
+        let (_dir, db) = open_db();
+        for round in 0..4 {
+            let (started_tx, started_rx) = std::sync::mpsc::channel::<()>();
+            let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
+            let slow = tokio::spawn({
+                let db = db.clone();
+                async move {
+                    db.read(move |_| {
+                        started_tx.send(()).unwrap();
+                        let _ = release_rx.recv();
+                        Ok(())
+                    })
+                    .await
+                }
+            });
+            tokio::task::spawn_blocking(move || started_rx.recv().unwrap())
+                .await
+                .unwrap();
+
+            // Two reads in a row start on different readers, so one of them starts on the busy one.
+            for attempt in 0..2 {
+                let answer = tokio::time::timeout(
+                    std::time::Duration::from_secs(10),
+                    count(&db, "SELECT 1"),
+                )
+                .await;
+                assert_eq!(answer.ok(), Some(1), "round {round}, read {attempt}");
+            }
+
+            release_tx.send(()).unwrap();
+            slow.await.unwrap().unwrap();
+        }
     }
 
     #[tokio::test]

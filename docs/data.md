@@ -32,8 +32,7 @@ The Jira token is in the Keychain only, never in a file or a log.
 | `sync` | scope override (JQL or none), delta interval in front (1–60 min) and in the background (5–120 min), days to keep done issues (7–365), issue types left out (`excludedTypes`) | `scope_save`, `sync_save` |
 | `notifications` | Settings → Notifications: which issues (`scope`, `involvement`, `excludedTypes`) and the events per channel (`inApp`, `mac`); replaces `behaviour.notifyAbout`, which an old file's load carries over once ([notifications.md](notifications.md)) | `notifications_save` |
 
-`update_settings` replaces only what the page owns; `connection`, `sync` and `notifications` change through their
-own commands, which validate them. Tracking a project writes `local.space`, not the settings.
+Every section changes only through its own commands, which validate it; no command replaces the settings as a whole. Tracking a project writes `local.space`, not the settings.
 
 ## Access (`src-tauri/src/db/`)
 
@@ -50,7 +49,8 @@ own commands, which validate them. Tracking a project writes `local.space`, not 
 - The page refetches by event (`src/queries/useEvents.ts`): `issues_changed` for named issues refreshes the
   rows, the sidebar, the bookmarks, the counts and those issues' detail; with `all` everything an issue shows
   up in; `issue_details_changed` only those issues' detail.
-- Every connection keeps a 16 MB page cache and memory-maps up to 256 MB per file (`connection::tune`).
+- Every connection keeps a 16 MB page cache for the local file and 32 MB for the mirror, memory-maps up to 256 MB per
+  file and keeps sorts and temporary tables in memory (`connection::tune`, `attach_cache`).
 - `Db::reset_cache` detaches the cache everywhere, creates an empty one and emits `issues_changed { all: true }`.
 - Upkeep (`db/upkeep.rs`): `Db::optimize` (`PRAGMA optimize`) runs at quit and after every full sync; Settings →
   Status shows the mirror's size in memory (`Db::cache_bytes`).

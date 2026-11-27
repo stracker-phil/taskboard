@@ -126,7 +126,8 @@ impl PullRequestStatuses {
         let mut cache = self.lock();
         for (pr, answer) in due.into_iter().zip(answers) {
             if let Err(problem) = &answer {
-                log::info!("No status for {}#{}: {problem}", pr.repo_path(), pr.number);
+                // No repository name: it comes from a web link on an issue.
+                log::info!("No status for a pull request: {problem}");
             }
             cache.insert(
                 pr.clone(),

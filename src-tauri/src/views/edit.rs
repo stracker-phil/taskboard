@@ -11,6 +11,7 @@ use super::validate::{clean_columns, clean_name, clean_widths};
 use crate::db::{Db, LocalPart};
 use crate::error::{AppError, AppResult};
 use crate::order::Siblings;
+use crate::pins;
 use crate::space_config::level_layouts;
 
 pub(super) fn siblings(list_id: i64) -> Siblings<'static> {
@@ -207,6 +208,7 @@ pub async fn view_delete(db: &Db, id: i64) -> AppResult<Vec<View>> {
             ));
         }
         tx.execute("DELETE FROM view WHERE id = ?1", [id])?;
+        pins::forget_deleted_targets(tx, changes)?;
         let order = siblings(view.list_id);
         order.renumber(tx)?;
         if view.is_default {

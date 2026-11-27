@@ -24,18 +24,6 @@ pub fn get_settings(state: State<'_, AppState>) -> Settings {
     state.settings.get()
 }
 
-#[tauri::command]
-pub async fn update_settings(
-    app: AppHandle,
-    state: State<'_, AppState>,
-    settings: Settings,
-) -> AppResult<Settings> {
-    let (_, saved) = state.settings.update(settings).await?;
-    announce_settings(&app, &saved);
-    log::info!("Settings updated");
-    Ok(saved)
-}
-
 /// Light, dark or following macOS; every window repaints from `settings_changed`.
 #[tauri::command]
 pub async fn appearance_set(

@@ -93,7 +93,6 @@ export function createApiMock(): Api {
   const byEvent = new Map<string, Set<Handler>>();
   const mock: Api = {
     getSettings: vi.fn(async (): Promise<Settings> => settings()),
-    updateSettings: vi.fn(async (s: Settings) => s),
     appearanceSet: vi.fn(async (appearance: Appearance): Promise<Settings> => settings({ appearance })),
     accentSet: vi.fn(async (accent: Accent): Promise<Settings> => settings({ accent })),
     behaviourSet: vi.fn(async (behaviour: Behaviour): Promise<Settings> => settings({ behaviour })),

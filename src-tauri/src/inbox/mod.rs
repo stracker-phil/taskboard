@@ -10,7 +10,7 @@ use rusqlite::{Connection, OptionalExtension};
 use serde::Serialize;
 use ts_rs::TS;
 
-use crate::changes::{Names, UNSEEN, facts, is_unseen, sentence, unseen_changes};
+use crate::changes::{Names, UNSEEN, capitalized, facts, is_unseen, sentence, unseen_changes};
 use crate::error::AppResult;
 use crate::filter::TRACKED_ISSUES;
 use crate::issues::{field_names, status_names, user_names};
@@ -176,14 +176,6 @@ pub fn count(conn: &Connection) -> AppResult<u32> {
         [],
         |r| r.get(0),
     )?)
-}
-
-fn capitalized(text: &str) -> String {
-    let mut chars = text.chars();
-    chars
-        .next()
-        .map(|first| first.to_uppercase().chain(chars).collect())
-        .unwrap_or_default()
 }
 
 #[cfg(test)]

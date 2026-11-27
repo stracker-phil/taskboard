@@ -2,16 +2,17 @@
 //! move that needs Jira's own screen (more fields) opens the issue in Jira instead.
 
 use chrono::Utc;
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension};
 use serde::Serialize;
 use ts_rs::TS;
 
 use super::{Begun, Change, Field, Offers, Reverse, WriteOutcome, issue_key, pending, send};
 use crate::db::Db;
 use crate::error::{AppError, AppResult};
-use crate::jira::dto::{Status, Transition};
+use crate::jira::dto::Transition;
 use crate::status_style::{Style, Styles};
 use crate::sync::source::Source;
+use crate::sync::store::store_status;
 use crate::time::format_utc;
 
 /// One move the status menu offers, named by the status it leads to.
@@ -65,7 +66,8 @@ pub(super) async fn transition(
     let now = format_utc(Utc::now());
     let begun = db
         .write(move |tx, changes| {
-            remember_status(tx, &target.to)?;
+            // The row shows the target status's name and category from `cache.status`, which may not know it yet.
+            store_status(tx, &target.to)?;
             let begun = begin(tx, &id, &target, &now)?;
             if matches!(begun, Begun::Sent(_)) {
                 changes.issue_changed(&id);
@@ -139,16 +141,6 @@ fn begin(conn: &Connection, id: &str, target: &Transition, now: &str) -> AppResu
         before_name: status_name(conn, &before)?,
         before_id: before,
     }))
-}
-
-/// The row shows the target status's name and category from `cache.status`, which may not know it yet.
-fn remember_status(conn: &Connection, status: &Status) -> AppResult<()> {
-    conn.execute(
-        "INSERT INTO cache.status (id, name, category) VALUES (?1, ?2, ?3)
-         ON CONFLICT (id) DO UPDATE SET name = excluded.name, category = excluded.category",
-        params![status.id, status.name, status.status_category.key],
-    )?;
-    Ok(())
 }
 
 /// The move back to the old status, when the workflow offers one without a screen.

@@ -145,6 +145,23 @@ fn unpin(conn: &Connection, changes: &mut Changes, id: i64, now: DateTime<Utc>) 
     Ok(())
 }
 
+/// Drops the bookmarks of filter lists and views that no longer exist. Called where one is deleted: ids of deleted
+/// rows are given out again, and a bookmark left behind would point at whatever gets the id next.
+pub fn forget_deleted_targets(conn: &Connection, changes: &mut Changes) -> AppResult<()> {
+    let forgotten = conn.execute(
+        "DELETE FROM pin
+         WHERE (target_kind = 'filter_list'
+                AND NOT EXISTS (SELECT 1 FROM filter_list WHERE CAST(id AS TEXT) = pin.target_id))
+            OR (target_kind = 'view'
+                AND NOT EXISTS (SELECT 1 FROM view WHERE CAST(id AS TEXT) = pin.target_id))",
+        [],
+    )?;
+    if forgotten > 0 {
+        changes.local_changed(LocalPart::Pins);
+    }
+    Ok(())
+}
+
 pub async fn pin_create(
     db: &Db,
     viewer: Viewer,

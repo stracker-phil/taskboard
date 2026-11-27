@@ -573,7 +573,8 @@ view with its place intact).
   Finder"). A click or Space shows the file in Quick Look ([ADR 0035](adr/0035-attachments-preview-in-quick-look.md)):
   Rust downloads it first, while the badge spins and the meta line reads "Loading…"; a failure shows the error toast.
   The download button saves it to Downloads (a taken name gets " 2") and shows it in Finder
-  ([ADR 0075](adr/0075-attachments-download-to-the-owners-folders.md)). The context menu has Quick Look, Download,
+  ([ADR 0075](adr/0075-attachments-download-to-the-owners-folders.md)); a saved file carries macOS's download mark
+  (`issues/download.rs` `quarantine`), so Gatekeeper checks an app or installer before it first opens. The context menu has Quick Look, Download,
   Save As… (the save panel as a sheet; "Saved …"), a separator, Open in Browser and Copy link ("Copied the link to
   …"); the last two only for an address on the connected https site (`open_url`). Names are plain text.
 - The breadcrumb's Space and list are buttons that go there. Going to the place already shown (sidebar, tabs,

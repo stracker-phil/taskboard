@@ -59,7 +59,10 @@ pub async fn add_issue_link(
     let change = format!("Issue link: relates to {other_key}");
     super::sent::record(db, &issue_id, change, answer.as_ref().err()).await;
     answer?;
-    refetch_issue(db, source, &issue_id, |_| Ok(())).await?;
+    // The link is in Jira: a failed fetch must not read as a failed link, or the owner sends it twice.
+    if let Err(e) = refetch_issue(db, source, &issue_id, |_| Ok(())).await {
+        log::info!("Couldn't fetch issue {issue_id} again after linking it: {e}");
+    }
     if let Some(other_id) = other_id
         && let Err(e) = refetch_issue(db, source, &other_id, |_| Ok(())).await
     {

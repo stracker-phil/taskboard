@@ -122,18 +122,19 @@ async fn settle(
     pending_id: String,
     stored: Comment,
 ) -> AppResult<()> {
-    let (id, pending) = (issue_id.clone(), pending_id.clone());
+    let (id, pending, comment) = (issue_id.clone(), pending_id.clone(), stored.clone());
     let refetched = refetch_issue(db, source, &issue_id, move |tx| {
         remove_pending(tx, &pending)?;
-        store_comment(tx, &id, &stored)?;
+        store_comment(tx, &id, &comment)?;
         Ok(())
     })
     .await;
     if let Err(e) = refetched {
-        // The comment is in Jira; the comment sync brings it when the issue is opened next.
+        // The comment is in Jira: it still takes the pending one's place, the rest of the issue comes later.
         log::info!("Issue {issue_id} wasn't fetched again after a comment: {e}");
         db.write(move |tx, changes| {
             remove_pending(tx, &pending_id)?;
+            store_comment(tx, &issue_id, &stored)?;
             changes.issue_changed(&issue_id);
             Ok(())
         })

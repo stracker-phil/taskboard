@@ -94,7 +94,6 @@ export * from "./types";
 export const api = {
   getSettings: () => invoke<Settings>("get_settings"),
   /** Returns the settings as Rust saved them. */
-  updateSettings: (settings: Settings) => invoke<Settings>("update_settings", { settings }),
   getKeybindings: () => invoke<Keybindings>("get_keybindings"),
   setKeybindings: (bindings: Keybindings) => invoke<Keybindings>("set_keybindings", { bindings }),
   getUiState: () => invoke<UiState>("get_ui_state"),

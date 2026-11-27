@@ -841,6 +841,101 @@ mod bookmarked_views {
     }
 
     #[tokio::test]
+    async fn a_new_view_that_gets_the_id_of_a_deleted_one_is_not_bookmarked() {
+        let (_dir, db) = lab().await;
+        let everything = node_id(&db, "everything").await;
+        let my_bugs = list_create(&db, viewer(NOW), everything, "My bugs".into(), None)
+            .await
+            .unwrap();
+        let planning = view_create(&db, my_bugs, "Planning".into(), Layout::Board)
+            .await
+            .unwrap()
+            .id;
+        pin_view(&db, NOW, planning).await;
+
+        view_delete(&db, planning).await.unwrap();
+        let reborn = view_create(&db, my_bugs, "Sprint review".into(), Layout::Table)
+            .await
+            .unwrap()
+            .id;
+
+        assert_eq!(reborn, planning);
+        let pins = pins_at(&db, NOW).await;
+        assert!(pins.active.is_empty());
+        assert!(pins.recently_unpinned.is_empty());
+        assert_eq!(number(&db, "SELECT COUNT(*) FROM pin").await, 0);
+    }
+
+    #[tokio::test]
+    async fn deleting_a_filter_list_removes_the_bookmarks_of_the_list_and_of_its_views_only() {
+        let (_dir, db) = lab().await;
+        let space = node_id(&db, "space").await;
+        let space_board = view_id(&db, space, "Board").await;
+        let open_bugs = list_id(&db, "Open bugs").await;
+        let everything = node_id(&db, "everything").await;
+        let my_bugs = list_create(&db, viewer(NOW), everything, "My bugs".into(), None)
+            .await
+            .unwrap();
+        let sprint_board = view_create(&db, my_bugs, "Sprint board".into(), Layout::Board)
+            .await
+            .unwrap()
+            .id;
+        let planning_table = view_create(&db, my_bugs, "Planning table".into(), Layout::Table)
+            .await
+            .unwrap()
+            .id;
+        pin_issue(
+            &db,
+            "2026-10-28T09:00:00Z",
+            "1001",
+            PinDuration::UntilUnpinned,
+        )
+        .await;
+        pin_view(&db, "2026-10-28T09:10:00Z", space_board).await;
+        pin_list(
+            &db,
+            "2026-10-28T09:20:00Z",
+            open_bugs,
+            PinDuration::UntilUnpinned,
+        )
+        .await;
+        pin_list(
+            &db,
+            "2026-10-28T09:30:00Z",
+            my_bugs,
+            PinDuration::UntilUnpinned,
+        )
+        .await;
+        pin_view(&db, "2026-10-28T09:40:00Z", sprint_board).await;
+        pin_view(&db, "2026-10-28T09:50:00Z", planning_table).await;
+
+        list_delete(&db, my_bugs).await.unwrap();
+
+        let pins = pins_at(&db, NOW).await;
+        assert_eq!(
+            targets(&pins.active),
+            [
+                issue_target("1001", "NW-1", "Fix the checkout total", Style::Todo, false),
+                view_target(
+                    space_board,
+                    space,
+                    "Board",
+                    Layout::Board,
+                    "Website relaunch",
+                    None
+                ),
+                Pinned::List {
+                    id: open_bugs,
+                    name: "Open bugs".into(),
+                    space: Some("Website relaunch".into()),
+                },
+            ]
+        );
+        assert!(pins.recently_unpinned.is_empty());
+        assert_eq!(number(&db, "SELECT COUNT(*) FROM pin").await, 3);
+    }
+
+    #[tokio::test]
     async fn the_view_pin_kind_and_target_keep_their_names_towards_the_page() {
         let (_dir, db) = lab().await;
         let open_bugs = list_id(&db, "Open bugs").await;

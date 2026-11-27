@@ -27,21 +27,6 @@ impl SettingsStore {
         self.store.read(Settings::clone)
     }
 
-    /// Replaces the settings the page owns and returns the settings before and after. The connection, the
-    /// sync and the notification settings stay: they change only through `edit`, after validation.
-    pub async fn update(&self, settings: Settings) -> AppResult<(Settings, Settings)> {
-        self.store
-            .update_async(move |current| {
-                let mut next = settings;
-                next.connection = current.connection.clone();
-                next.sync = current.sync.clone();
-                next.notifications = current.notifications.clone();
-                let previous = std::mem::replace(current, next);
-                (previous, current.clone())
-            })
-            .await
-    }
-
     /// Changes the settings in place and returns what was saved.
     pub async fn edit(
         &self,
@@ -63,7 +48,7 @@ mod tests {
     use crate::pins::PinDuration;
     use crate::store::settings::{
         Appearance, Behaviour, Connection, MAX_SEEN_AFTER_SECONDS, Notifications, NotifyEvent,
-        NotifyScope, SyncSettings,
+        SyncSettings,
     };
     use crate::test_support::temp_config_dir;
     use crate::views::IssueOpening;
@@ -117,20 +102,6 @@ mod tests {
         );
     }
 
-    #[tokio::test]
-    async fn update_returns_previous_and_saved_and_persists_across_reopen() {
-        let dir = temp_config_dir();
-        let store = SettingsStore::open(dir.path());
-
-        let (previous, saved) = store.update(Settings::default()).await.unwrap();
-
-        assert_eq!(previous, Settings::default());
-        assert_eq!(saved, Settings::default());
-        assert_eq!(store.get(), saved);
-        assert!(dir.path().join(FILE_NAME).exists());
-        assert_eq!(SettingsStore::open(dir.path()).get(), saved);
-    }
-
     fn connected() -> Connection {
         Connection {
             site_url: "https://example.atlassian.net/".into(),
@@ -151,21 +122,6 @@ mod tests {
             .await
             .unwrap();
         store
-    }
-
-    #[tokio::test]
-    async fn update_keeps_the_stored_connection_and_sync_settings() {
-        let dir = temp_config_dir();
-        let store = store_with_connection_and_sync(dir.path()).await;
-        let stored = store.get();
-
-        let (previous, saved) = store.update(Settings::default()).await.unwrap();
-
-        assert_eq!(previous, stored);
-        assert_eq!(saved, stored);
-        assert_eq!(saved.connection, connected());
-        assert_eq!(saved.sync.focused_minutes, 10);
-        assert_eq!(SettingsStore::open(dir.path()).get(), stored);
     }
 
     #[tokio::test]
@@ -662,25 +618,6 @@ mod tests {
             SettingsStore::open(dir.path()).get().notifications.mac,
             Vec::<NotifyEvent>::new()
         );
-    }
-
-    #[tokio::test]
-    async fn update_keeps_the_stored_notifications() {
-        let dir = temp_config_dir();
-        let store = SettingsStore::open(dir.path());
-        let chosen = Notifications {
-            scope: NotifyScope::Involved,
-            mac: vec![NotifyEvent::Created],
-            ..Notifications::default()
-        };
-        let stored = chosen.clone();
-        store.edit(move |s| s.notifications = stored).await.unwrap();
-
-        let (previous, saved) = store.update(Settings::default()).await.unwrap();
-
-        assert_eq!(previous.notifications, chosen);
-        assert_eq!(saved.notifications, chosen);
-        assert_eq!(SettingsStore::open(dir.path()).get().notifications, chosen);
     }
 
     #[test]

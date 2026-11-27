@@ -192,6 +192,15 @@ fn for_me(facts: &[Fact], names: &Names) -> Vec<Fact> {
         .collect()
 }
 
+/// A sentence where it stands alone (a notification, an inbox row): its first letter in upper case.
+pub fn capitalized(text: &str) -> String {
+    let mut chars = text.chars();
+    chars
+        .next()
+        .map(|first| first.to_uppercase().chain(chars).collect())
+        .unwrap_or_default()
+}
+
 /// Every fact as a clause of the banner's sentence ("2 new comments, moved to Review.").
 pub fn sentence(facts: &[Fact], names: &Names) -> Option<String> {
     let clauses: Vec<String> = for_me(facts, names)

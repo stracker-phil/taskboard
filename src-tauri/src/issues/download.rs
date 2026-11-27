@@ -1,8 +1,11 @@
 //! An attachment the owner keeps (ADR 0075): the downloaded copy (`preview`) copied to the Downloads folder under a
 //! free name, or to the place the save panel picked. Taskboard neither tracks nor deletes these files.
 
+use std::ffi::CString;
 use std::io;
+use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use tokio::fs;
 
@@ -28,6 +31,7 @@ pub async fn save_new(folder: &Path, from: &Path) -> AppResult<PathBuf> {
         {
             Ok(file) => {
                 copy_into(file, from, &target).await?;
+                quarantine(&target);
                 return Ok(target);
             }
             Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {}
@@ -41,7 +45,42 @@ pub async fn save_new(folder: &Path, from: &Path) -> AppResult<PathBuf> {
 
 /// Copies `from` to `target`, replacing a file there (the save panel has asked already).
 pub async fn save_to(target: &Path, from: &Path) -> AppResult<()> {
-    fs::copy(from, target).await.map(drop).map_err(io_error)
+    fs::copy(from, target).await.map_err(io_error)?;
+    quarantine(target);
+    Ok(())
+}
+
+/// macOS's mark for a file from the internet, not yet approved by the user.
+const QUARANTINE_FLAGS: &str = "0081";
+
+/// Marks the saved file as downloaded, as a browser does: an app or installer among the attachments is then
+/// checked by Gatekeeper before it first opens. A file that can't be marked stays saved.
+fn quarantine(target: &Path) {
+    let since_epoch = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    let value = format!("{QUARANTINE_FLAGS};{since_epoch:08x};{};", crate::APP_NAME);
+    let Ok(path) = CString::new(target.as_os_str().as_bytes()) else {
+        return;
+    };
+    // SAFETY: `path` and the name are NUL-terminated and `value` is valid for `value.len()` bytes; all three
+    // outlive the call.
+    let result = unsafe {
+        libc::setxattr(
+            path.as_ptr(),
+            c"com.apple.quarantine".as_ptr(),
+            value.as_ptr().cast(),
+            value.len(),
+            0,
+            0,
+        )
+    };
+    if result != 0 {
+        log::warn!(
+            "A saved attachment wasn't marked as downloaded: {}",
+            io::Error::last_os_error()
+        );
+    }
 }
 
 async fn copy_into(mut file: fs::File, from: &Path, target: &Path) -> AppResult<()> {
@@ -89,6 +128,51 @@ mod tests {
             .collect();
         names.sort();
         names
+    }
+
+    fn quarantine_of(path: &Path) -> String {
+        let path = CString::new(path.as_os_str().as_bytes()).unwrap();
+        let mut value = [0u8; 256];
+        // SAFETY: `path` and the name are NUL-terminated and `value` is valid for its length.
+        let length = unsafe {
+            libc::getxattr(
+                path.as_ptr(),
+                c"com.apple.quarantine".as_ptr(),
+                value.as_mut_ptr().cast(),
+                value.len(),
+                0,
+                0,
+            )
+        };
+        assert!(
+            length > 0,
+            "no quarantine mark: {}",
+            io::Error::last_os_error()
+        );
+        String::from_utf8(value[..length as usize].to_vec()).unwrap()
+    }
+
+    #[tokio::test]
+    async fn save_new_marks_the_file_as_downloaded_from_the_internet() {
+        let cache = tempfile::tempdir().unwrap();
+        let folder = tempfile::tempdir().unwrap();
+        let from = cached_file(cache.path(), "installer.dmg", b"made-up bytes");
+
+        let saved = save_new(folder.path(), &from).await.unwrap();
+
+        assert!(quarantine_of(&saved).starts_with("0081;"));
+    }
+
+    #[tokio::test]
+    async fn save_to_marks_the_file_as_downloaded_from_the_internet() {
+        let cache = tempfile::tempdir().unwrap();
+        let folder = tempfile::tempdir().unwrap();
+        let from = cached_file(cache.path(), "installer.dmg", b"made-up bytes");
+        let target = folder.path().join("chosen name.dmg");
+
+        save_to(&target, &from).await.unwrap();
+
+        assert!(quarantine_of(&target).starts_with("0081;"));
     }
 
     #[tokio::test]

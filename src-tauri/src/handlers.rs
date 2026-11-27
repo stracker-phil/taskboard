@@ -13,7 +13,6 @@ use crate::{bus, commands};
 pub fn handlers() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
         commands::get_settings,
-        commands::update_settings,
         commands::appearance_set,
         commands::accent_set,
         commands::local_days,

@@ -1666,6 +1666,51 @@ mod commenting {
     }
 
     #[tokio::test]
+    async fn keeps_the_comment_jira_stored_when_the_issue_cannot_be_fetched_again() {
+        let rig = Rig::synced().await;
+        let stamp = "2026-10-28T11:30:00.000+0000";
+        rig.fake.answer_next(
+            201,
+            json!({
+                "id": "900777",
+                "author": demo_user(ALEX),
+                "body": {
+                    "type": "doc",
+                    "version": 1,
+                    "content": [{
+                        "type": "paragraph",
+                        "content": [{ "type": "text", "text": "Checked on staging" }]
+                    }]
+                },
+                "renderedBody": "<p>Checked on staging</p>",
+                "created": stamp,
+                "updated": stamp,
+            }),
+        );
+        rig.fake.fail_next(1, 400, None);
+
+        let done = rig.comment(NW_1042, "Checked on staging").await.unwrap();
+
+        assert_eq!(
+            done,
+            WriteOutcome {
+                done: "Commented on NW-1042".into(),
+                reverse: None
+            }
+        );
+        assert_eq!(rig.pending_comments(NW_1042).await, 0);
+        assert_eq!(rig.cached_comments(NW_1042).await, COMMENTS_ON_NW_1042 + 1);
+        assert_eq!(
+            rig.number(
+                "SELECT COUNT(*) FROM cache.comment WHERE issue_id = ?1 AND id = '900777'",
+                NW_1042
+            )
+            .await,
+            1
+        );
+    }
+
+    #[tokio::test]
     async fn markdown_in_a_comment_is_sent_as_formatted_adf_and_shown_as_plain_text() {
         let rig = Rig::synced().await;
         rig.fake.set_latency(std::time::Duration::from_millis(100));
@@ -3249,6 +3294,24 @@ mod linking_issues {
         );
         assert_eq!(rig.related_keys(NW_1042).await, [NW_1044_KEY]);
         assert_eq!(rig.related_keys(NW_1044).await, [NW_1042_KEY]);
+        assert_eq!(rig.issue_links_posted(), 1);
+    }
+
+    #[tokio::test]
+    async fn a_link_jira_accepted_is_done_even_when_the_issue_cannot_be_fetched_again() {
+        let rig = Rig::synced().await;
+        rig.fake.answer_raw(201, &[], "text/plain", String::new());
+        rig.fake.fail_next(1, 400, None);
+
+        let done = rig.link_issues(NW_1042, NW_1044_KEY).await.unwrap();
+
+        assert_eq!(
+            done,
+            WriteOutcome {
+                done: "Linked NW-1042 to NW-1044".into(),
+                reverse: None
+            }
+        );
         assert_eq!(rig.issue_links_posted(), 1);
     }
 

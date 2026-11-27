@@ -10,6 +10,8 @@ use std::time::Duration;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt};
 use tokio::net::unix::OwnedWriteHalf;
 
+use crate::commands::sanitize_log_text;
+
 use super::protocol::{
     ACK, CLIENT_TIMEOUT, HandlerResult, Incoming, IpcMessage, IpcReply, IpcRequest,
     MAX_MESSAGE_BYTES,
@@ -82,7 +84,10 @@ where
             write_line(&mut write, ACK).await;
             let kind = message.kind();
             if let Err(e) = handler(message).await {
-                log::warn!("Handling {kind} from another process failed: {}", e.message);
+                log::warn!(
+                    "Handling {kind} from another process failed: {}",
+                    sanitize_log_text(&e.message)
+                );
             }
         }
         Incoming::Request(IpcRequest { id, message }) => {

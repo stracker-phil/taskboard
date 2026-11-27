@@ -27,7 +27,7 @@ use taskboard_lib::sync::{
 use taskboard_lib::test_support::demo::{self, DEMO_NOW, ME_EMAIL};
 use taskboard_lib::test_support::fake_jira::{DEMO_TOKEN, FakeJira};
 use taskboard_lib::test_support::{FakeSecrets, temp_config_dir};
-use taskboard_lib::time::utc;
+use taskboard_lib::time::{format_utc, utc};
 use taskboard_lib::views::columns_catalogue;
 
 const SEARCH_PATH: &str = "/rest/api/3/search/jql";
@@ -420,6 +420,24 @@ mod the_full_sync {
         )
         .await;
         assert_eq!(outside, 0);
+    }
+
+    #[tokio::test]
+    async fn leaves_the_delta_cursor_no_later_than_the_start_when_an_issue_changed_after_it() {
+        let rig = Rig::connected().await;
+        let before = Utc::now();
+        rig.fake.set_now(before + chrono::Duration::minutes(10));
+        rig.fake.edit_issue("NW-1049", low_priority);
+
+        rig.full_sync().await;
+
+        let after = Utc::now();
+        let cursor = rig.cursor().await.unwrap();
+        let (earliest, latest) = (format_utc(before), format_utc(after));
+        assert!(
+            (earliest.clone()..=latest.clone()).contains(&cursor),
+            "{cursor} is not between {earliest} and {latest}"
+        );
     }
 
     #[tokio::test]

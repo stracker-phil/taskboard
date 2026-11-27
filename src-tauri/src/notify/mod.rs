@@ -15,7 +15,7 @@ use std::sync::{Arc, Mutex};
 
 use rusqlite::{Connection, OptionalExtension};
 
-use crate::changes::{Change, Names, facts, sentence};
+use crate::changes::{Change, Names, capitalized, facts, sentence};
 use crate::db::Db;
 use crate::error::AppResult;
 use crate::lock::MutexExt;
@@ -178,14 +178,6 @@ fn summarized(notices: Vec<Notice>) -> Vec<Notice> {
         body: keys.join(", "),
         key: None,
     }]
-}
-
-fn capitalized(text: &str) -> String {
-    let mut chars = text.chars();
-    chars
-        .next()
-        .map(|first| first.to_uppercase().chain(chars).collect())
-        .unwrap_or_default()
 }
 
 /// Ids to names, from a two-column query.

@@ -4,6 +4,7 @@ use tauri::{AppHandle, Manager};
 
 use super::places;
 use crate::bus;
+use crate::commands::sanitize_log_text;
 use crate::error::AppResult;
 use crate::launch::{self, LaunchEvent};
 use crate::links::{Link, parse};
@@ -11,7 +12,8 @@ use crate::links::{Link, parse};
 /// Opens what the link asks for; a link it can't follow shows why.
 pub async fn open(app: &AppHandle, link: &str) {
     if let Err(message) = follow(app, link).await {
-        log::warn!("Couldn't follow a link: {message}");
+        // The message quotes the link, which anything on this Mac can write.
+        log::warn!("Couldn't follow a link: {}", sanitize_log_text(&message));
         launch::queue_event(app, LaunchEvent::Error { message });
     }
 }

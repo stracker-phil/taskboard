@@ -96,12 +96,17 @@ pub fn open(dir: &Path, cache: &Cache) -> AppResult<Connection> {
 
 pub fn attach_cache(conn: &Connection, cache: &Cache) -> AppResult<()> {
     conn.execute("ATTACH DATABASE ?1 AS cache", [&cache.uri])?;
+    // A page cache is set per database: without this the mirror, where every view query scans, keeps SQLite's 2 MB.
+    conn.execute_batch("PRAGMA cache.cache_size = -32000;")?;
     Ok(())
 }
 
-/// A 16 MB page cache and up to 256 MB read through memory mapping per connection.
+/// A 16 MB page cache for the local file and up to 256 MB read through memory mapping per connection. Sorts and
+/// temporary tables stay in memory: a big one over the mirror would otherwise spill Jira data into a temp file.
 fn tune(conn: &Connection) -> AppResult<()> {
-    conn.execute_batch("PRAGMA cache_size = -16000; PRAGMA mmap_size = 268435456;")?;
+    conn.execute_batch(
+        "PRAGMA cache_size = -16000; PRAGMA mmap_size = 268435456; PRAGMA temp_store = MEMORY;",
+    )?;
     Ok(())
 }
 
@@ -174,6 +179,18 @@ mod tests {
 
         assert!(table_names(&conn, "main").contains(&"issue_seen".to_string()));
         assert!(!table_names(&conn, "cache").contains(&"issue_seen".to_string()));
+    }
+
+    #[test]
+    fn a_connection_keeps_temporary_data_in_memory_and_gives_the_mirror_a_bigger_page_cache() {
+        let dir = temp_config_dir();
+        let cache = prepare(dir.path()).unwrap();
+
+        let conn = open(dir.path(), &cache).unwrap();
+
+        let pragma = |sql: &str| -> i64 { conn.query_row(sql, [], |r| r.get(0)).unwrap() };
+        assert_eq!(pragma("PRAGMA temp_store"), 2);
+        assert_eq!(pragma("PRAGMA cache.cache_size"), -32000);
     }
 
     #[test]

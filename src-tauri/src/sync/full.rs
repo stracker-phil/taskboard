@@ -79,14 +79,18 @@ pub async fn full_sync(
         notifications: settings.notifications,
         emit,
     };
+    let started = format_utc(Utc::now());
     let mut newest: Option<String> = None;
     for project in &tracked {
         newest = newest.max(sync_project(&run, project).await?);
     }
+    // Never past the start: an issue that changed after its page was fetched would be missed by the next delta
+    // once a later page moved the cursor beyond that change.
+    let cursor = newest.map(|newest| newest.min(started));
     let now = format_utc(Utc::now());
     let scope = run.scope.clone();
     ctx.db
-        .write(move |tx, _| record_scope_sync(tx, &scope, &now, newest.as_deref()))
+        .write(move |tx, _| record_scope_sync(tx, &scope, &now, cursor.as_deref()))
         .await?;
     attribute_changes(
         &ctx.db,

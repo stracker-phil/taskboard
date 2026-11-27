@@ -179,6 +179,27 @@ mod refused_answers {
     }
 
     #[tokio::test]
+    async fn an_answer_of_the_wrong_type_fails_without_quoting_the_text_it_carried() {
+        const MARKER: &str = "Quarterly plan";
+        let fake = FakeJira::start_demo().await;
+        fake.answer_raw(
+            200,
+            &[],
+            "application/json",
+            json!({ "issues": MARKER }).to_string(),
+        );
+        let client = fake.client(TokenKind::Classic);
+        let mut pages = client.search_jql(request("project = NW", &["summary"], None));
+
+        let err = pages.next_page().await.unwrap().unwrap_err();
+
+        assert_eq!(err.kind(), ErrorKind::Internal);
+        let shown = format!("{err} {err:?}");
+        assert!(shown.contains("unexpected answer"), "{shown}");
+        assert!(!shown.contains(MARKER), "{shown}");
+    }
+
+    #[tokio::test]
     async fn auth_and_not_found_statuses_keep_their_kinds() {
         for (status, expected) in [
             (401, ErrorKind::Auth),
