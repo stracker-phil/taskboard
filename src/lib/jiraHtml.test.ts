@@ -149,6 +149,12 @@ describe("sanitizeJiraHtml", () => {
       expect(out.querySelector("a.jira-chip")?.textContent).toBe("Image · flow chart.png");
     });
 
+    it("names the chip image when the address has a broken escape and there is no alt text", () => {
+      const out = clean('<img src="https://example.com/%zz.png">');
+
+      expect(out.querySelector("a.jira-chip")?.textContent).toBe("Image · image");
+    });
+
     it("resolves a relative image address against the Jira site", () => {
       const out = clean('<img src="/secure/attachment/10/mock.png" alt="Mock">');
 

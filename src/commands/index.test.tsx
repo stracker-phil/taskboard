@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -7,6 +7,8 @@ vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await impo
 import { api } from "../api";
 import { installCommands, useCommandKeys } from ".";
 import { onIssueKeys, type IssueKeyHandlers } from "./issueKeys";
+import { usePageAction } from "./pageActions";
+import { resetStore, useStore } from "../state/store";
 
 const mocked = vi.mocked(api, true);
 
@@ -41,6 +43,95 @@ beforeEach(() => {
 afterEach(() => {
   release?.();
   release = null;
+});
+
+function OfferSave({ onSave }: { onSave: () => void }) {
+  usePageAction("view.save", onSave);
+  return null;
+}
+
+function takeRowKeys() {
+  const handlers = { move: vi.fn(), toggleMine: vi.fn(), copyUrl: vi.fn(), hasSelection: () => true, peekOpen: () => false };
+  release = onIssueKeys(handlers as unknown as IssueKeyHandlers);
+  return handlers;
+}
+
+describe("keys behind an overlay", () => {
+  beforeEach(() => resetStore());
+
+  afterEach(() => {
+    document.body.querySelectorAll('[role="dialog"], [role="alertdialog"]').forEach((el) => el.remove());
+    resetStore();
+  });
+
+  it.each(["dialog", "alertdialog"])("a plain key does nothing to the row behind an open %s and keeps its default", async (role) => {
+    const handlers = takeRowKeys();
+    await renderKeys();
+    const overlay = document.createElement("div");
+    overlay.setAttribute("role", role);
+    document.body.append(overlay);
+
+    const unhandled = fireEvent.keyDown(document.body, { key: "i" });
+    fireEvent.keyDown(document.body, { key: "j" });
+
+    expect(unhandled).toBe(true);
+    expect(handlers.toggleMine).not.toHaveBeenCalled();
+    expect(handlers.move).not.toHaveBeenCalled();
+  });
+
+  it("a ⌘ key still runs while a dialog is open", async () => {
+    const handlers = takeRowKeys();
+    await renderKeys();
+    const overlay = document.createElement("div");
+    overlay.setAttribute("role", "dialog");
+    document.body.append(overlay);
+
+    const unhandled = fireEvent.keyDown(document.body, { key: "c", metaKey: true, shiftKey: true });
+
+    expect(unhandled).toBe(false);
+    expect(handlers.copyUrl).toHaveBeenCalled();
+  });
+
+  it("a plain key runs the row's command when no overlay is open", async () => {
+    const handlers = takeRowKeys();
+    await renderKeys();
+
+    const unhandled = fireEvent.keyDown(document.body, { key: "i" });
+
+    expect(unhandled).toBe(false);
+    expect(handlers.toggleMine).toHaveBeenCalled();
+  });
+
+  it("⌘S saves the view when the palette is closed", async () => {
+    const onSave = vi.fn();
+    render(
+      <>
+        <Keys />
+        <OfferSave onSave={onSave} />
+      </>,
+    );
+    await waitFor(() => expect(mocked.listen).toHaveBeenCalledWith("keybindings_changed", expect.any(Function)));
+
+    fireEvent.keyDown(document.body, { key: "s", metaKey: true });
+
+    expect(onSave).toHaveBeenCalled();
+  });
+
+  it("⌘S does not save the view while the command palette is open", async () => {
+    const onSave = vi.fn();
+    render(
+      <>
+        <Keys />
+        <OfferSave onSave={onSave} />
+      </>,
+    );
+    await waitFor(() => expect(mocked.listen).toHaveBeenCalledWith("keybindings_changed", expect.any(Function)));
+    act(() => useStore.getState().setPaletteOpen(true));
+
+    fireEvent.keyDown(document.body, { key: "s", metaKey: true });
+
+    expect(onSave).not.toHaveBeenCalled();
+  });
 });
 
 describe("keys on a focused control", () => {

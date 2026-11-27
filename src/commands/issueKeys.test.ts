@@ -258,6 +258,12 @@ describe("issue keys", () => {
       expect(h.setGroupOpen).toHaveBeenCalledWith(open);
     });
 
+    it.each(["ArrowLeft", "ArrowRight"])("leaves %s to nobody where the view has no groups", (key) => {
+      register(handlers({ setGroupOpen: undefined }));
+
+      expect(press(key)).toBeNull();
+    });
+
     it.each(["ArrowLeft", "ArrowRight"])("ignores %s without a selected row", (key) => {
       register(handlers({ hasSelection: () => false }));
 

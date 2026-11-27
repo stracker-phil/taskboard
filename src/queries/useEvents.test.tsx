@@ -20,7 +20,7 @@ import { lumenSpace, sidebarTree, space } from "../test/spaces";
 import { useModes } from "./modes";
 import { useLocalDays } from "./localDays";
 import { createQueryClient } from "./queryClient";
-import { useIssue } from "./issues";
+import { useIssue, useIssueActivity } from "./issues";
 import { useNav, useSpaces } from "./sidebar";
 import { useEvents } from "./useEvents";
 import { useFilterOptions, useStatusStyles, useViewRows } from "./views";
@@ -195,6 +195,40 @@ describe("useEvents", () => {
       await waitFor(() => expect(mocked.issueGet).toHaveBeenCalledWith("1"));
       expect(mocked.filterOptions).not.toHaveBeenCalled();
       expect(mocked.issueGet).not.toHaveBeenCalledWith("2");
+    });
+
+    it("refetches the detail and activity of exactly the named issues among many, and the rows", async () => {
+      function ManyHarness() {
+        useEvents();
+        const { data: view } = useViewRows(11, 101);
+        const { data: open } = useIssue("20001");
+        const { data: other } = useIssue("20002");
+        useIssueActivity("20001");
+        return (
+          <p>
+            {view && open && other ? "Loaded" : "Loading"}: {Object.values(view?.rows ?? {}).map((r) => r.key).join(", ")}
+          </p>
+        );
+      }
+      mocked.viewRows.mockResolvedValue(viewData([], [row({ key: "NW-1" })]));
+      render(
+        <QueryClientProvider client={createQueryClient()}>
+          <ManyHarness />
+        </QueryClientProvider>,
+      );
+      await screen.findByText("Loaded: NW-1");
+      await waitFor(() => expect(mocked.listen).toHaveBeenCalledWith("issues_changed", expect.any(Function)));
+      await waitFor(() => expect(mocked.issueActivity).toHaveBeenCalledWith("20001"));
+      vi.clearAllMocks();
+      mocked.viewRows.mockResolvedValue(viewData([], [row({ key: "NW-1" }), row({ id: "10043", key: "NW-2" })]));
+      const ids = [...Array.from({ length: 300 }, (_, i) => String(30000 + i)), "20001"];
+
+      act(() => emitEvent(api, "issues_changed", { ids, all: false }));
+
+      expect(await screen.findByText("Loaded: NW-1, NW-2")).toBeInTheDocument();
+      await waitFor(() => expect(mocked.issueGet).toHaveBeenCalledWith("20001"));
+      await waitFor(() => expect(mocked.issueActivity).toHaveBeenCalledWith("20001"));
+      expect(mocked.issueGet).not.toHaveBeenCalledWith("20002");
     });
 
     it("refetches only the named issue's detail when issue_details_changed arrives", async () => {

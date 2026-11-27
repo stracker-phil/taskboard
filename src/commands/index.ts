@@ -65,11 +65,20 @@ function activatesControl(e: KeyboardEvent): boolean {
   return e.target instanceof Element && !!e.target.closest('button, a[href], input[type="checkbox"], [role="button"], [role="option"]');
 }
 
+/** The palette takes every key of the window behind it; a sheet or popover takes the keys without ⌘, ⌃ or ⌥, so a
+ *  letter never changes the issue behind it. Escape keeps its own rules. */
+function takenByOverlay(c: Command, e: KeyboardEvent): boolean {
+  if (c.scope !== "main") return false;
+  if (useStore.getState().paletteOpen) return true;
+  const plain = !e.metaKey && !e.ctrlKey && !e.altKey && e.key !== "Escape";
+  return plain && document.querySelector('[role="dialog"], [role="alertdialog"]') !== null;
+}
+
 /** Capture-phase keydown handler for the window. */
 function handleKeydown(e: KeyboardEvent) {
   if (isRecordingTarget(e.target) || activatesControl(e) || inMenu(e.target)) return;
   const c = resolveKeydown(e, activeScopes());
-  if (!c) return;
+  if (!c || takenByOverlay(c, e)) return;
   e.preventDefault();
   e.stopPropagation();
   // A held key is swallowed rather than passed on, so the native menu key equivalent does not repeat it either.

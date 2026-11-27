@@ -31,7 +31,7 @@ interface Props {
 export function BoardView({ view, narrowing }: Props) {
   const { data } = useViewBoard(view.listId, view.id, narrowing);
   if (!data) return null;
-  return <Board view={view} data={data} />;
+  return <Board key={view.id} view={view} data={data} />;
 }
 
 function Board({ view, data }: { view: View; data: BoardData }) {

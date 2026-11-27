@@ -23,8 +23,12 @@ const purify = createDOMPurify(window);
 /** The file name at the end of an image's address, for its chip. */
 function imageName(src: string, alt: string | null): string {
   if (alt?.trim()) return alt.trim();
-  const last = decodeURIComponent(new URL(src).pathname.split("/").filter(Boolean).pop() ?? "");
-  return last || "image";
+  try {
+    return decodeURIComponent(new URL(src).pathname.split("/").filter(Boolean).pop() ?? "") || "image";
+  } catch {
+    // An address that can't be read (a broken escape) still gets its chip.
+    return "image";
+  }
 }
 
 /** An absolute `https` address on any host, resolved against the Jira site; null for anything else. */

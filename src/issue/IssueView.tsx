@@ -254,7 +254,6 @@ function IssueKeys({ issue, neighbors }: { issue: IssueDetail | undefined; neigh
         const target = step > 0 ? neighbors.next : neighbors.previous;
         if (target) showIssue(target);
       },
-      setGroupOpen: () => {},
       closePeek: () => {},
       copyKey: () => withKey((key) => state.current.actions.copyKey(key)),
       copyUrl: () => withKey((key) => state.current.actions.copyUrl(key)),

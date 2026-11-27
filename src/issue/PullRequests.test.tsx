@@ -213,6 +213,17 @@ describe("PullRequests", () => {
       expect(await screen.findByText("Merged")).toBeInTheDocument();
     });
 
+    it("keeps syncing every interval while the answers stay equal", async () => {
+      mocked.issuePullRequests.mockResolvedValue(answer([pullRequest()], 1000));
+      mocked.issueSyncPullRequests.mockImplementation(async () => answer([pullRequest()], 1000));
+      renderPullRequests();
+      await screen.findByText("#481");
+
+      await vi.advanceTimersByTimeAsync(3_500);
+
+      expect(mocked.issueSyncPullRequests.mock.calls.length).toBeGreaterThanOrEqual(3);
+    });
+
     it("keeps showing the cached pull requests when a sync fails", async () => {
       mocked.issuePullRequests.mockResolvedValue(answer([pullRequest({ status: prStatus() })], 0));
       mocked.issueSyncPullRequests.mockRejectedValue({ kind: "network", message: "Offline", code: null });

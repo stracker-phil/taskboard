@@ -14,8 +14,8 @@ export interface IssueKeyHandlers {
   /** Esc, before closing the preview: drops the picks. */
   clearPicks?: () => void;
   hasPicks?: () => boolean;
-  /** The selected row's group: ← closes it, → opens it. */
-  setGroupOpen: (open: boolean) => void;
+  /** The selected row's group: ← closes it, → opens it; absent where there are no groups, so the arrows stay free. */
+  setGroupOpen?: (open: boolean) => void;
   closePeek: () => void;
   copyKey: () => void;
   copyUrl: () => void;
@@ -80,8 +80,8 @@ export const ISSUE_KEY_COMMANDS: Command[] = [
   { id: "issue.pickPrevious.arrow", title: "Pick the previous issue too (arrow)", scope: "main", defaultBinding: "Shift+ArrowUp", when: () => handlers?.extend !== undefined, run: () => handlers?.extend?.(-1) },
   // ⌘A stays Edit → Select All in a text field and where no rows can be picked.
   { id: "issue.pickAll", title: "Pick all issues", scope: "main", defaultBinding: "Mod+A", when: () => handlers?.pickAll !== undefined && !isTextInput(document.activeElement) && !document.querySelector("[role=dialog]"), run: () => handlers?.pickAll?.() },
-  { id: "group.collapse", title: "Collapse the issue's group", scope: "main", defaultBinding: "ArrowLeft", when: selected, run: () => handlers?.setGroupOpen(false) },
-  { id: "group.expand", title: "Expand the issue's group", scope: "main", defaultBinding: "ArrowRight", when: selected, run: () => handlers?.setGroupOpen(true) },
+  { id: "group.collapse", title: "Collapse the issue's group", scope: "main", defaultBinding: "ArrowLeft", when: () => selected() && handlers?.setGroupOpen !== undefined, run: () => handlers?.setGroupOpen?.(false) },
+  { id: "group.expand", title: "Expand the issue's group", scope: "main", defaultBinding: "ArrowRight", when: () => selected() && handlers?.setGroupOpen !== undefined, run: () => handlers?.setGroupOpen?.(true) },
   // Escape in a text field (the title being renamed) leaves the field first. Picks go before the preview; picking
   // closes the preview, so the two never wait at once.
   {

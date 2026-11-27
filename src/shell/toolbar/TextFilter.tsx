@@ -20,21 +20,34 @@ interface Props {
 export function TextFilter({ value, onChange, inputRef, label = "Filter this view", onEnter, status }: Props) {
   const id = useId();
   const [draft, setDraft] = useState(value);
+  // The value the field last saw; one it didn't report itself (Clear search) replaces what was typed.
+  const [known, setKnown] = useState(value);
+  if (value !== known) {
+    setKnown(value);
+    setDraft(value);
+  }
   const { title } = useShortcuts();
   useEffect(() => {
     if (draft === value) return;
-    const timer = setTimeout(() => onChange(draft), DEBOUNCE_MS);
+    const timer = setTimeout(() => {
+      setKnown(draft);
+      onChange(draft);
+    }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [draft, value, onChange]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && onEnter) {
       e.preventDefault();
-      if (draft !== value) onChange(draft);
+      if (draft !== value) {
+        setKnown(draft);
+        onChange(draft);
+      }
       onEnter(draft, e.shiftKey);
     } else if (e.key === "Escape") {
       if (draft) {
         setDraft("");
+        setKnown("");
         onChange("");
       } else e.currentTarget.blur();
     }

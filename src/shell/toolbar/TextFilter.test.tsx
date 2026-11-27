@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -33,6 +33,37 @@ describe("TextFilter", () => {
 
     expect(field("Find in this issue")).toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: "Filter this view" })).not.toBeInTheDocument();
+  });
+
+  describe("typing", () => {
+    it("reports the typed text once after the debounce and keeps it when the parent echoes it back", async () => {
+      const onChange = vi.fn();
+      render(<Harness onChange={onChange} />);
+
+      await userEvent.type(field(), "foo");
+
+      await waitFor(() => expect(onChange).toHaveBeenCalledWith("foo"));
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(field()).toHaveValue("foo");
+    });
+  });
+
+  describe("a value changed from outside", () => {
+    it("shows it and does not report the old text again", async () => {
+      const onChange = vi.fn();
+      const { rerender } = render(<TextFilter value="" onChange={onChange} />);
+      await userEvent.type(field(), "foo");
+      await waitFor(() => expect(onChange).toHaveBeenCalledWith("foo"));
+      rerender(<TextFilter value="foo" onChange={onChange} />);
+      onChange.mockClear();
+
+      rerender(<TextFilter value="" onChange={onChange} />);
+
+      expect(field()).toHaveValue("");
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      expect(onChange).not.toHaveBeenCalled();
+      expect(field()).toHaveValue("");
+    });
   });
 
   describe("Enter", () => {

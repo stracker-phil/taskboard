@@ -26,8 +26,8 @@ const CHECKS: Record<Exclude<Checks["state"], "none">, { icon: LucideIcon; tone:
 
 /** The issue's pull requests with their GitHub state. */
 export function PullRequests({ id, variant }: { id: string; variant: "issue" | "peek" }) {
-  const { data } = useIssuePullRequests(id);
-  useSyncWhenDue(id, data);
+  const { data, dataUpdatedAt } = useIssuePullRequests(id);
+  useSyncWhenDue(id, data, dataUpdatedAt);
   const items = data?.items ?? [];
   if (items.length === 0) return null;
   const label = items.length === 1 ? "Pull request" : "Pull requests";
@@ -46,7 +46,7 @@ export function PullRequests({ id, variant }: { id: string; variant: "issue" | "
 
 /** Rust answers with `refreshInMs` while a status may change; then it is asked to sync. A failed sync keeps the
  *  shown statuses until the issue is opened again. */
-function useSyncWhenDue(id: string, data: IssuePullRequests | undefined) {
+function useSyncWhenDue(id: string, data: IssuePullRequests | undefined, answeredAt: number) {
   const client = useQueryClient();
   useEffect(() => {
     const refreshIn = data?.refreshInMs;
@@ -58,7 +58,8 @@ function useSyncWhenDue(id: string, data: IssuePullRequests | undefined) {
         .catch(() => {});
     }, refreshIn);
     return () => window.clearTimeout(timer);
-  }, [id, data, client]);
+    // An answer equal to the last one keeps `data` as it is; its time still starts the next wait.
+  }, [id, data, answeredAt, client]);
 }
 
 function PullRequestRow({ pr }: { pr: PullRequest }) {
