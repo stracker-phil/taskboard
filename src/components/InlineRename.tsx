@@ -24,6 +24,7 @@ export function InlineRename({ value, label, onSave, onDone, className }: Props)
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing) return;
     if (e.key === "Enter") finish(e.currentTarget.value);
     else if (e.key === "Escape") finish(null);
     else return;

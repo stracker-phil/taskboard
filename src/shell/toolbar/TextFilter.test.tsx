@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -74,6 +74,16 @@ describe("TextFilter", () => {
       await userEvent.type(field(), "payment{Enter}");
 
       expect(onEnter).toHaveBeenCalledWith("payment", false);
+    });
+
+    it("is not reported while an input method is composing text", async () => {
+      const onEnter = vi.fn();
+      render(<Harness onEnter={onEnter} />);
+      await userEvent.type(field(), "payment");
+
+      fireEvent.keyDown(field(), { key: "Enter", isComposing: true });
+
+      expect(onEnter).not.toHaveBeenCalled();
     });
 
     it("reports backwards with Shift", async () => {

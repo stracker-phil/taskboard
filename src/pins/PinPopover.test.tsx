@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -97,6 +97,16 @@ describe("PinPopover", () => {
 
       expect(mocked.pinCreate).toHaveBeenCalledWith("comment", "c-77", "untilUnpinned", "Check Monday");
       expect(onClose).toHaveBeenCalled();
+    });
+
+    it("does not bookmark on Enter while an input method is composing text", async () => {
+      renderPopover();
+      await userEvent.type(screen.getByLabelText(/Reason/), "Check Monday");
+
+      fireEvent.keyDown(screen.getByLabelText(/Reason/), { key: "Enter", isComposing: true });
+
+      expect(mocked.pinCreate).not.toHaveBeenCalled();
+      expect(onClose).not.toHaveBeenCalled();
     });
 
     it("bookmarks on Enter while a duration chip has focus, without re-choosing it", async () => {

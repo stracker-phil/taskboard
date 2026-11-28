@@ -34,7 +34,7 @@ export function KeysInput({ id, condition, onChange, onError }: Props) {
     }
   };
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key !== "Enter") return;
+    if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
     e.preventDefault();
     void apply();
   };

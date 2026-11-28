@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -64,6 +64,17 @@ describe("KeysInput", () => {
     await userEvent.type(input(), "nw-5 nw-6{Enter}");
 
     await vi.waitFor(() => expect(input()).toHaveValue("NW-5, NW-6"));
+  });
+
+  it("applies nothing on Enter while an input method is composing text", async () => {
+    render(<Harness initial={conditionOf("NW-1")} />);
+    await userEvent.clear(input());
+    await userEvent.type(input(), "nw-5");
+
+    fireEvent.keyDown(input(), { key: "Enter", isComposing: true });
+
+    expect(mocked.filterParseKeys).not.toHaveBeenCalled();
+    expect(input()).toHaveValue("nw-5");
   });
 
   it("shows the refusal and keeps the typed text", async () => {

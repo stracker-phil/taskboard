@@ -156,6 +156,17 @@ describe("EditableTitle", () => {
       expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     });
 
+    it("does not save on Enter while an input method is composing text", async () => {
+      renderTitle();
+      const box = await startEditing();
+
+      type(box, NEW);
+      fireEvent.keyDown(box, { key: "Enter", isComposing: true });
+
+      expect(mocked.issueWrite).not.toHaveBeenCalled();
+      expect(textbox()).toHaveTextContent(NEW);
+    });
+
     it("collapses runs of whitespace inside the text", async () => {
       renderTitle();
       const box = await startEditing();

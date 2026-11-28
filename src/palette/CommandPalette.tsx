@@ -81,19 +81,22 @@ function Palette({ initialText }: { initialText: string }) {
   const actions = useIssueActions();
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const runWhenLoaded = useRef(false);
 
   const { prefix, query } = parsePrefix(text);
   const mode = prefix?.mode ?? null;
   const settledText = useSettled(text);
   const settled = parsePrefix(settledText);
-  const scope = settled.prefix && settled.prefix.mode !== "commands" ? SCOPES[settled.prefix.mode] : "all";
-  const { data: results, isFetching } = useQuery({
+  const scope = searchScope(settled.prefix);
+  const { data: results, isFetching, isPlaceholderData, isError } = useQuery({
     queryKey: ["palette", scope, settled.query],
     queryFn: () => api.paletteQuery(settled.query, scope),
-    enabled: settled.prefix?.mode !== "commands" && (settled.query !== "" || scope === "lists"),
+    enabled: searches(settled.prefix, settled.query),
     placeholderData: keepPreviousData,
     gcTime: RESULTS_GC_MS,
   });
+  // The previous text's results show until this text's arrive; Return waits for them.
+  const loading = searches(prefix, query) && (settledText !== text || isFetching || isPlaceholderData);
   const { data: menu } = useQuery({ queryKey: MENU_COMMANDS_KEY, queryFn: api.menuCommands });
   const commands = useMemo(() => collectCommands(menu ?? [], page), [menu, page]);
   // Lists change elsewhere (⌘S, the sidebar), so every opening asks again; the empty palette waits for both
@@ -144,8 +147,12 @@ function Palette({ initialText }: { initialText: string }) {
   }, [active]);
 
   const dismiss = () => close(false);
-  const narrow = (next: string) => {
+  const changeText = (next: string) => {
+    runWhenLoaded.current = false;
     setText(next);
+  };
+  const narrow = (next: string) => {
+    changeText(next);
     inputRef.current?.focus();
   };
 
@@ -178,7 +185,16 @@ function Palette({ initialText }: { initialText: string }) {
     return item.command.run();
   };
 
+  useEffect(() => {
+    if (loading || !runWhenLoaded.current) return;
+    runWhenLoaded.current = false;
+    if (!isError) void run(all[active]);
+    // Runs once when the results for the text are in, with the rows they show.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading]);
+
   const onKeyDown = (e: KeyboardEvent) => {
+    if (e.nativeEvent.isComposing) return;
     const mod = e.metaKey || e.ctrlKey;
     const handled = () => {
       e.preventDefault();
@@ -204,13 +220,14 @@ function Palette({ initialText }: { initialText: string }) {
       if (item.kind === "recent") void api.searchForget(item.text).then((list) => client.setQueryData(RECENT_SEARCHES_KEY, list), () => {});
     } else if (e.key === "Enter" && mod) {
       handled();
-      if (activeIssue && openInJira) {
+      if (activeIssue && openInJira && !loading) {
         dismiss();
         openInJira(activeIssue.key);
       }
     } else if (e.key === "Enter") {
       handled();
-      void run(all[active]);
+      if (loading) runWhenLoaded.current = true;
+      else void run(all[active]);
     } else if (mod && e.key.toLowerCase() === "c" && activeIssue && (window.getSelection()?.isCollapsed ?? true) && isCaretOnly(e.target)) {
       handled();
       actions.copyKey(activeIssue.key);
@@ -277,7 +294,7 @@ function Palette({ initialText }: { initialText: string }) {
             aria-label={placeholder}
             placeholder={placeholder}
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => changeText(e.target.value)}
           />
           <span className="palette__count">{counts}</span>
         </label>
@@ -318,6 +335,11 @@ function Palette({ initialText }: { initialText: string }) {
     </div>
   );
 }
+
+const searchScope = (prefix: Prefix | null) => (prefix && prefix.mode !== "commands" ? SCOPES[prefix.mode] : "all");
+
+/** Whether the text asks Rust for results: commands never do, and an empty query does only under the lists prefix. */
+const searches = (prefix: Prefix | null, query: string) => prefix?.mode !== "commands" && (query !== "" || searchScope(prefix) === "lists");
 
 /** ⌘C copies the issue key only while the field has no selected text to copy. */
 function isCaretOnly(target: EventTarget) {

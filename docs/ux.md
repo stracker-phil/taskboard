@@ -461,7 +461,8 @@ and runs everything the menus offer ([ADR 0043](adr/0043-the-palette-runs-the-me
   word in label or menu, then letters in order. Each row has its menu or detail and its key (the rebound one)
   at the right; a checked option shows a check. `>` with nothing typed groups them under their menus.
 - Keys: ↑↓ move (wrapping), ↩ opens (an issue in the full Issue view over its Space's view, its row selected; a
-  list; a command), ⌘C copies the key, ⌘R refreshes, esc or a click outside closes; ⇥ does nothing, so the focus stays in the field. The active row is
+  list; a command; while the results for the typed text still load, ↩ waits for them and opens their first row,
+  never a row of the text before, and ⌘↩ does nothing), ⌘C copies the key, ⌘R refreshes, esc or a click outside closes; ⇥ does nothing, so the focus stays in the field. The active row is
   `--palette-active-bg`. Footer 38: the prefix buttons, then the keys.
 
 ## Bookmarks
@@ -1030,7 +1031,8 @@ to the palette with `usePaletteMenu(id, menu)` (`palette/menus.ts`). Settings �
 lists and rebinds the page's keys: a key another command holds is taken only after a Reassign sheet, a menu key
 is refused, and Reset shows only while a key differs from its default
 ([ADR 0072](adr/0072-a-taken-key-is-reassigned-after-asking.md)); the menu shows the default keys. There are no
-global shortcuts.
+global shortcuts. A key pressed while an input method composes text (Japanese, Chinese, accents) belongs to the
+input method: the window's keys and every field's Return ignore it (`isComposing`).
 
 - **Menus** (`src-tauri/src/menu/`), in the Mac order: Taskboard, File, Edit, Go, List, Issue, View, Window, Help.
   File holds the core actions (New Filter List ⌘N, New View ⌘T; Refresh ⌘R, Full Sync ⇧⌘R; Refetch from Jira…,

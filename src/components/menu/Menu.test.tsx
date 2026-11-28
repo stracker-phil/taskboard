@@ -393,6 +393,18 @@ describe("Menu", () => {
       expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     });
 
+    it("does not run the highlighted row on Enter while an input method is composing text", async () => {
+      const run = vi.fn();
+      render(<MenuHost />);
+      showSearch([{ text: "Alex Morgan" }, { text: "Sam Lee", run }]);
+      await userEvent.type(field(), "sam");
+
+      fireEvent.keyDown(field(), { key: "Enter", isComposing: true });
+
+      expect(run).not.toHaveBeenCalled();
+      expect(screen.getByRole("menu", { name: "People" })).toBeInTheDocument();
+    });
+
     it("types letters and spaces into the field instead of jumping to rows", async () => {
       render(<MenuHost />);
       showSearch();

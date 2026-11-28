@@ -37,6 +37,7 @@ export function TextFilter({ value, onChange, inputRef, label = "Filter this vie
   }, [draft, value, onChange]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing) return;
     if (e.key === "Enter" && onEnter) {
       e.preventDefault();
       if (draft !== value) {

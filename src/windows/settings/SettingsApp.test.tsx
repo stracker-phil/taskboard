@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Puzzle } from "lucide-react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -151,6 +151,16 @@ describe("SettingsApp", () => {
 
       expect(screen.getByRole("heading", { name: "Notifications", level: 2 })).toBeInTheDocument();
       await waitFor(() => expect(screen.getByRole("region", { name: "Which issues" })).toHaveClass("found"));
+    });
+
+    it("opens no hit on Enter while an input method is composing text", async () => {
+      await renderSettings();
+      await search("Which issues");
+
+      fireEvent.keyDown(screen.getByRole("searchbox", { name: "Search Settings" }), { key: "Enter", isComposing: true });
+
+      expect(screen.getByRole("heading", { name: "Connection", level: 2 })).toBeInTheDocument();
+      expect(screen.getByRole("group", { name: "Results" })).toBeInTheDocument();
     });
 
     it("leaves no hit when the text matches nothing", async () => {

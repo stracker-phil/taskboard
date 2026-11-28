@@ -143,6 +143,7 @@ export function MenuPanel({ entries: all, label, search, placement, highlightFir
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.nativeEvent.isComposing) return;
     const entry = entries[active];
     // In the search field only the keys that move through the rows or choose one belong to the menu.
     if (search && !["ArrowDown", "ArrowUp", "Enter"].includes(e.key)) return;

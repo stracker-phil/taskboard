@@ -76,7 +76,7 @@ function takenByOverlay(c: Command, e: KeyboardEvent): boolean {
 
 /** Capture-phase keydown handler for the window. */
 function handleKeydown(e: KeyboardEvent) {
-  if (isRecordingTarget(e.target) || activatesControl(e) || inMenu(e.target)) return;
+  if (e.isComposing || isRecordingTarget(e.target) || activatesControl(e) || inMenu(e.target)) return;
   const c = resolveKeydown(e, activeScopes());
   if (!c || takenByOverlay(c, e)) return;
   e.preventDefault();

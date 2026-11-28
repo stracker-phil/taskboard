@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -91,6 +91,17 @@ describe("CommentBox", () => {
 
     expect(mocked.issueComment).toHaveBeenCalledWith("10042", "Ready for review");
     await vi.waitFor(() => expect(input).toHaveValue(""));
+  });
+
+  it("does not send on ⌘↩ while an input method is composing text", async () => {
+    renderBox();
+    const input = await box();
+    await userEvent.type(input, "Ready for review");
+
+    fireEvent.keyDown(input, { key: "Enter", metaKey: true, isComposing: true });
+
+    expect(mocked.issueComment).not.toHaveBeenCalled();
+    expect(input).toHaveValue("Ready for review");
   });
 
   it("empties the box and gives up focus once a comment sent with ⌘↩ went through", async () => {

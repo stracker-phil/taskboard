@@ -68,7 +68,7 @@ function SettingsNav({ current, onOpen }: { current: string; onOpen: (id: string
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && results[0]) onOpen(targetOf(results[0]));
+          if (e.key === "Enter" && !e.nativeEvent.isComposing && results[0]) onOpen(targetOf(results[0]));
         }}
       />
       <div className="settings-nav-list scroller">

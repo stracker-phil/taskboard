@@ -102,6 +102,16 @@ describe("keys behind an overlay", () => {
     expect(handlers.toggleMine).toHaveBeenCalled();
   });
 
+  it("a key pressed while an input method is composing text runs no command", async () => {
+    const handlers = takeRowKeys();
+    await renderKeys();
+
+    const unhandled = fireEvent.keyDown(document.body, { key: "i", isComposing: true });
+
+    expect(unhandled).toBe(true);
+    expect(handlers.toggleMine).not.toHaveBeenCalled();
+  });
+
   it("⌘S saves the view when the palette is closed", async () => {
     const onSave = vi.fn();
     render(

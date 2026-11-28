@@ -52,7 +52,7 @@ export function BufferedInput({ value, onCommit, type = "text", min, max, requir
         stepTimer.current = setTimeout(() => commit(next), 300);
       }}
       onBlur={() => commit(text)}
-      onKeyDown={(e) => e.key === "Enter" && commit(text)}
+      onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && commit(text)}
     />
   );
 }

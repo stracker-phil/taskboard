@@ -83,6 +83,7 @@ export function EditableTitle({ issue, as: Heading, className }: Props) {
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
+    if (e.nativeEvent.isComposing) return;
     if (e.key === "Enter") {
       e.preventDefault();
       finish(true);

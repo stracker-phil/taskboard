@@ -47,6 +47,7 @@ export function CommentBox({ issueId }: { issueId: string }) {
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     // Typing here never reaches the page's bubbling key listeners (the hover peek).
     e.stopPropagation();
+    if (e.nativeEvent.isComposing) return;
     if (e.key === "Enter" && e.metaKey) {
       e.preventDefault();
       send();

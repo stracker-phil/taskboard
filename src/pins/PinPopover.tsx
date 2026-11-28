@@ -45,7 +45,7 @@ export function PinPopover({ title, meta, kind, target, anchor, onClose }: Props
           pin();
         }}
         onKeyDown={(e) => {
-          if (e.key !== "Enter") return;
+          if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
           e.preventDefault();
           pin();
         }}

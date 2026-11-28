@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -46,6 +46,18 @@ describe("BehaviorPage", () => {
       await userEvent.type(field, "5{Enter}");
 
       expect(mocked.behaviourSet).toHaveBeenCalledWith(behaviour({ seenAfterSeconds: 5, pinDefault: "week" }));
+    });
+
+    it("commits on blur but not on Enter while an input method is composing text", async () => {
+      const field = await renderPage();
+      await userEvent.clear(field);
+      await userEvent.type(field, "5");
+
+      fireEvent.keyDown(field, { key: "Enter", isComposing: true });
+      expect(mocked.behaviourSet).not.toHaveBeenCalled();
+
+      await userEvent.tab();
+      expect(mocked.behaviourSet).toHaveBeenCalledWith(behaviour({ seenAfterSeconds: 5 }));
     });
 
     it("accepts 0 to count an issue as read at once", async () => {

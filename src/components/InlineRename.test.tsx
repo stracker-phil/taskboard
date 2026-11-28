@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { InlineRename } from "./InlineRename";
@@ -31,6 +31,18 @@ describe("InlineRename", () => {
 
     expect(onSave).toHaveBeenCalledWith("Backlog");
     expect(onDone).toHaveBeenCalled();
+  });
+
+  it("ignores enter while an input method is composing text", async () => {
+    const { field, onSave, onDone } = renderField();
+    await userEvent.clear(field);
+    await userEvent.type(field, "Backlog");
+
+    fireEvent.keyDown(field, { key: "Enter", isComposing: true });
+
+    expect(onSave).not.toHaveBeenCalled();
+    expect(onDone).not.toHaveBeenCalled();
+    expect(field).toHaveValue("Backlog");
   });
 
   it("saves the name when the field loses focus", async () => {

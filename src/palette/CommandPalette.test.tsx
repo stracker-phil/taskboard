@@ -1,12 +1,12 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Settings as SettingsIcon } from "lucide-react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
-import { api, type ListNode, type MenuCommand, type Nav, type PaletteResults, type SavedSearch, type SidebarTree } from "../api";
+import { api, type IssueHit, type ListNode, type MenuCommand, type Nav, type PaletteResults, type SavedSearch, type SidebarTree } from "../api";
 import { installCommands, useCommandKeys } from "../commands";
 import { registerCommands } from "../commands/registry";
 import type { MenuEntry } from "../components/menu";
@@ -870,6 +870,99 @@ describe("CommandPalette", () => {
 
       expect(mocked.runCommand).toHaveBeenCalledWith("sync:refresh");
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("↩ while the results of the typed text load", () => {
+    const FIRST = issueHit({ id: "10001", key: "NW-1" });
+    const SECOND = issueHit({ id: "10002", key: "NW-2" });
+    const answer = (...issues: IssueHit[]): PaletteResults => ({ issues, lists: [], views: [] });
+    const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 150)));
+
+    /** "alpha" answers at once; every other text waits until the test settles it. */
+    function holdBackLaterAnswers() {
+      const waiting = new Map<string, { resolve: (r: PaletteResults) => void; reject: (e: unknown) => void }>();
+      mocked.paletteQuery.mockImplementation((text) =>
+        text === "alpha" ? Promise.resolve(answer(FIRST)) : new Promise((resolve, reject) => waiting.set(text, { resolve, reject })),
+      );
+      return {
+        asked: (text: string) => waitFor(() => expect(waiting.has(text)).toBe(true)),
+        resolve: (text: string, r: PaletteResults) => act(async () => waiting.get(text)!.resolve(r)),
+        reject: (text: string) => act(async () => waiting.get(text)!.reject({ kind: "io", message: "Disk full", code: null })),
+      };
+    }
+
+    async function typeOnFromAlpha(setup: Setup = {}) {
+      await renderPalette(setup);
+      const held = holdBackLaterAnswers();
+      await search("alpha");
+      await screen.findAllByRole("option", { name: /NW-1(?!\d)/ });
+      if (setup.siteUrl) await screen.findByRole("option", { name: /Open NW-1 in Jira/ });
+      await search("s");
+      return held;
+    }
+
+    it("opens the first issue of the new results, not of the previous text's, once they are in", async () => {
+      const held = await typeOnFromAlpha();
+
+      await userEvent.keyboard("{Enter}");
+      await held.asked("alphas");
+      await held.resolve("alphas", answer(SECOND));
+
+      await waitFor(() => expect(useStore.getState().issueView).toEqual({ origin: { listId: NW_ID, viewId: 0 }, stack: ["10002"] }));
+    });
+
+    it("opens nothing from an answer the text has moved on from when typing continues after ↩", async () => {
+      const held = await typeOnFromAlpha();
+      await userEvent.keyboard("{Enter}");
+      await held.asked("alphas");
+
+      await search("t");
+      await held.resolve("alphas", answer(SECOND));
+      await settle();
+
+      expect(useStore.getState().issueView).toBeNull();
+      expect(mocked.navGo).not.toHaveBeenCalled();
+      expect(screen.getByRole("dialog", { name: "Command palette" })).toBeInTheDocument();
+    });
+
+    it("runs nothing when the search for the text fails", async () => {
+      const held = await typeOnFromAlpha();
+      await userEvent.keyboard("{Enter}");
+      await held.asked("alphas");
+
+      await held.reject("alphas");
+      await settle();
+
+      expect(useStore.getState().issueView).toBeNull();
+      expect(mocked.navGo).not.toHaveBeenCalled();
+      expect(screen.getByRole("dialog", { name: "Command palette" })).toBeInTheDocument();
+    });
+
+    it("does not open the previous text's first issue in Jira on ⌘↩", async () => {
+      const held = await typeOnFromAlpha({ siteUrl: "https://example.atlassian.net/" });
+
+      await userEvent.keyboard("{Meta>}{Enter}{/Meta}");
+      await held.asked("alphas");
+      await held.resolve("alphas", answer(SECOND));
+      await settle();
+
+      expect(mocked.openUrl).not.toHaveBeenCalled();
+      expect(screen.getByRole("dialog", { name: "Command palette" })).toBeInTheDocument();
+    });
+  });
+
+  describe("↩ during input method composition", () => {
+    it("does not open the selected issue", async () => {
+      await renderPalette({ results: { issues: [issueHit()], lists: [] } });
+      await search("contact");
+      await screen.findByRole("option", { name: /NW-43/ });
+
+      fireEvent.keyDown(input(), { key: "Enter", isComposing: true });
+
+      expect(screen.getByRole("dialog", { name: "Command palette" })).toBeInTheDocument();
+      expect(mocked.navGo).not.toHaveBeenCalled();
+      expect(useStore.getState().issueView).toBeNull();
     });
   });
 
