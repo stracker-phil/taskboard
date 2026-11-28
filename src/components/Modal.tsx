@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { isRecordingTarget } from "../commands/registry";
+import { useStore } from "../state/store";
 
 interface Props {
   onClose: () => void;
@@ -18,6 +19,9 @@ const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:
 function focusables(root: HTMLElement): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => !el.hidden);
 }
+
+/** The open sheets, oldest first. */
+const openSheets: object[] = [];
 
 /** A sheet over a scrim (Daybook's): Escape and a click on the scrim close it, Tab stays inside, and focus returns
  *  to the element that opened it. */
@@ -41,14 +45,20 @@ export function Modal({ onClose, role = "dialog", labelledBy, describedBy, class
   }, [opener]);
 
   useEffect(() => {
-    // Capture phase, stopped here: the window's own Escape never also runs.
+    const self = {};
+    openSheets.push(self);
+    // Capture phase, stopped here: the window's own Escape never also runs. Only the topmost overlay closes.
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key !== "Escape" || isRecordingTarget(e.target)) return;
+      const topmost = openSheets.at(-1) === self && !useStore.getState().paletteOpen;
+      if (e.key !== "Escape" || isRecordingTarget(e.target) || !topmost) return;
       e.stopPropagation();
       onCloseRef.current();
     };
     window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      openSheets.splice(openSheets.indexOf(self), 1);
+    };
   }, []);
 
   const trapTab = (e: KeyboardEvent) => {

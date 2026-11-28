@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { api, toAppError, type Settings, type SyncSettings } from "../../../api";
-import { SETTINGS_KEYS, useSettings } from "../../../queries/settings";
+import { toAppError, type SyncSettings } from "../../../api";
+import { SETTINGS_KEYS, saveSync, useSettings } from "../../../queries/settings";
 import { fail } from "../../../state/store";
 import { Group } from "../controls";
 import { NumberField } from "../fields";
@@ -25,10 +25,9 @@ export function IntervalsGroup() {
   const { sync } = settings;
 
   const save = (patch: Partial<SyncSettings>) => {
-    api.syncSave({ ...sync, ...patch }).then(
-      (saved) => {
+    saveSync(client, patch).then(
+      () => {
         setErrors({});
-        client.setQueryData<Settings>(SETTINGS_KEYS.settings, (current) => current && { ...current, sync: saved });
         void client.invalidateQueries({ queryKey: SETTINGS_KEYS.scope });
       },
       (e: unknown) => {

@@ -1,11 +1,11 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../../test/apiMock")).createApiMock() }));
 
-import { api } from "../../../api";
+import { api, type SyncSettings } from "../../../api";
 import { createQueryClient } from "../../../queries/queryClient";
 import { resetStore, useStore } from "../../../state/store";
 import { defaultSync, settings } from "../../../test/settings";
@@ -79,6 +79,51 @@ describe("IssueTypesGroup", () => {
 
     await waitFor(() => expect(field).toHaveTextContent("Test"));
     expect(field).not.toHaveTextContent("None");
+  });
+
+  describe("ticks made before the first save answers", () => {
+    type Save = { settle: () => void; sent: SyncSettings };
+
+    /** The next `syncSave` waits until the test settles it, then answers with what it got. */
+    function holdNextSave() {
+      const held: Save[] = [];
+      mocked.syncSave.mockImplementationOnce((sent) => new Promise((resolve) => held.push({ sent, settle: () => resolve(sent) })));
+      return held;
+    }
+
+    it("leaves out both types when two are ticked in a row", async () => {
+      const first = holdNextSave();
+      const second = holdNextSave();
+      const field = await renderGroup();
+      await userEvent.click(field);
+      await userEvent.click(screen.getByRole("option", { name: "Bug" }));
+      await userEvent.click(screen.getByRole("option", { name: "Story" }));
+
+      await act(async () => first[0].settle());
+
+      await waitFor(() => expect(second).toHaveLength(1));
+      expect(second[0].sent.excludedTypes).toEqual(["Bug", "Story"]);
+      await act(async () => second[0].settle());
+      await waitFor(() => expect(screen.getByRole("option", { name: "Story" })).toHaveAttribute("aria-selected", "true"));
+      expect(screen.getByRole("option", { name: "Bug" })).toHaveAttribute("aria-selected", "true");
+    });
+
+    it("keeps both changes when one type is unticked and another ticked in a row", async () => {
+      const first = holdNextSave();
+      const second = holdNextSave();
+      const field = await renderGroup(["Bug"]);
+      await userEvent.click(field);
+      await userEvent.click(screen.getByRole("option", { name: "Bug" }));
+      await userEvent.click(screen.getByRole("option", { name: "Story" }));
+
+      await act(async () => first[0].settle());
+
+      await waitFor(() => expect(second).toHaveLength(1));
+      expect(second[0].sent.excludedTypes).toEqual(["Story"]);
+      await act(async () => second[0].settle());
+      await waitFor(() => expect(screen.getByRole("option", { name: "Story" })).toHaveAttribute("aria-selected", "true"));
+      expect(screen.getByRole("option", { name: "Bug" })).toHaveAttribute("aria-selected", "false");
+    });
   });
 
   it("shows an error toast when the types cannot be saved", async () => {

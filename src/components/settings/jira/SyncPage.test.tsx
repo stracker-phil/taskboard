@@ -1,11 +1,11 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../../test/apiMock")).createApiMock() }));
 
-import { api } from "../../../api";
+import { api, type SyncSettings } from "../../../api";
 import { createQueryClient } from "../../../queries/queryClient";
 import { resetStore } from "../../../state/store";
 import { defaultSync } from "../../../test/settings";
@@ -170,6 +170,56 @@ describe("SyncPage", () => {
       await userEvent.tab();
 
       expect(await screen.findByText("Use 1 to 60 minutes")).toBeInTheDocument();
+    });
+  });
+
+  describe("Intervals changed in quick succession", () => {
+    type Save = { settle: () => void; sent: SyncSettings };
+
+    /** The next `syncSave` waits until the test settles it, then answers with what it got (or fails). */
+    function holdNextSave(failWith?: Error) {
+      const held: Save[] = [];
+      mocked.syncSave.mockImplementationOnce(
+        (sent) => new Promise((resolve, reject) => held.push({ sent, settle: () => (failWith ? reject(failWith) : resolve(sent)) })),
+      );
+      return held;
+    }
+
+    async function commit(label: string, value: string) {
+      await userEvent.clear(screen.getByLabelText(label));
+      await userEvent.type(screen.getByLabelText(label), value);
+      await userEvent.tab();
+    }
+
+    it("saves the second change over the answer to the first, so both stay", async () => {
+      const first = holdNextSave();
+      const second = holdNextSave();
+      await renderPage();
+      await commit("While Taskboard is in front", "10");
+      await commit("In the background", "20");
+
+      await act(async () => first[0].settle());
+
+      await waitFor(() => expect(second).toHaveLength(1));
+      expect(second[0].sent).toEqual({ ...defaultSync(), focusedMinutes: 10, backgroundMinutes: 20 });
+      await act(async () => second[0].settle());
+      await waitFor(() => expect(screen.getByLabelText("In the background")).toHaveValue(20));
+      expect(screen.getByLabelText("While Taskboard is in front")).toHaveValue(10);
+    });
+
+    it("still saves the second change when the first one failed", async () => {
+      const first = holdNextSave(Object.assign(new Error("Disk full"), { kind: "io", code: null }));
+      const second = holdNextSave();
+      await renderPage();
+      await commit("While Taskboard is in front", "10");
+      await commit("In the background", "20");
+
+      await act(async () => first[0].settle());
+
+      await waitFor(() => expect(second).toHaveLength(1));
+      expect(second[0].sent).toEqual({ ...defaultSync(), backgroundMinutes: 20 });
+      await act(async () => second[0].settle());
+      await waitFor(() => expect(screen.getByLabelText("In the background")).toHaveValue(20));
     });
   });
 

@@ -127,8 +127,12 @@ interface SectionProps {
 /** One layer's own conditions under a small heading, with its own "+ Add condition". */
 function ConditionSection({ title, draft, setDraft, options, error }: SectionProps) {
   const headingId = useId();
+  const [keys, removeKey] = useRowKeys(draft.length);
   const change = (index: number, condition: Condition) => setDraft((all) => all.map((c, i) => (i === index ? condition : c)));
-  const remove = (index: number) => setDraft((all) => all.filter((_, i) => i !== index));
+  const remove = (index: number) => {
+    removeKey(index);
+    setDraft((all) => all.filter((_, i) => i !== index));
+  };
   const add = () => setDraft((all) => [...all, newCondition(options.fields[0], options)]);
   return (
     <div role="group" aria-labelledby={headingId} className="filter-popover__section">
@@ -137,13 +141,28 @@ function ConditionSection({ title, draft, setDraft, options, error }: SectionPro
       </h3>
       {error && <p className="filter-popover__error">{error}</p>}
       {draft.map((condition, i) => (
-        <ConditionRow key={i} condition={condition} options={options} onChange={(c) => change(i, c)} onRemove={() => remove(i)} />
+        <ConditionRow key={keys[i]} condition={condition} options={options} onChange={(c) => change(i, c)} onRemove={() => remove(i)} />
       ))}
       <button type="button" className="filter-popover__add" onClick={add}>
         + Add condition
       </button>
     </div>
   );
+}
+
+/** A key per row that stays with the row when one above it is removed, so a row's own state (its error) never
+ *  moves to the next. A list that changed from outside (Revert) keeps the keys of its first rows. */
+function useRowKeys(length: number) {
+  const [keys, setKeys] = useState<number[]>(() => Array.from({ length }, (_, i) => i));
+  let shown = keys;
+  if (keys.length !== length) {
+    shown = keys.slice(0, length);
+    let next = Math.max(-1, ...keys) + 1;
+    while (shown.length < length) shown.push(next++);
+    setKeys(shown);
+  }
+  const removeKey = (index: number) => setKeys((all) => all.filter((_, i) => i !== index));
+  return [shown, removeKey] as const;
 }
 
 const WINDOW_OPS: Op[] = ["withinLastHours", "withinLastDays"];

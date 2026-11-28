@@ -1,7 +1,6 @@
 import { useId } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { api, type Settings } from "../../../api";
-import { SETTINGS_KEYS, useIssueTypes, useSettings } from "../../../queries/settings";
+import { saveSync, useIssueTypes, useSettings } from "../../../queries/settings";
 import { ValuePicker } from "../../../shell/toolbar/ValuePicker";
 import { fail } from "../../../state/store";
 import { Group, Row } from "../controls";
@@ -15,11 +14,16 @@ export function IssueTypesGroup() {
   if (!settings) return null;
   const { sync } = settings;
 
-  const save = (excludedTypes: string[]) =>
-    api.syncSave({ ...sync, excludedTypes }).then(
-      (saved) => client.setQueryData<Settings>(SETTINGS_KEYS.settings, (current) => current && { ...current, sync: saved }),
-      (e: unknown) => fail(e, "Could not save the issue types"),
-    );
+  // The picker's selection lags while a save is out, so only its tick is applied to the newest settings.
+  const save = (picked: string[]) => {
+    const added = picked.filter((type) => !sync.excludedTypes.includes(type));
+    const removed = sync.excludedTypes.filter((type) => !picked.includes(type));
+    const excludedTypes = (current: string[]) => {
+      const kept = new Set([...current.filter((type) => !removed.includes(type)), ...added]);
+      return [...types.filter((type) => kept.has(type)), ...[...kept].filter((type) => !types.includes(type))];
+    };
+    return saveSync(client, (newest) => ({ excludedTypes: excludedTypes(newest.excludedTypes) })).catch((e: unknown) => fail(e, "Could not save the issue types"));
+  };
 
   return (
     <Group title="Issue types" anchor="issue-types" description="Types you don't need, such as test management issues.">

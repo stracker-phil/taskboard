@@ -1,7 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { resetStore, useStore } from "../state/store";
 import { Modal } from "./Modal";
 
 function Host() {
@@ -58,6 +59,60 @@ describe("Modal", () => {
     await userEvent.click(screen.getByRole("heading", { name: "Delete it?" }));
 
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+  });
+
+  describe("Escape with several overlays open", () => {
+    function Stack() {
+      const [oldest, setOldest] = useState(true);
+      const [newest, setNewest] = useState(true);
+      return (
+        <>
+          {oldest && (
+            <Modal labelledBy="a" onClose={() => setOldest(false)}>
+              <h2 id="a">Oldest sheet</h2>
+            </Modal>
+          )}
+          {newest && (
+            <Modal labelledBy="b" onClose={() => setNewest(false)}>
+              <h2 id="b">Newest sheet</h2>
+            </Modal>
+          )}
+        </>
+      );
+    }
+
+    afterEach(() => resetStore());
+
+    it("closes only the newest sheet, then the next one on the next Escape", async () => {
+      render(<Stack />);
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(screen.queryByRole("dialog", { name: "Newest sheet" })).not.toBeInTheDocument();
+      expect(screen.getByRole("dialog", { name: "Oldest sheet" })).toBeInTheDocument();
+      await userEvent.keyboard("{Escape}");
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("leaves the sheet open while the command palette is open over it", async () => {
+      resetStore({ paletteOpen: true });
+      render(<Stack />);
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(screen.getByRole("dialog", { name: "Newest sheet" })).toBeInTheDocument();
+      expect(screen.getByRole("dialog", { name: "Oldest sheet" })).toBeInTheDocument();
+    });
+
+    it("closes the sheet on Escape once the palette is closed again", async () => {
+      resetStore({ paletteOpen: true });
+      render(<Stack />);
+      act(() => useStore.getState().setPaletteOpen(false));
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(screen.queryByRole("dialog", { name: "Newest sheet" })).not.toBeInTheDocument();
+    });
   });
 
   it("adds its className to the sheet", () => {

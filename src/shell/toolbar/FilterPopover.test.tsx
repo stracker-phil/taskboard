@@ -413,6 +413,57 @@ describe("FilterPopover", () => {
     });
   });
 
+  describe("removing a row above another", () => {
+    const KEY_ROWS = listConditions({
+      kind: "list",
+      own: [
+        { field: "issueKey", op: "in", value: ["NW-1", "NW-3"] },
+        { field: "parentKey", op: "is", value: "NW-2" },
+      ],
+    });
+    const PARENT_ROW = { field: "parentKey", op: "is", value: "NW-2" };
+    const REFUSED = "“nw 1” is not an issue key";
+
+    async function openWithRefusedFirstRow() {
+      mocked.filterParseKeys.mockRejectedValue({ kind: "invalid_input", message: REFUSED });
+      const popover = await openFilter(KEY_ROWS);
+      const first = within(popover).getAllByLabelText("Value")[0];
+      await userEvent.clear(first);
+      await userEvent.type(first, "nw 1{Enter}");
+      await within(popover).findByText(REFUSED);
+      return popover;
+    }
+
+    const removeFirst = (popover: HTMLElement) => userEvent.click(within(section(popover, LIST_SECTION)).getAllByRole("button", { name: "Remove condition" })[0]);
+
+    it("takes the removed row's message away with it and leaves the next row without one", async () => {
+      const popover = await openWithRefusedFirstRow();
+
+      await removeFirst(popover);
+
+      expect(within(popover).queryByText(REFUSED)).not.toBeInTheDocument();
+      expect(within(popover).getByLabelText("Value")).toHaveValue("NW-2");
+    });
+
+    it("keeps the message on a row when a row below it is removed", async () => {
+      const popover = await openWithRefusedFirstRow();
+
+      await userEvent.click(within(section(popover, LIST_SECTION)).getAllByRole("button", { name: "Remove condition" })[1]);
+
+      expect(within(popover).getByText(REFUSED)).toBeInTheDocument();
+    });
+
+    it("adds a new row after one was removed", async () => {
+      const popover = await openFilter(KEY_ROWS);
+      await removeFirst(popover);
+
+      await userEvent.click(within(section(popover, LIST_SECTION)).getByRole("button", { name: "+ Add condition" }));
+
+      expect(within(section(popover, LIST_SECTION)).getAllByLabelText("Field")).toHaveLength(2);
+      expect(draft()?.list).toEqual([PARENT_ROW, IN_PROGRESS]);
+    });
+  });
+
   describe("footer", () => {
     it("says changes show until the view is left while nothing is unsaved", async () => {
       const popover = await openFilter(FILTER_LIST);
