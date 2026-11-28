@@ -125,9 +125,9 @@ impl PullRequestStatuses {
         let answers = join_all(due.iter().map(|pr| self.source.status(pr))).await;
         let mut cache = self.lock();
         for (pr, answer) in due.into_iter().zip(answers) {
-            if let Err(problem) = &answer {
-                // No repository name: it comes from a web link on an issue.
-                log::info!("No status for a pull request: {problem}");
+            if answer.is_err() {
+                // Neither the repository nor gh's reason: both can name what an issue links to.
+                log::info!("No status for a pull request");
             }
             cache.insert(
                 pr.clone(),

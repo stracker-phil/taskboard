@@ -2,6 +2,7 @@ use std::io::{self, BufRead, BufReader};
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::UnixListener;
 use std::path::Path;
+use std::time::Duration;
 
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
@@ -403,6 +404,44 @@ async fn two_clients_at_once_are_both_served() {
     let mut received = vec![rx.recv().await.unwrap(), rx.recv().await.unwrap()];
     received.sort_by_key(|m| format!("{m:?}"));
     assert_eq!(received, vec![first, second]);
+}
+
+#[tokio::test]
+async fn a_connection_past_the_cap_is_closed_at_once_and_service_resumes_when_others_leave() {
+    let dir = temp_config_dir();
+    let socket = dir.path().join("tb.sock");
+    serve_answering(&socket);
+
+    let mut idle = Vec::new();
+    for _ in 0..server::MAX_CONNECTIONS {
+        idle.push(tokio::net::UnixStream::connect(&socket).await.unwrap());
+    }
+
+    let mut extra = tokio::net::UnixStream::connect(&socket).await.unwrap();
+    let mut buf = [0u8; 16];
+    let read = tokio::time::timeout(Duration::from_secs(2), extra.read(&mut buf)).await;
+    assert!(
+        matches!(read, Ok(Ok(0))),
+        "expected EOF on the extra connection, got {read:?}"
+    );
+
+    drop(idle);
+    drop(extra);
+
+    let answered = tokio::time::timeout(Duration::from_secs(3), async {
+        loop {
+            if let Ok(Some(reply)) = ask(&socket, activate()).await {
+                return reply;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .expect("no reply after the idle connections were dropped");
+    assert_eq!(
+        answered.into_result(),
+        Ok(serde_json::json!({ "handled": "Activate" }))
+    );
 }
 
 #[test]

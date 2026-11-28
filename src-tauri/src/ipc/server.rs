@@ -9,6 +9,7 @@ use std::time::Duration;
 
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt};
 use tokio::net::unix::OwnedWriteHalf;
+use tokio::sync::Semaphore;
 
 use crate::commands::sanitize_log_text;
 
@@ -18,6 +19,8 @@ use super::protocol::{
 };
 
 const ACCEPT_BACKOFF: Duration = Duration::from_millis(100);
+/// Connections served at once; more are dropped, so idle clients can't use up the app's file descriptors.
+pub(super) const MAX_CONNECTIONS: usize = 32;
 
 /// Binds the socket, replacing a stale file but never a live listener. Blocking std
 /// listener, so it can be created outside the async runtime; `serve` converts it.
@@ -53,6 +56,7 @@ where
         }
     };
     let handler = Arc::new(handler);
+    let free = Arc::new(Semaphore::new(MAX_CONNECTIONS));
     loop {
         let (stream, _) = match listener.accept().await {
             Ok(conn) => conn,
@@ -62,7 +66,14 @@ where
                 continue;
             }
         };
-        tokio::spawn(handle_connection(stream, handler.clone()));
+        let Ok(permit) = Arc::clone(&free).try_acquire_owned() else {
+            continue;
+        };
+        let handler = handler.clone();
+        tokio::spawn(async move {
+            handle_connection(stream, handler).await;
+            drop(permit);
+        });
     }
 }
 
@@ -128,7 +139,12 @@ async fn receive(stream: tokio::net::UnixStream) -> Option<(Incoming, OwnedWrite
     match serde_json::from_str::<Incoming>(&line) {
         Ok(incoming) => Some((incoming, write)),
         Err(e) => {
-            log::warn!("Ignoring malformed IPC message: {e}");
+            // Not serde's own message: it quotes the line it stumbled over.
+            log::warn!(
+                "Ignoring malformed IPC message: {:?} at column {}",
+                e.classify(),
+                e.column()
+            );
             None
         }
     }

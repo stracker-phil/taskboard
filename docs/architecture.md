@@ -57,6 +57,9 @@ These rules hold everywhere in the code. Keep them when you change things.
 
 - **One instance.** The first process binds `taskboard.sock` in the config dir and holds `taskboard.lock`; a
   second `taskboard …` sends its request over the socket and exits ([ADR 0008](adr/0008-cli-asks-the-running-app.md)).
+  A launch that can't take the lock at all fails instead of running beside the owner (`instance.rs`
+  `forward_or_lock`). The socket serves at most `MAX_CONNECTIONS` (32) clients at once and drops the rest
+  (`ipc/server.rs`); a malformed message is logged by serde's error class only, never its text.
 - **Launch requests are pulled, not pushed.** Rust queues launch events and emits a bare `launch` event; the
   page calls `take_launch_events`, so it can't miss the request that started the app.
 - **The window** is declared `visible: false` and shown by Rust, so `--hidden` never flashes it. Closing it

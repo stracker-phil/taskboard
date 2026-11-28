@@ -13,17 +13,14 @@ const LOCK_POLL: Duration = Duration::from_millis(200);
 const LOCK_POLLS: u32 = 25;
 
 /// Exits when a running instance takes the message; otherwise returns the instance lock, held for the
-/// app's lifetime so two launches that both find no listener can't both start. `None` when the lock
-/// cannot be taken at all.
-pub fn forward_or_lock(config_dir: &Path, socket: &Path, message: &IpcMessage) -> Option<File> {
+/// app's lifetime so two launches that both find no listener can't both start. Exits when the lock
+/// cannot be taken at all: without it a second process could open and repair the data beside the owner.
+pub fn forward_or_lock(config_dir: &Path, socket: &Path, message: &IpcMessage) -> File {
     forward(socket, message);
     match lock_instance(config_dir) {
-        Ok(Some(lock)) => Some(lock),
+        Ok(Some(lock)) => lock,
         Ok(None) => forward_to_starting_instance(socket, message),
-        Err(e) => {
-            eprintln!("Cannot lock the Taskboard instance: {e}");
-            None
-        }
+        Err(e) => fail(&format!("Cannot lock the Taskboard instance: {e}")),
     }
 }
 
@@ -99,5 +96,49 @@ fn print_result(message: &IpcMessage, result: &serde_json::Value, json: bool) {
         Ok(Some(text)) => println!("{text}"),
         Ok(None) => {}
         Err(e) => fail(&e),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::temp_config_dir;
+
+    #[test]
+    fn a_free_folder_gives_the_lock() {
+        let dir = temp_config_dir();
+
+        let lock = lock_instance(dir.path()).unwrap();
+
+        assert!(lock.is_some());
+        assert!(dir.path().join(LOCK_NAME).is_file());
+    }
+
+    #[test]
+    fn while_the_lock_is_held_a_second_call_gets_none() {
+        let dir = temp_config_dir();
+        let held = lock_instance(dir.path()).unwrap();
+
+        let second = lock_instance(dir.path()).unwrap();
+
+        assert!(held.is_some());
+        assert!(second.is_none());
+    }
+
+    #[test]
+    fn the_lock_can_be_taken_again_once_the_holder_is_gone() {
+        let dir = temp_config_dir();
+        drop(lock_instance(dir.path()).unwrap());
+
+        assert!(lock_instance(dir.path()).unwrap().is_some());
+    }
+
+    #[test]
+    fn a_folder_that_does_not_exist_is_an_error() {
+        let dir = temp_config_dir();
+
+        let result = lock_instance(&dir.path().join("missing"));
+
+        assert!(result.is_err());
     }
 }

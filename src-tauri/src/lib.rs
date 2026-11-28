@@ -85,10 +85,19 @@ pub const LINK_SCHEME: &str = if cfg!(debug_assertions) {
 
 /// Same directory Tauri resolves as `app_config_dir`, but available before the app starts.
 fn config_dir() -> PathBuf {
-    let Some(home) = std::env::home_dir() else {
-        fail("Cannot locate the home directory for Taskboard's settings");
-    };
-    home.join("Library/Application Support").join(IDENTIFIER)
+    home_dir()
+        .join("Library/Application Support")
+        .join(IDENTIFIER)
+}
+
+/// Same directory Tauri resolves as `app_log_dir`, made private before the log plugin opens its file there.
+fn log_dir() -> PathBuf {
+    home_dir().join("Library/Logs").join(IDENTIFIER)
+}
+
+fn home_dir() -> PathBuf {
+    std::env::home_dir()
+        .unwrap_or_else(|| fail("Cannot locate the home directory for Taskboard's settings"))
 }
 
 fn fail(message: &str) -> ! {
@@ -131,6 +140,9 @@ pub fn run() {
     };
 
     let _instance_lock = instance::forward_or_lock(&config_dir, &socket, &message);
+    if let Err(e) = create_private_dir(&log_dir()) {
+        eprintln!("Cannot create the log folder: {e}");
+    }
     let state = AppState::open(&config_dir)
         .unwrap_or_else(|e| fail(&format!("Taskboard can't open its data: {e}")));
     app::start(
@@ -190,6 +202,12 @@ mod tests {
     #[test]
     fn identifier_matches_the_tauri_config() {
         assert_eq!(this_build()["identifier"], serde_json::json!(IDENTIFIER));
+    }
+
+    #[test]
+    fn log_dir_is_the_library_logs_folder_named_by_the_identifier() {
+        let home = std::env::home_dir().unwrap();
+        assert_eq!(log_dir(), home.join("Library/Logs").join(IDENTIFIER));
     }
 
     #[test]
