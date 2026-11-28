@@ -1,6 +1,7 @@
 //! The one sync task: runs queued jobs one at a time, coalesces duplicates and owns the sync state.
 
 use std::collections::VecDeque;
+use std::future::Future;
 use std::sync::{Arc, Mutex};
 
 use chrono::Utc;
@@ -12,7 +13,7 @@ use super::full::full_sync;
 use super::reconcile::reconcile;
 use super::store::last_full_at;
 use super::{Job, SyncContext, SyncEvent, SyncState};
-use crate::error::{AppError, AppResult};
+use crate::error::{AppError, AppResult, ErrorKind};
 use crate::lock::MutexExt;
 use crate::time::format_utc;
 
@@ -61,11 +62,14 @@ async fn run(
     mut receiver: mpsc::UnboundedReceiver<Command>,
 ) {
     // Every announced state is also what `SyncEngine::state` returns, including `running` from `run_job`.
-    let announce = |event: SyncEvent| {
-        if let SyncEvent::State(next) = &event {
-            *state.lock_unpoisoned() = next.clone();
-        }
-        emit(event);
+    let announce: Emit = {
+        let state = state.clone();
+        Arc::new(move |event: SyncEvent| {
+            if let SyncEvent::State(next) = &event {
+                *state.lock_unpoisoned() = next.clone();
+            }
+            emit(event);
+        })
     };
     let set = |next: SyncState| announce(SyncEvent::State(next));
     let mut last_ok = last_full_sync(&ctx).await.unwrap_or_else(|e| {
@@ -99,10 +103,12 @@ async fn run(
             log::info!("Skipped a {job:?} sync: Jira refused the credentials");
             continue;
         }
-        let next = failures.follow(
-            run_job(&ctx, job, &announce, last_ok.clone()).await,
-            Utc::now(),
-        );
+        let (job_ctx, job_announce, since) = (ctx.clone(), announce.clone(), last_ok.clone());
+        let outcome = isolated(job, last_ok.clone(), async move {
+            run_job(&job_ctx, job, &*job_announce, since).await
+        })
+        .await;
+        let next = failures.follow(outcome, Utc::now());
         if let SyncState::Idle { last_ok: ok } = &next {
             last_ok = ok.clone();
         }
@@ -188,6 +194,28 @@ pub async fn run_job(
     }
 }
 
+/// Runs a job in its own task, so a panic ends that sync, not the engine.
+async fn isolated(
+    job: Job,
+    last_ok: Option<String>,
+    run: impl Future<Output = SyncState> + Send + 'static,
+) -> SyncState {
+    match tokio::spawn(run).await {
+        Ok(state) => state,
+        Err(e) => {
+            log::error!("A {job:?} sync stopped (panic: {})", e.is_panic());
+            let now = format_utc(Utc::now());
+            SyncState::Error {
+                kind: ErrorKind::Internal,
+                message: "The sync stopped on an internal error".into(),
+                since: now.clone(),
+                retry_at: now,
+                last_ok,
+            }
+        }
+    }
+}
+
 /// A full sync replaced much of the cache; stale planner statistics don't fail the sync.
 async fn tidy_after_full(ctx: &SyncContext) {
     if let Err(e) = ctx.db.optimize().await {
@@ -197,4 +225,70 @@ async fn tidy_after_full(ctx: &SyncContext) {
 
 async fn last_full_sync(ctx: &SyncContext) -> AppResult<Option<String>> {
     ctx.db.read(last_full_at).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const LAST_OK: &str = "2026-10-27T09:00:00.000Z";
+
+    async fn panics() -> SyncState {
+        panic!("a demo job panics");
+    }
+
+    #[tokio::test]
+    async fn a_job_that_panics_ends_in_an_internal_error_that_keeps_the_last_success() {
+        let state = isolated(Job::Delta, Some(LAST_OK.into()), panics()).await;
+
+        match state {
+            SyncState::Error {
+                kind,
+                since,
+                retry_at,
+                last_ok,
+                ..
+            } => {
+                assert_eq!(kind, ErrorKind::Internal);
+                assert_eq!(last_ok.as_deref(), Some(LAST_OK));
+                assert_eq!(since, retry_at);
+                assert!(since.ends_with('Z'), "{since}");
+            }
+            other => panic!("expected an error, got {other:?}"),
+        }
+    }
+
+    #[tokio::test]
+    async fn a_job_that_panics_without_a_last_success_has_none_either() {
+        let state = isolated(Job::Full, None, panics()).await;
+
+        assert!(
+            matches!(
+                state,
+                SyncState::Error {
+                    kind: ErrorKind::Internal,
+                    last_ok: None,
+                    ..
+                }
+            ),
+            "{state:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn the_state_of_a_job_that_finishes_is_passed_through() {
+        let finished = SyncState::Idle {
+            last_ok: Some("2026-10-28T10:00:00.000Z".into()),
+        };
+        let expected = finished.clone();
+
+        let state = isolated(
+            Job::Reconcile,
+            Some(LAST_OK.into()),
+            async move { finished },
+        )
+        .await;
+
+        assert_eq!(state, expected);
+    }
 }

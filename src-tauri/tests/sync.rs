@@ -1470,6 +1470,27 @@ mod the_delta_sync {
     }
 
     #[tokio::test]
+    async fn leaves_the_cursor_no_later_than_the_start_when_an_issue_changed_after_it() {
+        let rig = Rig::connected().await;
+        rig.full_sync().await;
+        let before = Utc::now();
+        rig.fake.set_now(before + chrono::Duration::minutes(10));
+        rig.fake.edit_issue("NW-1049", low_priority);
+
+        let state = rig.job(Job::Delta, None).await;
+
+        let after = Utc::now();
+        assert!(idle_after_a_sync(&state), "{state:?}");
+        assert_eq!(priority_of(&rig.ctx.db, "NW-1049").await, "Low");
+        let cursor = rig.cursor().await.unwrap();
+        let (earliest, latest) = (format_utc(before), format_utc(after));
+        assert!(
+            (earliest.clone()..=latest.clone()).contains(&cursor),
+            "{cursor} is not between {earliest} and {latest}"
+        );
+    }
+
+    #[tokio::test]
     async fn an_issue_whose_only_change_is_an_edited_comment_is_stored_again() {
         const KEPT_RAW: &str = "SELECT b.raw FROM cache.issue_body b JOIN cache.issue i
             ON i.id = b.issue_id WHERE i.key = 'NW-1042'";

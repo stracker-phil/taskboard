@@ -61,6 +61,7 @@ pub async fn delta_sync(
         fetched: 0,
         approx_total: None,
     };
+    let started = format_utc(Utc::now());
     let mut newest: Option<String> = None;
     while let Some(page) = pages.next_page().await {
         let issues = match page {
@@ -95,8 +96,10 @@ pub async fn delta_sync(
         progress.fetched += changed;
         emit(SyncEvent::Progress(progress.clone()));
     }
+    // Never past the start, as in the full sync: a change made after its page was fetched stays ahead of the cursor.
+    let cursor = newest.map(|newest| newest.min(started));
     ctx.db
-        .write(move |tx, _| record_delta(tx, newest.as_deref()))
+        .write(move |tx, _| record_delta(tx, cursor.as_deref()))
         .await?;
     attribute_changes(
         &ctx.db,

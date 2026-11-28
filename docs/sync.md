@@ -9,7 +9,8 @@ reads the cache and listens to the events.
 `sync::SyncEngine` (`engine.rs`) is the one task that talks to Jira. `app.rs` starts it with a `SyncContext`
 (clones of the settings store, `connection::JiraAccess` and `Db`) and an `Emit` callback that turns its events
 into Tauri events. Jobs arrive on a channel (`queue`), run one at a time, and a job already waiting isn't
-queued twice. Every start syncs right away: a full sync for a cache that was never synced, a delta otherwise.
+queued twice. Each job runs in a task of its own (`isolated`): a panic in it ends that job as `error` (kind
+`internal`) and the engine goes on with the next. Every start syncs right away: a full sync for a cache that was never synced, a delta otherwise.
 
 | `SyncState` | When | What runs next |
 |---|---|---|
@@ -43,7 +44,7 @@ type, the Issue view refetched it).
    other custom field is downloaded ([ADR 0056](adr/0056-custom-fields-are-opted-in-app-wide-a-space-opts-out.md)),
    and unticking one forgets its cached values. Every page is stored in one transaction and announced as `sync_progress`.
 3. A `sync_state` row `full:<project id>` after each project; the `scope` row (`last_full_at`, and
-   `last_delta_at` = the newest `updated` stored) after all of them. A failed page ends the job before its
+   `last_delta_at` = the newest `updated` stored, never later than the job's start) after all of them. A failed page ends the job before its
    cursors move; the next run repeats it.
 
 **Delta** (`delta.rs`): `(<scope>) AND updated >= "<cursor − 2 min>" ORDER BY updated ASC`, the date literal in
@@ -52,7 +53,7 @@ the Jira user's time zone from `/myself` (Jira reads JQL dates there, at minute 
 change](#who-made-a-change)). When a page fails with a server error, an unreadable answer or a `400` naming the
 expand, that page is asked again once without `changelog` and the rest of the delta goes on without it
 (`IssuePages::without_expand`, logged at info by error kind). Pages are stored like the full sync's (changes
-recorded); the cursor (`last_delta_at`) moves to the newest `updated` only after
+recorded); the cursor (`last_delta_at`) moves to the newest `updated`, never later than the job's start, only after
 the whole job succeeded, so a failed page is fetched again next time. Without a cursor the delta runs a full
 sync. Afterwards the comments of the 20 most recently updated issues are fetched when they may be behind.
 Progress counts changed issues (`fetched`).
