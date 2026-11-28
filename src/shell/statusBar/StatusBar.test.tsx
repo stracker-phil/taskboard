@@ -12,6 +12,7 @@ import { resetStore } from "../../state/store";
 import { emitEvent } from "../../test/apiMock";
 import { syncOverview } from "../../test/jira";
 import { settings } from "../../test/settings";
+import { restoreDocumentVisibility, setDocumentVisibility } from "../../test/visibility";
 import { StatusBar } from "./StatusBar";
 
 const mocked = vi.mocked(api, true);
@@ -56,6 +57,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  restoreDocumentVisibility();
 });
 
 describe("StatusBar", () => {
@@ -108,6 +110,20 @@ describe("StatusBar", () => {
       await act(() => vi.advanceTimersByTimeAsync(60_000));
 
       expect(await chip("Synced 3 min ago")).toBeInTheDocument();
+    });
+
+    it("stops counting while the window is hidden and catches up at once when it shows again", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true, now: NOW });
+      await renderBar({ state: { state: "idle", lastOk: LAST_OK } });
+      expect(await chip("Synced 2 min ago")).toBeInTheDocument();
+      await act(async () => setDocumentVisibility("hidden"));
+
+      await act(() => vi.advanceTimersByTimeAsync(10 * 60_000));
+      expect(await chip("Synced 2 min ago")).toBeInTheDocument();
+
+      await act(async () => setDocumentVisibility("visible"));
+
+      expect(await chip("Synced 12 min ago")).toBeInTheDocument();
     });
 
     describe("during a delta sync", () => {

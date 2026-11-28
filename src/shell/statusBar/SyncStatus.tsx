@@ -1,17 +1,21 @@
 import { RotateCw } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useDocumentVisible } from "../../lib/useDocumentVisible";
 import { useLocalDays } from "../../queries/localDays";
 import { useSyncOverview, useSyncProgress } from "../../queries/sync";
 import { runBusCommand } from "../../state/requests";
 import { syncDetail, syncText } from "./syncWords";
 
-/** Re-renders every 30 s so "2 min ago" keeps counting. */
+/** Re-renders every 30 s while the window shows so "2 min ago" keeps counting, and at once when it shows again. */
 function useTicker(ms = 30_000): Date {
   const [now, setNow] = useState(() => new Date());
+  const visible = useDocumentVisible();
   useEffect(() => {
+    if (!visible) return;
+    setNow(new Date());
     const timer = setInterval(() => setNow(new Date()), ms);
     return () => clearInterval(timer);
-  }, [ms]);
+  }, [ms, visible]);
   return now;
 }
 

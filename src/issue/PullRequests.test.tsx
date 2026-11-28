@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,6 +9,7 @@ import { api, type IssuePullRequests, type PullRequest } from "../api";
 import { createQueryClient } from "../queries/queryClient";
 import { resetStore } from "../state/store";
 import { prStatus, pullRequest } from "../test/pullRequests";
+import { restoreDocumentVisibility, setDocumentVisibility } from "../test/visibility";
 import { PullRequests } from "./PullRequests";
 
 const mocked = vi.mocked(api, true);
@@ -222,6 +223,26 @@ describe("PullRequests", () => {
       await vi.advanceTimersByTimeAsync(3_500);
 
       expect(mocked.issueSyncPullRequests.mock.calls.length).toBeGreaterThanOrEqual(3);
+    });
+
+    describe("while the window is hidden", () => {
+      afterEach(restoreDocumentVisibility);
+
+      it("does not sync when it falls due, and syncs at once when the window shows again", async () => {
+        mocked.issuePullRequests.mockResolvedValue(answer([pullRequest({ status: prStatus({ state: "open" }) })], MINUTES_5));
+        mocked.issueSyncPullRequests.mockResolvedValue(answer([pullRequest({ status: prStatus({ state: "merged" }) })]));
+        renderPullRequests();
+        await screen.findByText("Open");
+        await act(async () => setDocumentVisibility("hidden"));
+
+        await act(() => vi.advanceTimersByTimeAsync(MINUTES_5 + 60_000));
+        expect(screen.getByText("Open")).toBeInTheDocument();
+        expect(mocked.issueSyncPullRequests).not.toHaveBeenCalled();
+
+        await act(async () => setDocumentVisibility("visible"));
+
+        expect(await screen.findByText("Merged")).toBeInTheDocument();
+      });
     });
 
     it("keeps showing the cached pull requests when a sync fails", async () => {

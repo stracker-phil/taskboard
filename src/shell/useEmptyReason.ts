@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { api, type Narrowing } from "../api";
 import { useViews } from "../queries/sidebar";
-import { useListConditions, useViewPeople } from "../queries/views";
+import { MATCH_COUNT_KEY, useListConditions, useViewPeople } from "../queries/views";
 import { isComplete } from "./toolbar/conditionEditing";
 
 interface MeNarrowing {
@@ -26,7 +26,7 @@ export function useEmptyReason(listId: number, viewId: number, narrowing: Narrow
   // The person chip isn't part of the count either, so one count without Me answers both.
   const withMe = false;
   const { data: count } = useQuery({
-    queryKey: ["matchCount", listId, filter.conditions, withMe],
+    queryKey: [...MATCH_COUNT_KEY, listId, filter.conditions, withMe],
     queryFn: () => api.listMatchCount(listId, filter, withMe),
     enabled: countable,
   });

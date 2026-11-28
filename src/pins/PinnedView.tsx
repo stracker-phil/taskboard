@@ -1,12 +1,13 @@
 import { ViewTile } from "../shell/viewLayouts";
 import { useQueryClient } from "@tanstack/react-query";
 import { Folder, MessageSquare, X } from "lucide-react";
-import { useEffect, useState, type HTMLAttributes, type MouseEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type HTMLAttributes, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { CopyKey } from "../components/issue/CopyKey";
 import { api, type PinItem } from "../api";
 import { InlineRename } from "../components/InlineRename";
 import { StatusSquare } from "../components/issue/StatusSquare";
 import { openContextMenu } from "../components/menu";
+import { useDocumentVisible } from "../lib/useDocumentVisible";
 import { PINS_KEY, usePins } from "../queries/pins";
 import { DropLine } from "../shell/Sidebar/DropLine";
 import { useDragReorder } from "../shell/Sidebar/useDragReorder";
@@ -16,14 +17,28 @@ import { pinName, useOpenPin } from "./openPin";
 /** Rust words the time left ("3h left"); asking again every minute keeps it counting down. */
 const TIME_LEFT_REFRESH_MS = 60_000;
 
+/** Asks for the pins every minute while the window shows, and at once when it shows again. */
+function useTimeLeftRefresh() {
+  const client = useQueryClient();
+  const visible = useDocumentVisible();
+  const wasHidden = useRef(false);
+  useEffect(() => {
+    if (!visible) {
+      wasHidden.current = true;
+      return;
+    }
+    const refresh = () => void client.invalidateQueries({ queryKey: PINS_KEY });
+    if (wasHidden.current) refresh();
+    wasHidden.current = false;
+    const timer = setInterval(refresh, TIME_LEFT_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [client, visible]);
+}
+
 /** Active pins in the owner's order (drag a row to move it), then the pins recently unpinned. */
 export function PinnedView() {
   const { data } = usePins();
-  const client = useQueryClient();
-  useEffect(() => {
-    const timer = setInterval(() => void client.invalidateQueries({ queryKey: PINS_KEY }), TIME_LEFT_REFRESH_MS);
-    return () => clearInterval(timer);
-  }, [client]);
+  useTimeLeftRefresh();
   const open = useOpenPin();
   const [renaming, setRenaming] = useState<number | null>(null);
   const activePins = data?.active ?? [];

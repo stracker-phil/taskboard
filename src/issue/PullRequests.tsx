@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { CircleCheck, CircleDashed, CircleX, Clock, GitMerge, GitPullRequest, GitPullRequestClosed, GitPullRequestDraft, type LucideIcon } from "lucide-react";
 import { useEffect } from "react";
 import { api, type Checks, type IssuePullRequests, type PrState, type PrStatus, type PullRequest, type ReviewState } from "../api";
+import { useDocumentVisible } from "../lib/useDocumentVisible";
 import { pullRequestsKey, useIssuePullRequests } from "../queries/issues";
 import { attempt } from "../state/requests";
 
@@ -44,22 +45,24 @@ export function PullRequests({ id, variant }: { id: string; variant: "issue" | "
   );
 }
 
-/** Rust answers with `refreshInMs` while a status may change; then it is asked to sync. A failed sync keeps the
- *  shown statuses until the issue is opened again. */
+/** Rust answers with `refreshInMs` while a status may change; then it is asked to sync, or once the window shows
+ *  again when it was due while hidden. A failed sync keeps the shown statuses until the issue is opened again. */
 function useSyncWhenDue(id: string, data: IssuePullRequests | undefined, answeredAt: number) {
   const client = useQueryClient();
+  const visible = useDocumentVisible();
   useEffect(() => {
     const refreshIn = data?.refreshInMs;
-    if (refreshIn === null || refreshIn === undefined) return;
+    if (refreshIn === null || refreshIn === undefined || !visible) return;
+    const due = Math.max(0, answeredAt + refreshIn - Date.now());
     const timer = window.setTimeout(() => {
       void api
         .issueSyncPullRequests(id)
         .then((fresh) => client.setQueryData(pullRequestsKey(id), fresh))
         .catch(() => {});
-    }, refreshIn);
+    }, due);
     return () => window.clearTimeout(timer);
     // An answer equal to the last one keeps `data` as it is; its time still starts the next wait.
-  }, [id, data, answeredAt, client]);
+  }, [id, data, answeredAt, client, visible]);
 }
 
 function PullRequestRow({ pr }: { pr: PullRequest }) {

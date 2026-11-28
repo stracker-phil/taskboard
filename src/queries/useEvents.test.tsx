@@ -1,5 +1,5 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
-import { QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
@@ -16,6 +16,7 @@ import { connectionView, PROJECTS, projectCounts, syncOverview } from "../test/j
 import { row, statusStyle, viewData } from "../test/issues";
 import { nav as navAt } from "../test/nav";
 import { settings } from "../test/settings";
+import { restoreDocumentVisibility, setDocumentVisibility } from "../test/visibility";
 import { lumenSpace, sidebarTree, space } from "../test/spaces";
 import { useModes } from "./modes";
 import { useLocalDays } from "./localDays";
@@ -23,7 +24,7 @@ import { createQueryClient } from "./queryClient";
 import { useIssue, useIssueActivity } from "./issues";
 import { useNav, useSpaces } from "./sidebar";
 import { useEvents } from "./useEvents";
-import { useFilterOptions, useStatusStyles, useViewRows } from "./views";
+import { MATCH_COUNT_KEY, useFilterOptions, useStatusStyles, useViewRows } from "./views";
 
 const mocked = vi.mocked(api, true);
 
@@ -374,6 +375,38 @@ describe("useEvents", () => {
     });
   });
 
+  describe("match counts", () => {
+    function CountHarness() {
+      useEvents();
+      const { data: count } = useQuery({
+        queryKey: [...MATCH_COUNT_KEY, 11, [{ field: "status", op: "is", value: "3" }], false],
+        queryFn: () => api.listMatchCount(11, { conditions: [] }, false),
+      });
+      return <p>Matches: {count ?? "loading"}</p>;
+    }
+
+    it.each([
+      ["issues_changed", { ids: ["1"], all: false }],
+      ["local_changed", { parts: ["views"] }],
+      ["settings_changed", settings()],
+      ["modes_changed", { meEverywhere: true, bookmarksBar: false }],
+    ] as const)("reads the count of matching issues again when %s arrives", async (event, payload) => {
+      mocked.listMatchCount.mockResolvedValue(4);
+      render(
+        <QueryClientProvider client={createQueryClient()}>
+          <CountHarness />
+        </QueryClientProvider>,
+      );
+      await screen.findByText("Matches: 4");
+      await waitFor(() => expect(mocked.listen).toHaveBeenCalledWith(event, expect.any(Function)));
+      mocked.listMatchCount.mockResolvedValue(9);
+
+      act(() => emitEvent(api, event, payload as never));
+
+      expect(await screen.findByText("Matches: 9")).toBeInTheDocument();
+    });
+  });
+
   describe("inbox", () => {
     function InboxHarness() {
       useEvents();
@@ -413,6 +446,103 @@ describe("useEvents", () => {
       act(() => emitEvent(api, "issues_changed", payload));
 
       expect(await screen.findByText("Badge: 3; snapshot: 3")).toBeInTheDocument();
+    });
+  });
+
+  describe("reads that overlap events", () => {
+    function OverlapHarness() {
+      useEvents();
+      const { data: view } = useViewRows(11, 101);
+      return <p>Rows: {view ? Object.values(view.rows).map((r) => r.key).join(", ") : "loading"}</p>;
+    }
+
+    const rowsOf = (...keys: string[]) => viewData([], keys.map((key) => row({ key })));
+    const changeRows = () => act(() => emitEvent(api, "issues_changed", { ids: [], all: false }));
+
+    async function renderOverlap() {
+      render(
+        <QueryClientProvider client={createQueryClient()}>
+          <OverlapHarness />
+        </QueryClientProvider>,
+      );
+      await waitFor(() => expect(mocked.listen).toHaveBeenCalledWith("issues_changed", expect.any(Function)));
+    }
+
+    const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+    it("reads again after a running read when an event arrived meanwhile, so the newer data shows", async () => {
+      let finishFirst: (value: ReturnType<typeof rowsOf>) => void = () => {};
+      mocked.viewRows.mockReturnValueOnce(new Promise((resolve) => (finishFirst = resolve))).mockResolvedValue(rowsOf("NW-2"));
+      await renderOverlap();
+
+      changeRows();
+      await act(async () => finishFirst(rowsOf("NW-1")));
+
+      expect(await screen.findByText("Rows: NW-2")).toBeInTheDocument();
+    });
+
+    it("reads once more, not once per event, when a burst arrives during one running read", async () => {
+      let finishFirst: (value: ReturnType<typeof rowsOf>) => void = () => {};
+      mocked.viewRows
+        .mockReturnValueOnce(new Promise((resolve) => (finishFirst = resolve)))
+        .mockResolvedValueOnce(rowsOf("NW-2"))
+        .mockResolvedValue(rowsOf("NW-3"));
+      await renderOverlap();
+
+      changeRows();
+      changeRows();
+      changeRows();
+      await act(async () => finishFirst(rowsOf("NW-1")));
+
+      expect(await screen.findByText("Rows: NW-2")).toBeInTheDocument();
+      await settle();
+      expect(screen.getByText("Rows: NW-2")).toBeInTheDocument();
+    });
+  });
+
+  describe("a hidden window", () => {
+    function HiddenHarness() {
+      useEvents();
+      const { data: view } = useViewRows(11, 101);
+      return <p>Rows: {view ? Object.values(view.rows).map((r) => r.key).join(", ") : "loading"}</p>;
+    }
+
+    afterEach(restoreDocumentVisibility);
+
+    async function renderShown() {
+      mocked.viewRows.mockResolvedValue(viewData([], [row({ key: "NW-1" })]));
+      render(
+        <QueryClientProvider client={createQueryClient()}>
+          <HiddenHarness />
+        </QueryClientProvider>,
+      );
+      await screen.findByText("Rows: NW-1");
+      await waitFor(() => expect(mocked.listen).toHaveBeenCalledWith("issues_changed", expect.any(Function)));
+    }
+
+    it("keeps the shown data while hidden and reads the changed query once the window shows again", async () => {
+      await renderShown();
+      act(() => setDocumentVisibility("hidden"));
+      mocked.viewRows.mockResolvedValue(viewData([], [row({ key: "NW-2" })]));
+
+      act(() => emitEvent(api, "issues_changed", { ids: [], all: false }));
+      await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+      expect(screen.getByText("Rows: NW-1")).toBeInTheDocument();
+
+      act(() => setDocumentVisibility("visible"));
+
+      expect(await screen.findByText("Rows: NW-2")).toBeInTheDocument();
+    });
+
+    it("keeps the shown data when the window shows again and nothing changed meanwhile", async () => {
+      await renderShown();
+      act(() => setDocumentVisibility("hidden"));
+      mocked.viewRows.mockResolvedValue(viewData([], [row({ key: "NW-2" })]));
+
+      act(() => setDocumentVisibility("visible"));
+      await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+      expect(screen.getByText("Rows: NW-1")).toBeInTheDocument();
     });
   });
 

@@ -33,6 +33,8 @@ export function useRequestNarrowing(listId: number, viewId: number): Narrowing |
 
 /** Every view's rows; `viewRowsKey` is one view's with one narrowing. */
 export const VIEW_ROWS_KEY = ["view"] as const;
+/** How many issues a list's draft filter matches (the empty view's hint); it changes with the rows. */
+export const MATCH_COUNT_KEY = ["matchCount"] as const;
 export const viewRowsKey = (listId: number, viewId: number, narrowing: Narrowing) => [...VIEW_ROWS_KEY, listId, viewId, narrowing] as const;
 export const COLUMNS_KEY = ["columns"] as const;
 export const STATUS_STYLES_KEY = ["statusStyles"] as const;

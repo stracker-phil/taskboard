@@ -50,7 +50,11 @@ Every section changes only through its own commands, which validate it; no comma
   announced at once, the rest at most every `ANNOUNCE_EVERY` (500 ms), the last one always.
 - The page refetches by event (`src/queries/useEvents.ts`): `issues_changed` for named issues refreshes the
   rows, the sidebar, the bookmarks, the counts and those issues' detail; with `all` everything an issue shows
-  up in; `issue_details_changed` only those issues' detail.
+  up in; `issue_details_changed` only those issues' detail. `queries/queryClient.ts` `invalidate` never restarts a
+  read already running but reads once more after it, so the last event of a sync is never lost to it; while the
+  window is hidden it only marks the queries stale, and they are read when it shows again (`refetchHidden`). The
+  page's timers (Bookmarks' time left, a pull request's next status, the status bar's "2 min ago") also stop while
+  it is hidden and catch up when it shows (`lib/useDocumentVisible.ts`).
 - Every connection keeps a 16 MB page cache for the local file and 32 MB for the mirror, memory-maps up to 256 MB per
   file and keeps sorts and temporary tables in memory (`connection::tune`, `attach_cache`).
 - `Db::reset_cache` detaches the cache everywhere, creates an empty one and emits `issues_changed { all: true }`.

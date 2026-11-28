@@ -11,6 +11,7 @@ import { createQueryClient } from "../queries/queryClient";
 import { resetStore, useStore } from "../state/store";
 import { nav } from "../test/nav";
 import { commentTarget, issueTarget, listTarget, pinItem, pins, viewTarget } from "../test/pins";
+import { restoreDocumentVisibility, setDocumentVisibility } from "../test/visibility";
 import { PinnedView } from "./PinnedView";
 
 const mocked = vi.mocked(api, true);
@@ -203,6 +204,24 @@ describe("PinnedView", () => {
       await vi.waitFor(() => expect(screen.getByText("2h left")).toBeInTheDocument());
     });
 
+    describe("while the window is hidden", () => {
+      afterEach(restoreDocumentVisibility);
+
+      it("is not refreshed when a minute passes, and is read at once when the window shows again", async () => {
+        vi.useFakeTimers();
+        mocked.pinsList.mockResolvedValueOnce(pins([pinItem({ timeLeft: "3h left" })])).mockResolvedValue(pins([pinItem({ timeLeft: "2h left" })]));
+        renderPinned();
+        await vi.waitFor(() => expect(screen.getByText("3h left")).toBeInTheDocument());
+        await act(async () => setDocumentVisibility("hidden"));
+
+        await act(() => vi.advanceTimersByTimeAsync(61_000));
+        expect(screen.getByText("3h left")).toBeInTheDocument();
+
+        await act(async () => setDocumentVisibility("visible"));
+
+        await vi.waitFor(() => expect(screen.getByText("2h left")).toBeInTheDocument());
+      });
+    });
   });
 
   describe("removing a bookmark", () => {
