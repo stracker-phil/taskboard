@@ -86,6 +86,16 @@ impl PlaceStore {
             .await
     }
 
+    /// Drops the places of views not in `existing` (`(list id, view id)`): ids are reused.
+    pub async fn forget_deleted(&self, existing: Vec<(i64, i64)>) -> AppResult<()> {
+        self.store
+            .update_async(move |places| {
+                let kept: Vec<String> = existing.iter().map(|&(l, v)| key(l, v)).collect();
+                places.views.retain(|key, _| kept.contains(key));
+            })
+            .await
+    }
+
     pub async fn set(&self, list_id: i64, view_id: i64, place: ViewPlace) -> AppResult<()> {
         self.store
             .update_async(move |places| {
@@ -214,6 +224,47 @@ mod tests {
         assert_eq!(store.get(1, 0), Some(place(99.0, "again")));
         assert_eq!(store.get(1, 1), None);
         assert_eq!(store.get(1, 2), Some(place(0.0, "x")));
+    }
+
+    #[tokio::test]
+    async fn forgetting_deleted_views_drops_only_the_places_of_views_not_listed() {
+        let dir = temp_config_dir();
+        let store = PlaceStore::open(dir.path());
+        store.set(1, 2, place(10.0, "a")).await.unwrap();
+        store.set(1, 3, place(20.0, "b")).await.unwrap();
+        store.set(4, 5, place(30.0, "c")).await.unwrap();
+
+        store.forget_deleted(vec![(1, 2), (4, 5)]).await.unwrap();
+
+        assert_eq!(store.get(1, 2), Some(place(10.0, "a")));
+        assert_eq!(store.get(1, 3), None);
+        assert_eq!(store.get(4, 5), Some(place(30.0, "c")));
+        let reopened = PlaceStore::open(dir.path());
+        assert_eq!(reopened.get(1, 2), Some(place(10.0, "a")));
+        assert_eq!(reopened.get(1, 3), None);
+        assert_eq!(reopened.get(4, 5), Some(place(30.0, "c")));
+    }
+
+    #[tokio::test]
+    async fn a_view_id_listed_under_another_list_does_not_keep_the_place() {
+        let dir = temp_config_dir();
+        let store = PlaceStore::open(dir.path());
+        store.set(1, 2, place(10.0, "a")).await.unwrap();
+
+        store.forget_deleted(vec![(9, 2)]).await.unwrap();
+
+        assert_eq!(store.get(1, 2), None);
+    }
+
+    #[tokio::test]
+    async fn forgetting_with_no_views_left_clears_every_place() {
+        let dir = temp_config_dir();
+        let store = PlaceStore::open(dir.path());
+        store.set(1, 2, place(10.0, "a")).await.unwrap();
+
+        store.forget_deleted(Vec::new()).await.unwrap();
+
+        assert_eq!(PlaceStore::open(dir.path()).get(1, 2), None);
     }
 
     #[test]

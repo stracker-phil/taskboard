@@ -8,8 +8,10 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, Mutex, Weak};
 
 use rusqlite::OptionalExtension;
+use tokio::io::AsyncWriteExt;
 
 use super::attachments::find_attachment;
+use super::download::quarantine;
 use crate::db::Db;
 use crate::error::{AppError, AppResult};
 use crate::jira::dto;
@@ -166,16 +168,34 @@ async fn save(path: &Path, bytes: &[u8]) -> AppResult<()> {
     let folder = path
         .parent()
         .ok_or_else(|| AppError::Internal("An attachment path without a folder".into()))?;
-    tokio::fs::create_dir_all(folder).await.map_err(io_error)?;
+    tokio::fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(folder)
+        .await
+        .map_err(io_error)?;
     let partial = folder.join(format!(".download-{}", uuid::Uuid::new_v4()));
-    let written = match tokio::fs::write(&partial, bytes).await {
+    let written = match write_private(&partial, bytes).await {
         Ok(()) => tokio::fs::rename(&partial, path).await,
         Err(e) => Err(e),
     };
     if written.is_err() {
         let _ = tokio::fs::remove_file(&partial).await;
     }
-    written.map_err(io_error)
+    written.map_err(io_error)?;
+    quarantine(path);
+    Ok(())
+}
+
+async fn write_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let mut file = tokio::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(path)
+        .await?;
+    file.write_all(bytes).await?;
+    file.flush().await
 }
 
 fn io_error(e: io::Error) -> AppError {
@@ -353,6 +373,72 @@ mod tests {
         assert!(!is_reusable(&dir.path().join("missing.bin"), Some(1)));
         assert!(!is_reusable(dir.path(), None));
         assert!(!is_reusable(dir.path(), Some(0)));
+    }
+
+    fn mode_of(path: &Path) -> u32 {
+        use std::os::unix::fs::PermissionsExt;
+        fs::metadata(path).unwrap().permissions().mode() & 0o777
+    }
+
+    fn quarantine_of(path: &Path) -> String {
+        use std::os::unix::ffi::OsStrExt;
+        let path = std::ffi::CString::new(path.as_os_str().as_bytes()).unwrap();
+        let mut value = [0u8; 256];
+        // SAFETY: `path` and the name are NUL-terminated and `value` is valid for its length.
+        let length = unsafe {
+            libc::getxattr(
+                path.as_ptr(),
+                c"com.apple.quarantine".as_ptr(),
+                value.as_mut_ptr().cast(),
+                value.len(),
+                0,
+                0,
+            )
+        };
+        assert!(
+            length > 0,
+            "no quarantine mark: {}",
+            io::Error::last_os_error()
+        );
+        String::from_utf8(value[..length as usize].to_vec()).unwrap()
+    }
+
+    #[tokio::test]
+    async fn a_saved_attachment_is_private_and_so_are_the_folders_it_creates() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = cached_path(&cache_root(dir.path()), "80001", "notes.pdf").unwrap();
+
+        save(&path, b"made-up pdf bytes").await.unwrap();
+
+        assert_eq!(fs::read(&path).unwrap(), b"made-up pdf bytes");
+        assert_eq!(mode_of(&path), 0o600);
+        assert_eq!(mode_of(path.parent().unwrap()), 0o700);
+    }
+
+    #[tokio::test]
+    async fn a_saved_attachment_is_marked_as_downloaded_from_the_internet() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = cached_path(&cache_root(dir.path()), "80001", "installer.dmg").unwrap();
+
+        save(&path, b"made-up bytes").await.unwrap();
+
+        assert!(quarantine_of(&path).starts_with("0081;"));
+    }
+
+    #[tokio::test]
+    async fn saving_leaves_only_the_attachment_in_its_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = cached_path(&cache_root(dir.path()), "80001", "notes.pdf").unwrap();
+
+        save(&path, b"first").await.unwrap();
+        save(&path, b"second").await.unwrap();
+
+        let names: Vec<_> = fs::read_dir(path.parent().unwrap())
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
+        assert_eq!(names, ["notes.pdf"]);
+        assert_eq!(fs::read(&path).unwrap(), b"second");
     }
 
     #[test]

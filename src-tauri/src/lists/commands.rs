@@ -52,7 +52,9 @@ pub async fn list_duplicate(state: State<'_, AppState>, id: i64) -> AppResult<i6
 
 #[tauri::command]
 pub async fn list_delete(state: State<'_, AppState>, id: i64) -> AppResult<()> {
-    super::list_delete(&state.db, id).await
+    super::list_delete(&state.db, id).await?;
+    crate::nav::forget_deleted(&state.db, &state.nav, &state.places).await;
+    Ok(())
 }
 
 #[tauri::command]

@@ -177,7 +177,9 @@ pub async fn view_move(state: State<'_, AppState>, id: i64, position: i64) -> Ap
 /// Never the last view of a level.
 #[tauri::command]
 pub async fn view_delete(state: State<'_, AppState>, id: i64) -> AppResult<Vec<View>> {
-    super::view_delete(&state.db, id).await
+    let views = super::view_delete(&state.db, id).await?;
+    crate::nav::forget_deleted(&state.db, &state.nav, &state.places).await;
+    Ok(views)
 }
 
 #[tauri::command]

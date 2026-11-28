@@ -4,7 +4,7 @@ use chrono::{Local, NaiveDate};
 use tauri::{AppHandle, State};
 
 use super::{ConnectionInput, ConnectionTest, ConnectionView, ProjectRow, ScopeView};
-use crate::error::AppResult;
+use crate::error::{AppError, AppResult};
 use crate::events::announce_settings;
 use crate::notify::rules::resettle;
 use crate::state::AppState;
@@ -37,9 +37,13 @@ pub fn jira_activity(state: State<'_, AppState>) -> crate::jira::JiraActivity {
     state.jira.in_flight().activity()
 }
 
+/// On the blocking pool: whether a token is saved can ask the Keychain.
 #[tauri::command]
-pub fn connection_get(state: State<'_, AppState>) -> ConnectionView {
-    super::view(&state.settings, &state.jira, today())
+pub async fn connection_get(state: State<'_, AppState>) -> AppResult<ConnectionView> {
+    let (settings, jira) = (state.settings.clone(), state.jira.clone());
+    tokio::task::spawn_blocking(move || super::view(&settings, &jira, today()))
+        .await
+        .map_err(|_| AppError::Internal("The connection couldn't be read".into()))
 }
 
 /// `token` is stored in the Keychain and never returned.

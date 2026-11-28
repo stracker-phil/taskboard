@@ -12,7 +12,7 @@ use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, TryLockError};
 
-use rusqlite::{Connection, Transaction};
+use rusqlite::{Connection, Transaction, TransactionBehavior};
 
 pub use changes::{Changes, IssuesChanged, LocalChanged, LocalPart};
 pub use coalesce::{ANNOUNCE_EVERY, coalesce};
@@ -99,7 +99,8 @@ impl Db {
             let mut changes = Changes::default();
             let result = {
                 let mut conn = inner.writer.lock_unpoisoned();
-                let tx = conn.transaction()?;
+                // Immediate: a write that reads first never fails on the upgrade to a write lock.
+                let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
                 let result = f(&tx, &mut changes)?;
                 tx.commit()?;
                 result

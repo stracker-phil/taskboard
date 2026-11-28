@@ -179,6 +179,14 @@ fn read(
 
 // The targets below are none when they no longer exist (a comment Jira deleted, a list the owner removed).
 
+/// A pin (alias `p`) whose target the functions below find, so a count of pins equals the rows shown.
+pub const TARGET_EXISTS: &str = "(
+    (p.target_kind = 'issue' AND EXISTS (SELECT 1 FROM cache.issue i WHERE i.id = p.target_id))
+    OR (p.target_kind = 'comment' AND EXISTS (SELECT 1 FROM cache.comment c JOIN cache.issue i ON i.id = c.issue_id WHERE c.id = p.target_id))
+    OR (p.target_kind = 'filter_list' AND EXISTS (SELECT 1 FROM filter_list l WHERE CAST(l.id AS TEXT) = p.target_id))
+    OR (p.target_kind = 'view' AND EXISTS (SELECT 1 FROM view v JOIN filter_list l ON l.id = v.list_id WHERE CAST(v.id AS TEXT) = p.target_id))
+)";
+
 fn issue_target(conn: &Connection, style_map: &Styles, id: &str) -> AppResult<Option<Pinned>> {
     Ok(conn
         .query_row(

@@ -109,7 +109,8 @@ impl JsonFile {
             create_private_dir(dir)?;
         }
         let json = serde_json::to_vec_pretty(value).map_err(std::io::Error::other)?;
-        let tmp = self.sibling("tmp");
+        // A fresh name, opened with `create_new`: a file or link planted at a known name is never written through.
+        let tmp = self.sibling(&format!("{}.tmp", uuid::Uuid::new_v4().simple()));
         let written = write_synced(&tmp, &json).and_then(|()| fs::rename(&tmp, &self.path));
         if written.is_err() {
             let _ = fs::remove_file(&tmp);
@@ -122,8 +123,7 @@ impl JsonFile {
 fn write_synced(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let mut file = fs::OpenOptions::new()
         .write(true)
-        .create(true)
-        .truncate(true)
+        .create_new(true)
         .mode(0o600)
         .open(path)?;
     file.write_all(bytes)?;
@@ -158,6 +158,15 @@ mod tests {
             .collect();
         found.sort();
         found
+    }
+
+    fn folder_listing(dir: &Path) -> Vec<String> {
+        let mut names: Vec<String> = fs::read_dir(dir)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        names
     }
 
     fn chmod(path: &Path, mode: u32) {
@@ -298,9 +307,36 @@ mod tests {
         let dir = temp_config_dir();
         let file = JsonFile::new(dir.path().join("doc.json"));
         file.save(&Doc::default()).unwrap();
+        file.save(&doc("a")).unwrap();
 
-        assert!(dir.path().join("doc.json").exists());
-        assert!(!dir.path().join("doc.json.tmp").exists());
+        assert_eq!(folder_listing(dir.path()), ["doc.json"]);
+    }
+
+    #[test]
+    fn a_link_planted_at_the_old_predictable_temp_name_is_not_written_through() {
+        let dir = temp_config_dir();
+        let victim = dir.path().join("victim.txt");
+        fs::write(&victim, "keep me").unwrap();
+        std::os::unix::fs::symlink(&victim, dir.path().join("doc.json.tmp")).unwrap();
+        let file = JsonFile::new(dir.path().join("doc.json"));
+
+        file.save(&doc("a")).unwrap();
+
+        assert_eq!(fs::read_to_string(&victim).unwrap(), "keep me");
+        assert_eq!(file.load::<Doc>(), doc("a"));
+    }
+
+    #[test]
+    fn a_failed_save_leaves_no_temp_file_behind() {
+        let dir = temp_config_dir();
+        let path = dir.path().join("doc.json");
+        fs::create_dir(&path).unwrap();
+        fs::write(path.join("inside"), "x").unwrap();
+
+        let saved = JsonFile::new(&path).save(&doc("a"));
+
+        assert!(saved.is_err());
+        assert_eq!(folder_listing(dir.path()), ["doc.json"]);
     }
 
     #[test]

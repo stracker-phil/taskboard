@@ -1,7 +1,7 @@
 //! Numbered SQL migrations per file, embedded in the binary. `PRAGMA <schema>.user_version` counts the ones
 //! applied; a shipped migration is never edited, only followed by a new one.
 
-use rusqlite::Connection;
+use rusqlite::{Connection, TransactionBehavior};
 
 use crate::error::{AppError, AppResult};
 
@@ -72,7 +72,7 @@ pub fn migrate(conn: &mut Connection, name: &str, migrations: &[&str]) -> AppRes
     if version == migrations.len() {
         return Ok(());
     }
-    let tx = conn.transaction()?;
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     for sql in &migrations[version..] {
         tx.execute_batch(sql)?;
     }

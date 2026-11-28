@@ -13,11 +13,12 @@ All in the config dir (`~/Library/Application Support/com.philippstracker.taskbo
 | `local.sqlite` | The owner's setup: Spaces, filter lists, views, bookmarks (`pin`), status style overrides, read and unread marks (`issue_seen`), last views and interactions (`issue_activity`) | kept |
 | `cache` (in memory) | The tracker mirror (Jira today): spaces, issues, comments, people, versions, fields, change log, sync state, search index. An in-memory database, never a file ([ADR 0066](adr/0066-jira-data-lives-in-memory-only.md)); a `cache.sqlite` an earlier version left is deleted at launch | emptied; gone at every quit |
 | `settings.json`, `keybindings.json`, `ui_state.json`, `modes.json`, `places.json` | Settings, key overrides, window layout (the hidden sidebar, the activity column's width), the app-wide modes Rust applies to every view (`store/modes.rs`: Me mode in all views, the bookmarks bar; an old file's `unreadOnly` is ignored, [ADR 0059](adr/0059-the-inbox-replaces-unread-mode.md)), each view's remembered place (`store/`; no longer the Me chip or the text filter, [ADR 0038](adr/0038-filter-changes-are-drafts-until-the-view-is-saved.md): an old `onlyMine` seeds `view.only_mine` once at startup, `text` is ignored) | kept |
-| `nav.json` | The main window's place: the open level and view, the open tabs and the active one, the last closed tabs' places, each level's last view, the expanded Spaces (`nav/`, `nav/tabs.rs`; a file without tabs is one tab); per tab the issue its Issue view shows and its Back and Forward steps, 100 each way (`nav/history.rs`, ADR 0052). A place that no longer exists falls back to the level's default view, then to Everything | kept |
+| `nav.json` | The main window's place: the open level and view, the open tabs and the active one, the last closed tabs' places, each level's last view, the expanded Spaces (`nav/`, `nav/tabs.rs`; a file without tabs is one tab); per tab the issue its Issue view shows and its Back and Forward steps, 100 each way (`nav/history.rs`, ADR 0052). A place that no longer exists falls back to the level's default view, then to Everything. Deleting a list or view drops what this file and `places.json` kept for it and the lists and views under it (`nav/forget.rs`), since ids are reused | kept |
 
 Attachments shown in Quick Look are downloaded to `~/Library/Caches/<bundle identifier>/attachments/<id>/<name>`
 (`issues::preview`, [ADR 0035](adr/0035-attachments-preview-in-quick-look.md)); the folder is removed when the app
-starts and quits, and a file already there with the size Jira lists is reused.
+starts and quits, and a file already there with the size Jira lists is reused. The folders are 0700, each file 0600 and
+marked as downloaded from the internet (`com.apple.quarantine`, as Download and Save As… do).
 
 The Jira token is in the Keychain only, never in a file or a log.
 
@@ -40,7 +41,8 @@ Every section changes only through its own commands, which validate it; no comma
   opens one writer and two readers. Each connection opens `local.sqlite` and attaches the cache as `cache`, so
   cache tables are written `cache.issue`. The cache (`connection::Cache`) is a memdb database shared by name and
   held open by a keeper connection.
-- `Db::read(|conn| …)` runs a query on a reader; `Db::write(|tx, changes| …)` is the only way to change data.
+- `Db::read(|conn| …)` runs a query on a reader; `Db::write(|tx, changes| …)` is the only way to change data,
+  in a transaction that begins immediate (as the migrations do), so a write that reads first never fails on the lock upgrade.
   The closure records what it changed (`changes.issue_changed(id)`, `changes.detail_changed(id)` when only the
   issue's detail changed, `changes.local_changed(LocalPart::Views)`); after the commit the app emits
   `issues_changed { ids, all }`, `issue_details_changed { ids }` and `local_changed { parts }`. A failed write

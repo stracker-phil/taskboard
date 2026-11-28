@@ -2,10 +2,12 @@
 //! remembers its last view; the tabs and their places come back at launch.
 
 pub mod commands;
+mod forget;
 mod history;
 mod levels;
 mod tabs;
 
+pub use forget::forget_deleted;
 pub use history::Direction;
 use history::Step;
 use levels::{everything, section_levels, space_of, tracked_space_nodes};

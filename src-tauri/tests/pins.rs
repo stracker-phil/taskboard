@@ -15,6 +15,7 @@ use taskboard_lib::pins::{
 };
 use taskboard_lib::space_config::{SpaceLayouts, space_set_layouts};
 use taskboard_lib::status_style::Style;
+use taskboard_lib::sync::store::forget_issue;
 use taskboard_lib::test_support::temp_config_dir;
 use taskboard_lib::views::rows::person;
 use taskboard_lib::views::{
@@ -1044,6 +1045,28 @@ mod in_the_sidebar {
         assert_eq!(pinned_list_names(&expired), ["Current sprint"]);
         assert_eq!(home_pinned_count(&removed), Some(1));
         assert_eq!(pinned_list_names(&removed), ["Current sprint"]);
+    }
+
+    #[tokio::test]
+    async fn the_pinned_home_node_leaves_out_pins_whose_target_is_gone_and_equals_the_rows_shown() {
+        let (_dir, db) = lab().await;
+        let everything = node_id(&db, "everything").await;
+        let my_bugs = list_create(&db, viewer(NOW), everything, "My bugs".into(), None)
+            .await
+            .unwrap();
+        pin_issue(&db, NOW, "1001", PinDuration::UntilUnpinned).await;
+        pin_issue(&db, NOW, "1002", PinDuration::UntilUnpinned).await;
+        pin_list(&db, NOW, my_bugs, PinDuration::UntilUnpinned).await;
+        assert_eq!(home_pinned_count(&tree_at(&db, NOW).await), Some(3));
+
+        db.write(|tx, _| forget_issue(tx, "1002").map(|_| ()))
+            .await
+            .unwrap();
+        list_delete(&db, my_bugs).await.unwrap();
+
+        let shown = pins_at(&db, NOW).await.active.len() as i64;
+        assert_eq!(shown, 1);
+        assert_eq!(home_pinned_count(&tree_at(&db, NOW).await), Some(shown));
     }
 }
 

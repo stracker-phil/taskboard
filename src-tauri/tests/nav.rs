@@ -384,6 +384,141 @@ mod vanished_places {
     }
 }
 
+mod forgetting_deleted_places {
+    use super::*;
+    use taskboard_lib::nav::forget_deleted;
+    use taskboard_lib::store::places::{PlaceStore, ViewPlace};
+    use taskboard_lib::views::{Layout, view_create};
+
+    fn scrolled(scroll_top: f64) -> ViewPlace {
+        ViewPlace {
+            scroll_top,
+            ..ViewPlace::default()
+        }
+    }
+
+    /// A view added last to NW, so deleting it frees the highest view id and the next view gets it again.
+    async fn newest_view(db: &Db, name: &str) -> View {
+        let nw = space(db, NW).await;
+        view_create(db, nw, name.into(), Layout::List)
+            .await
+            .unwrap()
+    }
+
+    #[tokio::test]
+    async fn a_new_view_with_a_deleted_views_id_does_not_open_at_the_deleted_views_place() {
+        let (dir, db) = lab().await;
+        let nav = NavStore::open(dir.path());
+        let places = PlaceStore::open(dir.path());
+        let nw = space(&db, NW).await;
+        let nws = space(&db, NWS).await;
+        let roadmap = newest_view(&db, "Roadmap").await;
+        nav.go(&db, nw, Some(roadmap.id)).await.unwrap();
+        nav.go(&db, nws, None).await.unwrap();
+        places.set(nw, roadmap.id, scrolled(80.0)).await.unwrap();
+        view_delete(&db, roadmap.id).await.unwrap();
+        forget_deleted(&db, &nav, &places).await;
+
+        let reused = newest_view(&db, "Backlog").await;
+
+        assert_eq!(reused.id, roadmap.id);
+        assert_eq!(places.get(nw, reused.id), None);
+        let current = nav.go(&db, nw, None).await.unwrap();
+        assert_eq!(place(&current), at_default(&db, nw).await);
+    }
+
+    #[tokio::test]
+    async fn places_of_views_that_still_exist_are_kept() {
+        let (dir, db) = lab().await;
+        let nav = NavStore::open(dir.path());
+        let places = PlaceStore::open(dir.path());
+        let nw = space(&db, NW).await;
+        let nws = space(&db, NWS).await;
+        let board = view_named(&db, nw, "Board").await;
+        let roadmap = newest_view(&db, "Roadmap").await;
+        nav.go(&db, nw, Some(board)).await.unwrap();
+        nav.go(&db, nws, None).await.unwrap();
+        places.set(nw, board, scrolled(55.0)).await.unwrap();
+        view_delete(&db, roadmap.id).await.unwrap();
+
+        forget_deleted(&db, &nav, &places).await;
+
+        assert_eq!(places.get(nw, board), Some(scrolled(55.0)));
+        let current = nav.go(&db, nw, None).await.unwrap();
+        assert_eq!(
+            place(&current),
+            Location {
+                list_id: nw,
+                view_id: board
+            }
+        );
+    }
+
+    #[tokio::test]
+    async fn a_new_list_with_a_deleted_lists_id_starts_without_its_place() {
+        let (dir, db) = lab().await;
+        let nav = NavStore::open(dir.path());
+        let places = PlaceStore::open(dir.path());
+        let sprint = home_list(&db, "Sprint review").await;
+        let sprint_view = default_view(&db, sprint).await;
+        places
+            .set(sprint, sprint_view, scrolled(120.0))
+            .await
+            .unwrap();
+        list_delete(&db, sprint).await.unwrap();
+        forget_deleted(&db, &nav, &places).await;
+
+        let retro = home_list(&db, "Retro").await;
+        let retro_view = default_view(&db, retro).await;
+
+        assert_eq!((retro, retro_view), (sprint, sprint_view));
+        assert_eq!(places.get(retro, retro_view), None);
+        assert_eq!(PlaceStore::open(dir.path()).get(retro, retro_view), None);
+    }
+
+    #[tokio::test]
+    async fn a_deleted_list_drops_out_of_the_expanded_spaces_and_the_closed_tabs() {
+        let (dir, db) = lab().await;
+        let nav = NavStore::open(dir.path());
+        let places = PlaceStore::open(dir.path());
+        let nw = space(&db, NW).await;
+        let epics = epics(&db).await;
+        nav.set_expanded(&db, vec![nw, epics]).await.unwrap();
+        let opened = nav.new_tab(&db, Some(epics), None, false).await.unwrap();
+        nav.close_tab(&db, opened.tabs[1].id).await.unwrap();
+        list_delete(&db, epics).await.unwrap();
+
+        forget_deleted(&db, &nav, &places).await;
+
+        let reopened = NavStore::open(dir.path());
+        assert_eq!(reopened.current(&db).await.unwrap().expanded, [nw]);
+        let after = reopened.reopen_tab(&db).await.unwrap();
+        assert_eq!(after.tabs.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn a_closed_tab_on_a_deleted_view_is_not_reopened_at_a_view_that_took_its_id() {
+        let (dir, db) = lab().await;
+        let nav = NavStore::open(dir.path());
+        let places = PlaceStore::open(dir.path());
+        let nw = space(&db, NW).await;
+        let roadmap = newest_view(&db, "Roadmap").await;
+        let opened = nav
+            .new_tab(&db, Some(nw), Some(roadmap.id), false)
+            .await
+            .unwrap();
+        nav.close_tab(&db, opened.tabs[1].id).await.unwrap();
+        view_delete(&db, roadmap.id).await.unwrap();
+        forget_deleted(&db, &nav, &places).await;
+        let reused = newest_view(&db, "Backlog").await;
+
+        let after = nav.reopen_tab(&db).await.unwrap();
+
+        assert_eq!(reused.id, roadmap.id);
+        assert_eq!(after.tabs.len(), 1);
+    }
+}
+
 async fn list_in(db: &Db, space: i64, name: &'static str) -> i64 {
     id_where(db, format!("name = '{name}' AND parent_id = {space}")).await
 }

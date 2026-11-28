@@ -55,7 +55,7 @@ const QUARANTINE_FLAGS: &str = "0081";
 
 /// Marks the saved file as downloaded, as a browser does: an app or installer among the attachments is then
 /// checked by Gatekeeper before it first opens. A file that can't be marked stays saved.
-fn quarantine(target: &Path) {
+pub(super) fn quarantine(target: &Path) {
     let since_epoch = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());

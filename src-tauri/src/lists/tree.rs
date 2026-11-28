@@ -10,7 +10,7 @@ use crate::db::Db;
 use crate::error::AppResult;
 use crate::filter::{Compiled, Ctx, Names, TRACKED_ISSUES, compile, describe};
 use crate::look::Accent;
-use crate::pins::active;
+use crate::pins::{TARGET_EXISTS, active};
 use crate::time::format_utc;
 use crate::views::model::from_text;
 
@@ -202,9 +202,13 @@ fn pinned_lists(conn: &Connection, viewer: &Viewer) -> AppResult<Vec<(i64, Optio
     Ok(ids.collect::<Result<_, _>>()?)
 }
 
+/// The active pins whose target still exists: the rows the Bookmarks page shows.
 fn active_pin_count(conn: &Connection, viewer: &Viewer) -> AppResult<i64> {
     Ok(conn.query_row(
-        &format!("SELECT COUNT(*) FROM pin p WHERE {}", active("?1")),
+        &format!(
+            "SELECT COUNT(*) FROM pin p WHERE {} AND {TARGET_EXISTS}",
+            active("?1")
+        ),
         [format_utc(viewer.now)],
         |r| r.get(0),
     )?)
