@@ -1,5 +1,6 @@
 //! Where the owner left each view (`places.json`): scroll position, opened and closed groups, the selected
-//! row and whether its peek was open. Restored when the view comes back, also after a restart. The Me chip and
+//! row and whether its peek was open. Restored when the view comes back, also after a restart; going to another
+//! place closes the peek first, so only a restart brings it back. The Me chip and
 //! the text filter aren't kept here (ADR 0038): the view saves its Me chip, the text is for the moment.
 
 use std::collections::BTreeMap;

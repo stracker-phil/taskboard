@@ -625,12 +625,15 @@ view with its place intact).
   `--accent-soft-bg` chip), and status
   lozenges as small uppercase chips in the status and label colors.
 
-**Remember my place:** each view keeps its opened and closed groups, scroll position, selected row and open
-peek (List and Table, `views/list/useRowsPlace.ts`; the Board keeps its current card and scrolls back to it;
+**Remember my place:** each view keeps its opened and closed groups, scroll position and selected row (List and
+Table, `views/list/useRowsPlace.ts`; the Board keeps its current card and scrolls back to it;
 the scroll is written a moment after scrolling stops and on leaving, `views/useRememberedScroll.ts`;
 `state/slices/places.ts`, saved by Rust in `places.json` a moment after the last change, at most 200
 views), also across restarts. The Me chip is saved with the view and the text filter is never saved
 ([below](#toolbar)); while the Issue view, the preview or the Peek is open over a view, its drafts and text stay.
+The open preview is kept only across a restart and a switch between app tabs: going to another place in the
+tab (a list, a bookmark, a view tab, back or forward, a palette or link jump) closes it, so neither the place
+left nor the place reached shows one; the selected row stays (`usePreviewClosesOnLeave` in `shell/Window.tsx`).
 
 ## Text and controls never wrap
 

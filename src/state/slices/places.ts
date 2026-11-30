@@ -3,8 +3,8 @@ import { fail } from "../requests";
 import type { Slice } from "../store";
 import { narrowingKey } from "./narrowing";
 
-/** Where the owner left each view: open groups, scroll, the selected row and its peek. Rust keeps it across
- *  restarts (`places.json`); changes save a moment after the last one. */
+/** Where the owner left each view: open groups, scroll, the selected row and its peek (closed on leaving the
+ *  view, `shell/Window.tsx`). Rust keeps it across restarts (`places.json`); changes save a moment after the last one. */
 export interface PlacesSlice {
   /** By `narrowingKey`; a view is here once its saved place has loaded. */
   places: Record<string, ViewPlace>;

@@ -36,6 +36,7 @@ export function Window({ sidebarHidden, children }: Props) {
   const tabsInTitlebar = sidebarHidden && !bookmarksBar;
   const tabsRow = tabbed && !tabsInTitlebar;
   useIssueViewFollowsTheTab();
+  usePreviewClosesOnLeave();
   useReportShownIssue(issueView ? issueView.stack[issueView.stack.length - 1] : null);
   useDiscardDraftsOnLeave();
   return (
@@ -103,6 +104,32 @@ function useIssueViewFollowsTheTab() {
     const open = useStore.getState().issueView;
     if (open && (open.origin.listId !== listId || open.origin.viewId !== viewId)) closeIssue();
   }, [listId, viewId, activeTab, tabIds, closeIssue, switchTab]);
+}
+
+/** Going to another place in the tab (a list, a bookmark, a view tab, back or forward, a jump) closes the
+ *  preview, before the frame is painted: neither the place left nor the place reached shows one. The selection
+ *  and the scroll stay. Switching tabs keeps each tab's own preview. */
+function usePreviewClosesOnLeave() {
+  const { data: nav } = useNav();
+  const shown = useRef<{ tab: number; listId: number; viewId: number } | null>(null);
+  const listId = nav?.location?.listId;
+  const viewId = nav?.location?.viewId;
+  const activeTab = nav?.activeTab;
+  useLayoutEffect(() => {
+    if (listId === undefined || viewId === undefined || activeTab === undefined) return;
+    const from = shown.current;
+    shown.current = { tab: activeTab, listId, viewId };
+    if (!from || from.tab !== activeTab || (from.listId === listId && from.viewId === viewId)) return;
+    closePreview(from.listId, from.viewId);
+    closePreview(listId, viewId);
+    // A place saved with its preview open may still be loading.
+    void useStore.getState().loadPlace(listId, viewId).then(() => closePreview(listId, viewId));
+  }, [listId, viewId, activeTab]);
+}
+
+function closePreview(listId: number, viewId: number) {
+  const { places, updatePlace } = useStore.getState();
+  if (places[narrowingKey(listId, viewId)]?.peekOpen) updatePlace(listId, viewId, { peekOpen: false });
 }
 
 /** Leaving a view drops its drafts and its text filter (ADR 0038); the Issue view, the preview and the Peek

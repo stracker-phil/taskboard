@@ -334,6 +334,74 @@ describe("Window", () => {
     });
   });
 
+  describe("preview on navigation", () => {
+    const PREVIEWING = { scrollTop: 0, toggled: {}, collapsedParents: [], selectedId: "10042", peekOpen: true };
+    const preview = () => screen.queryByRole("complementary", { name: "Issue preview" });
+
+    async function renderPreviewing(initial: Nav = nav(11, 101)) {
+      mocked.navCurrent.mockResolvedValue(initial);
+      resetStore({ places: { "11:101": PREVIEWING } });
+      render(
+        <QueryClientProvider client={client}>
+          <Window sidebarHidden>
+            <p>View body</p>
+          </Window>
+        </QueryClientProvider>,
+      );
+      await screen.findByRole("complementary", { name: "Issue preview" });
+    }
+
+    it.each([
+      ["another list", nav(21, 201)],
+      ["another view of the same list", nav(11, 102)],
+    ])("closes the preview when the place moves to %s, keeping the left view's selection", async (_name, target) => {
+      await renderPreviewing();
+
+      await goTo(target);
+
+      await waitFor(() => expect(preview()).not.toBeInTheDocument());
+      expect(useStore.getState().places["11:101"]).toMatchObject({ selectedId: "10042", peekOpen: false });
+    });
+
+    it("shows no preview on coming back to the view that had one open", async () => {
+      await renderPreviewing();
+
+      await goTo(nav(11, 102));
+      await goTo(nav(11, 101));
+
+      await waitFor(() => expect(preview()).not.toBeInTheDocument());
+      expect(screen.getByText("View body")).toBeInTheDocument();
+    });
+
+    it("shows no preview at a place that was saved with one open", async () => {
+      mocked.placeGet.mockImplementation((listId) => Promise.resolve(listId === 21 ? { ...PREVIEWING, selectedId: "10043" } : null));
+      await renderPreviewing();
+
+      await goTo(nav(21, 201));
+
+      await waitFor(() => expect(useStore.getState().places["21:201"]).toMatchObject({ selectedId: "10043", peekOpen: false }));
+      expect(preview()).not.toBeInTheDocument();
+    });
+
+    it("keeps the preview when the same place is announced again", async () => {
+      await renderPreviewing();
+
+      await goTo(nav(11, 101));
+
+      expect(preview()).toBeInTheDocument();
+    });
+
+    it("keeps each tab's own preview when switching tabs", async () => {
+      await renderPreviewing(twoTabs(1));
+
+      await goTo(twoTabs(2));
+      await waitFor(() => expect(preview()).not.toBeInTheDocument());
+      await goTo(twoTabs(1));
+
+      expect(await screen.findByRole("complementary", { name: "Issue preview" })).toBeInTheDocument();
+    });
+  });
+
   describe("bookmarks bar", () => {
     const bar = () => screen.queryByRole("navigation", { name: "Bookmarks" });
 
