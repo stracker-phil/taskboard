@@ -103,6 +103,8 @@
 @keyframes settings-found {
   0%, 35% { background: color-mix(in srgb, var(--accent) 15%, var(--settings-fill-quiet)); }
 }
+/* Each row is its own stacking context, so a row with an open popover rises above the rows and sticky headers after it. */
+.settings-row:has([aria-expanded="true"]) { z-index: 10; }
 .settings-row + .settings-row { border-top: 1px solid var(--settings-hairline); }
 .settings-row-text { display: flex; flex: 1; flex-direction: column; gap: 4px; min-width: 0; }
 .settings-row-desc { max-width: 350px; font-size: 11px; line-height: 1.35; color: var(--settings-text-secondary); text-wrap: balance; }
