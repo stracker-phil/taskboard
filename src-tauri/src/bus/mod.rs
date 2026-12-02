@@ -5,5 +5,5 @@
 pub mod app;
 mod commands;
 
-pub use app::{Bus, Command, new, spawn};
+pub use app::{Bus, new, spawn};
 pub use commands::register;

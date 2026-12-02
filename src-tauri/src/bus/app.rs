@@ -10,9 +10,6 @@ use crate::error::{AppError, AppResult};
 /// The app's commands, registered once at startup and kept as Tauri state.
 pub type Bus = bus::CommandBus<AppHandle, AppError>;
 
-/// A command of the app's bus, built with `Command::new(id, title)`, then its flags and its work.
-pub type Command = bus::Command<AppHandle, AppError>;
-
 /// An empty bus whose failures from menus and other callers without a reply are logged once.
 pub fn new() -> Bus {
     Bus::new(|_, id, error| log::error!("{} failed: {error}", sanitize_log_text(id)))

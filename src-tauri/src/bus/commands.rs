@@ -1,19 +1,20 @@
 //! The app's own commands; features add theirs with their own `register`.
 
+use burrow_core::bus::Spec;
 use tauri::{AppHandle, Manager};
 
-use super::{Bus, Command};
+use super::Bus;
 use crate::sync::{Job, SyncEngine};
 use crate::window;
 
 pub fn register(bus: &mut Bus) {
     bus.add(
-        Command::new("app:settings", "Settings…")
+        Spec::new("app:settings", "Settings…")
             .help("Open Settings")
             .run_now(|app: &AppHandle| window::settings::open(app, None)),
     );
     bus.add_family(
-        Command::new("app:settings:", "Settings Page")
+        Spec::new("app:settings:", "Settings Page")
             .help("Open Settings at a page or section")
             .hidden()
             .family("<page>")
@@ -23,7 +24,7 @@ pub fn register(bus: &mut Bus) {
             }),
     );
     bus.add_family(
-        Command::new("page:", "Window Action")
+        Spec::new("page:", "Window Action")
             .help("Run one of the main window's own commands (the menus' items for what the page does)")
             .hidden()
             .family("<command>")
@@ -33,42 +34,42 @@ pub fn register(bus: &mut Bus) {
             }),
     );
     bus.add(
-        Command::new("app:quit", "Quit Taskboard")
+        Spec::new("app:quit", "Quit Taskboard")
             .quits()
             .run_now(|app: &AppHandle| app.exit(0)),
     );
     bus.add(
-        Command::new("app:logs", "Open Log Folder")
+        Spec::new("app:logs", "Open Log Folder")
             .run(|app| async move { crate::commands::open_log_folder(app) }),
     );
     bus.add(
-        Command::new("app:data", "Show Data Folder")
+        Spec::new("app:data", "Show Data Folder")
             .help("Show the folder with the settings and the cache in Finder")
             .run(|app| async move { crate::diagnostics::open_data_folder(app) }),
     );
     bus.add(
-        Command::new("app:exportChanges", "Export Changes Sent to Jira")
+        Spec::new("app:exportChanges", "Export Changes Sent to Jira")
             .help("Save the record of every change sent to Jira as a CSV in Downloads")
             .run(|app| async move { crate::diagnostics::export_sent_changes(app).await }),
     );
     bus.add(
-        Command::new("window:close", "Close Tab or Window")
+        Spec::new("window:close", "Close Tab or Window")
             .help("Close the tab, or hide the window with one tab or none")
             .hidden()
             .run_now(crate::nav::commands::close_tab_or_window),
     );
     bus.add(
-        Command::new("app:show", "Show Taskboard")
+        Spec::new("app:show", "Show Taskboard")
             .help("Show the Taskboard window")
             .run_now(window::show_main),
     );
     bus.add(
-        Command::new("view:toggleSidebar", "Toggle Sidebar")
+        Spec::new("view:toggleSidebar", "Toggle Sidebar")
             .help("Show or hide the sidebar")
             .run_now(window::toggle_sidebar),
     );
     bus.add(
-        Command::new("view:toggleBookmarksBar", "Show Bookmarks Bar")
+        Spec::new("view:toggleBookmarksBar", "Show Bookmarks Bar")
             .help("Show the bookmarks in a bar above the content, or in the sidebar")
             .run(|app: AppHandle| async move {
                 let state = app.state::<crate::state::AppState>();
@@ -83,18 +84,18 @@ pub fn register(bus: &mut Bus) {
             }),
     );
     bus.add(
-        Command::new("sync:refresh", "Refresh")
+        Spec::new("sync:refresh", "Refresh")
             .help("Fetch what changed in Jira")
             .run_now(|app: &AppHandle| app.state::<SyncEngine>().queue(Job::Delta)),
     );
     bus.add(
-        Command::new("sync:full", "Full Sync")
+        Spec::new("sync:full", "Full Sync")
             .help("Fetch every issue of the sync scope again")
             .run_now(|app: &AppHandle| app.state::<SyncEngine>().queue(Job::Full)),
     );
     #[cfg(debug_assertions)]
     bus.add(
-        Command::new("app:reload", "Reload")
+        Spec::new("app:reload", "Reload")
             .help("Reload the focused window's page")
             .run_now(window::reload_focused),
     );

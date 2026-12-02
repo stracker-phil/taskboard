@@ -29,26 +29,13 @@ impl KeybindingsStore {
 
     /// Replaces all overrides and returns them as saved.
     pub async fn update(&self, bindings: Keybindings) -> AppResult<Keybindings> {
-        let defaults = defaults_unequal_to(&bindings);
+        // With no defaults known, Burrow keeps every override, `null` included.
         self.store
-            .apply_async(KeyEdit::replace(bindings), defaults)
+            .apply_async(KeyEdit::replace(bindings), KeyDefaults::default())
             .await
             .map_err(AppError::from)?;
         Ok(self.store.overrides())
     }
-}
-
-/// Any valid binding: it only has to differ from a `null` override.
-const DEFAULT_FOR_UNBOUND: &str = "F24";
-
-/// `KeyEdit::replace` leaves out an override equal to its default, and without a default a `null` would
-/// count as one. Rust does not know the page's defaults, so each command gets one its override is not.
-/// Keyed by trimmed id, as Burrow keys the overrides.
-fn defaults_unequal_to(bindings: &Keybindings) -> KeyDefaults {
-    KeyDefaults::new(bindings.iter().map(|(id, binding)| {
-        let default = binding.is_none().then_some(DEFAULT_FOR_UNBOUND);
-        (id.trim().to_string(), default)
-    }))
 }
 
 #[cfg(test)]

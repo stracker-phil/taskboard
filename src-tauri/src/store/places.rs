@@ -83,10 +83,13 @@ impl PlaceStore {
                 for (_, place) in places.views.values_mut() {
                     place.legacy_only_mine = false;
                 }
-                // The chips are never serialized, so the store would see no change and skip the save.
-                places.next += 1;
             })
+            .await?;
+        // The chips are never serialized, so the update saw no change and wrote nothing.
+        let store = self.store.clone();
+        tokio::task::spawn_blocking(move || store.save())
             .await
+            .map_err(|_| AppError::Internal("The places couldn't be saved".into()))?
             .map_err(AppError::from)
     }
 

@@ -1,9 +1,10 @@
 //! The Tauri and bus commands of the main window's place.
 
+use burrow_core::bus::Spec;
 use tauri::{AppHandle, Emitter, Manager, State};
 
 use super::{Direction, Nav};
-use crate::bus::{Bus, Command};
+use crate::bus::Bus;
 use crate::error::AppResult;
 use crate::events::NAV_CHANGED_EVENT;
 use crate::state::AppState;
@@ -82,42 +83,42 @@ pub async fn nav_set_expanded(state: State<'_, AppState>, expanded: Vec<i64>) ->
 
 pub fn register(bus: &mut Bus) {
     bus.add(
-        Command::new("nav:previousSpace", "Previous Space")
+        Spec::new("nav:previousSpace", "Previous Space")
             .help("Open the Space above")
             .run(|app| step(app, -1)),
     );
     bus.add(
-        Command::new("nav:nextSpace", "Next Space")
+        Spec::new("nav:nextSpace", "Next Space")
             .help("Open the Space below")
             .run(|app| step(app, 1)),
     );
     bus.add(
-        Command::new("nav:previousList", "Previous List")
+        Spec::new("nav:previousList", "Previous List")
             .help("Open the list above, in the same Space")
             .run(|app| step_list(app, -1)),
     );
     bus.add(
-        Command::new("nav:nextList", "Next List")
+        Spec::new("nav:nextList", "Next List")
             .help("Open the list below, in the same Space")
             .run(|app| step_list(app, 1)),
     );
     bus.add(
-        Command::new("nav:newTab", "New Tab")
+        Spec::new("nav:newTab", "New Tab")
             .help("Open the current place in a new tab")
             .run(new_tab),
     );
     bus.add(
-        Command::new("nav:nextTab", "Next Tab")
+        Spec::new("nav:nextTab", "Next Tab")
             .help("Show the tab to the right")
             .run(|app| tab_step(app, 1)),
     );
     bus.add(
-        Command::new("nav:previousTab", "Previous Tab")
+        Spec::new("nav:previousTab", "Previous Tab")
             .help("Show the tab to the left")
             .run(|app| tab_step(app, -1)),
     );
     bus.add(
-        Command::new("nav:reopenTab", "Reopen Closed Tab")
+        Spec::new("nav:reopenTab", "Reopen Closed Tab")
             .help("Open the last closed tab again")
             .run(reopen_tab),
     );

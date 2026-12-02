@@ -1,13 +1,14 @@
 //! The commands a notification's button runs.
 
+use burrow_core::bus::Spec;
 use tauri::AppHandle;
 
-use crate::bus::{Bus, Command};
+use crate::bus::Bus;
 use crate::window;
 
 pub fn register(bus: &mut Bus) {
     bus.add_family(
-        Command::new("issue:open:", "Open Issue")
+        Spec::new("issue:open:", "Open Issue")
             .help("Show the window with the issue (by key) in the full Issue view")
             .hidden()
             .family("<key>")
@@ -17,7 +18,7 @@ pub fn register(bus: &mut Bus) {
             }),
     );
     bus.add(
-        Command::new("inbox:show", "Show Notifications")
+        Spec::new("inbox:show", "Show Notifications")
             .help("Show the window with the inbox open")
             .hidden()
             .run(|app: AppHandle| async move {
