@@ -2,12 +2,13 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { shownToasts } from "@burrow/ui";
 
 vi.mock("../../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../../test/apiMock")).createApiMock() }));
 
 import { api, type Notifications } from "../../../api";
 import { createQueryClient } from "../../../queries/queryClient";
-import { resetStore, useStore } from "../../../state/store";
+import { resetStore } from "../../../state/store";
 import { notifications, settings } from "../../../test/settings";
 import { NotificationsPage } from "./NotificationsPage";
 
@@ -138,7 +139,7 @@ describe("NotificationsPage", () => {
 
         await userEvent.click(await screen.findByRole("button", { name: "Custom fields" }));
 
-        await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not open the Custom fields settings: No window"));
+        await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not open the Custom fields settings: No window"));
       });
     });
 
@@ -257,7 +258,7 @@ describe("NotificationsPage", () => {
 
       await userEvent.click(box("New comment on macOS"));
 
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not save the notification settings: Disk full"));
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not save the notification settings: Disk full"));
       expect(box("New comment on macOS")).not.toBeChecked();
     });
   });

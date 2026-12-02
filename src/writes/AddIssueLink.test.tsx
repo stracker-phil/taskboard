@@ -2,6 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { shownToasts } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
@@ -16,7 +17,7 @@ const mocked = vi.mocked(api, true);
 
 const allowChanges = (on = true, disabledChanges: Capability[] = []) =>
   mocked.getSettings.mockResolvedValue(settings({ behaviour: behaviour({ allowJiraChanges: on, disabledChanges }) }));
-const toasts = () => useStore.getState().toasts.map((t) => [t.kind, t.message]);
+const toasts = () => shownToasts().map((t) => [t.kind, t.message]);
 const openStoreForm = (issueId = "10042", kind: "issueLink" | "webLink" = "issueLink") => act(() => useStore.getState().openIssueForm(issueId, kind));
 
 const blocks: IssueLink = { relation: "blocks", issue: relatedIssue() };

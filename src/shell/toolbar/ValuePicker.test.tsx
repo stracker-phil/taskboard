@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { Popover } from "@burrow/ui";
+import { useRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { Choice } from "../../api";
 import { ValuePicker } from "./ValuePicker";
@@ -136,6 +137,64 @@ describe("ValuePicker", () => {
       await userEvent.click(screen.getByLabelText("Search values"));
 
       expect(screen.getByRole("listbox")).toBeInTheDocument();
+    });
+
+    it("closes on Escape and returns focus to the field", async () => {
+      const { field } = setup();
+      await userEvent.click(field);
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+      expect(field).toHaveFocus();
+    });
+  });
+
+  describe("inside a popover", () => {
+    function InPopover({ onClose }: { onClose: () => void }) {
+      const anchor = useRef<HTMLButtonElement>(null);
+      return (
+        <div>
+          <p>Elsewhere</p>
+          <button ref={anchor} type="button">Filter</button>
+          <Popover label="Filter" anchor={anchor} onClose={onClose}>
+            <ValuePicker id="values" choices={CHOICES} selected={[]} onChange={vi.fn()} />
+          </Popover>
+        </div>
+      );
+    }
+    const openList = async (onClose: () => void) => {
+      render(<InPopover onClose={onClose} />);
+      await userEvent.click(screen.getByRole("button", { name: /Choose/ }));
+    };
+
+    it("closes only the list on Escape and leaves the popover open", async () => {
+      const onClose = vi.fn();
+      await openList(onClose);
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+      expect(screen.getByRole("dialog", { name: "Filter" })).toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it("closes the popover on the next Escape", async () => {
+      const onClose = vi.fn();
+      await openList(onClose);
+      await userEvent.keyboard("{Escape}");
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(onClose).toHaveBeenCalled();
+    });
+
+    it("closes the list on a press outside", async () => {
+      await openList(vi.fn());
+
+      await userEvent.click(screen.getByText("Elsewhere"));
+
+      expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
     });
   });
 

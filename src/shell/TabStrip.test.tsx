@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { shownToasts } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
@@ -10,7 +11,7 @@ import { installCommands, useCommandKeys } from "../commands";
 import { MenuHost } from "../components/menu";
 import { issueDetail } from "../test/issues";
 import { createQueryClient } from "../queries/queryClient";
-import { resetStore, useStore } from "../state/store";
+import { resetStore } from "../state/store";
 import { tab, tabbedNav } from "../test/nav";
 import { lumenSpace, sidebarTree, space } from "../test/spaces";
 import { listNode, view } from "../test/views";
@@ -103,7 +104,7 @@ describe("TabStrip", () => {
 
       await userEvent.click(tabNamed("Lumen iOS app"));
 
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not show the tab: Disk full"));
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not show the tab: Disk full"));
     });
   });
 

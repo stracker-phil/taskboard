@@ -1,7 +1,7 @@
 import { Bookmark } from "lucide-react";
 import { useState, type RefObject } from "react";
 import { api, type PinDuration, type PinKind } from "../api";
-import { Popover } from "../components/Popover";
+import { Popover } from "@burrow/ui";
 import { useSettings } from "../queries/settings";
 import { attempt } from "../state/requests";
 
@@ -37,7 +37,7 @@ export function PinPopover({ title, meta, kind, target, anchor, onClose }: Props
     onClose();
   };
   return (
-    <Popover label={title} anchor={anchor} onClose={onClose} className="pin-popover">
+    <Popover label={title} anchor={anchor} onClose={onClose} boundary=".content-panel" className="pin-popover">
       <form
         className="pin-popover__form"
         onSubmit={(e) => {

@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import type { RefObject } from "react";
 import type { MeRule, UserField } from "../../api";
-import { Popover } from "../../components/Popover";
+import { Popover } from "@burrow/ui";
 import { Toggle } from "../../components/Toggle";
 import { ruleKey, ruleLabel } from "../../meMode/rules";
 
@@ -24,7 +24,7 @@ const SCOPES = [
 /** What Me mode counts besides my assigned issues, and where it holds. Every switch applies at once. */
 export function MePopover({ rules, fields, onRule, everywhere, onScope, onAddFields, anchor, onClose }: Props) {
   return (
-    <Popover label="Me mode" anchor={anchor} onClose={onClose} className="me-popover">
+    <Popover label="Me mode" anchor={anchor} onClose={onClose} boundary=".content-panel" className="me-popover">
       <div className="popover__header">
         <span className="popover__title">Me mode</span>
         <span className="popover__meta">Assigned to me, and</span>

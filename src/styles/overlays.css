@@ -1,81 +1,14 @@
-/* Sheets, toasts and the crash screen, in every window. */
-/* A sheet (`Modal`) over the scrim: a padded panel for messages and confirmations (Daybook's). */
-.overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: var(--scrim); }
-.dialog.sheet {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: min(420px, calc(100vw - 32px));
-  max-height: calc(100vh - 60px);
-  padding: 20px;
-  border-radius: 12px;
-  background: var(--panel-bg);
-  box-shadow: var(--shadow-popover);
-  color: var(--text);
-  font-size: 13px;
-}
-.dialog.sheet h2 { margin: 0; font-size: 13px; font-weight: 700; color: var(--text-strong); }
-.dialog.sheet p { margin: 0; line-height: 1.4; }
+/* Taskboard's additions to @burrow/ui's sheets and toasts, in every window. */
 /* A Space's settings over the main window: the Settings window's page in a wide sheet that scrolls inside. */
-.dialog.sheet.space-sheet {
-  width: min(640px, calc(100vw - 32px)); height: min(760px, calc(100vh - 60px)); gap: 0; padding: 0; overflow: hidden;
+.sheet.space-sheet {
+  --sheet-width: 640px;
+  height: min(760px, 100%); gap: 0; padding: 0; overflow: hidden;
   background: var(--settings-bg); color: var(--settings-text);
 }
 .space-sheet .settings-pane { min-height: 0; border-radius: inherit; }
 .space-sheet .settings-pane > header { height: 52px; padding: 8px 16px 0 20px; }
 .space-sheet__spacer { flex: 1; }
-.dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
-.dialog .actions .btn { min-width: 70px; height: 28px; border-radius: 8px; }
-.toasts {
-  position: fixed;
-  right: 16px;
-  /* Over the panel, clear of the status bar's 32px. */
-  bottom: 48px;
-  transition: bottom var(--motion-base) var(--ease-out);
-  z-index: 70;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 8px;
-}
+/* Over the panel, clear of the status bar's 32px. */
+.toasts { bottom: 48px; transition: bottom var(--motion-base) var(--ease-out); }
 /* Above the bulk bar while issues are picked, so a narrow window never puts one over the other. */
 body:has(.bulk-bar:not(.bulk-bar--leaving)) .toasts { bottom: 96px; }
-.toast {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  max-width: 420px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  background: var(--panel-bg);
-  box-shadow: var(--shadow-popover);
-  color: var(--text);
-  font-size: 13px;
-  animation: toast-in var(--motion-slow) var(--ease-out);
-}
-.toast.error svg:first-child { color: var(--banner-error-dot); }
-.toast.success svg:first-child { color: var(--progress-done); }
-.toast.info svg:first-child { color: var(--accent-text); }
-.toast .text { flex: 1; line-height: 1.35; user-select: text; -webkit-user-select: text; }
-.toast-count { color: var(--text-muted); }
-.toast-action { flex: none; font-weight: 600; }
-.toast-title { display: block; margin-bottom: 2px; }
-.toast-details {
-  margin: 4px 0 0;
-  max-height: 130px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  white-space: pre-wrap;
-  word-break: break-word;
-  color: var(--text-muted);
-}
-
-.crash { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 40px; }
-.crash h2 { margin: 0; font-size: 17px; }
-.crash-hint { margin: 0; color: var(--text-muted); }
-.crash pre { margin: 0; font-family: var(--font-mono); font-size: 12px; color: var(--banner-error-text); white-space: pre-wrap; user-select: text; -webkit-user-select: text; }
-.crash-actions { display: flex; gap: 8px; }
-
-@keyframes toast-in {
-  from { opacity: 0; transform: scale(0.97); }
-}

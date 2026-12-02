@@ -3,6 +3,7 @@ import { api } from "../api";
 import { Disclosure } from "../components/Disclosure";
 import { attempt } from "../state/requests";
 import { useStore } from "../state/store";
+import { toast } from "../components/Toasts";
 
 /** Whether the issue's "Add web link" form is open (the meta line's chip, ⇧L, the palette). */
 export const useWebLinkFormOpen = (issueId: string) => useStore((s) => s.issueForm?.issueId === issueId && s.issueForm.kind === "webLink");
@@ -32,7 +33,7 @@ export function AddWebLinkForm({ issueId }: { issueId: string }) {
     void attempt(api.issueAddWebLink(issueId, url.trim(), title.trim() || null), "Could not add the link").then((outcome) => {
       setSending(false);
       if (!outcome) return;
-      useStore.getState().toast("success", outcome.done);
+      toast("success", outcome.done);
       close();
     });
   };

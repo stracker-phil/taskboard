@@ -12,11 +12,11 @@ import { openContextMenu, openMenu, type MenuEntry } from "../components/menu";
 import { useDragReorder } from "./Sidebar/useDragReorder";
 import { useNavGo, useTabs, useViews } from "../queries/sidebar";
 import { attempt } from "../state/requests";
-import { useStore } from "../state/store";
 import { copyAppLink } from "../views/list/useIssueActions";
 import { LAYOUT_ORDER, LAYOUTS, LayoutTile } from "./viewLayouts";
 import { ViewTab } from "./ViewTab";
 import { ViewCount } from "./ViewCount";
+import { confirm } from "@burrow/ui";
 
 /** The level's view tabs (layout tile and name), "+ View", and ⌘1–⌘9 for the nth tab. */
 export function ViewTabs({ listId, viewId }: { listId: number; viewId: number }) {
@@ -51,7 +51,7 @@ export function ViewTabs({ listId, viewId }: { listId: number; viewId: number })
   };
 
   const remove = async (view: View) => {
-    const confirmed = await useStore.getState().confirm({
+    const confirmed = await confirm({
       title: `Delete the view “${view.name}”?`,
       text: "Its layout, grouping, sort and columns go. The issues stay.",
       action: "Delete View",

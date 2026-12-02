@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { shownToasts } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
@@ -12,7 +13,7 @@ import { clearCommands, resolveKeydown, setOverrides } from "../commands/registr
 import { emitEvent } from "../test/apiMock";
 import { emulateContentEditable } from "../test/contentEditable";
 import { createQueryClient } from "../queries/queryClient";
-import { resetStore, useStore } from "../state/store";
+import { resetStore } from "../state/store";
 import { connectionView } from "../test/jira";
 import { ALEX, changeItem, commentItem } from "../test/issues";
 import { commentTarget, pinItem, pins } from "../test/pins";
@@ -300,7 +301,7 @@ describe("Peek", () => {
 
       expect(mocked.issueMarkdown).toHaveBeenCalledWith("10042");
       await waitFor(() => expect(mocked.copyText).toHaveBeenCalledWith("# NW-1042 Redesign the pricing page"));
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Copied NW-1042 as Markdown"));
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Copied NW-1042 as Markdown"));
     });
   });
 
@@ -557,7 +558,7 @@ describe("Peek", () => {
 
       await userEvent.click(await screen.findByRole("button", { name: "Remove from cache" }));
 
-      await vi.waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not remove it from the cache: Disk full"));
+      await vi.waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not remove it from the cache: Disk full"));
       expect(onClose).not.toHaveBeenCalled();
     });
 

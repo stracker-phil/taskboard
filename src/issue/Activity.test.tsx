@@ -2,6 +2,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { shownToasts } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
@@ -271,7 +272,7 @@ describe("Activity", () => {
 
       await userEvent.click(await screen.findByRole("button", { name: "Mark unread from here" }));
 
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not mark it unread: Disk full"));
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not mark it unread: Disk full"));
     });
   });
 

@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { overlayTakesKeys } from "@burrow/ui";
 import { api } from "../api";
 import { runBusCommand } from "../state/requests";
 import { useStore } from "../state/store";
@@ -27,7 +28,7 @@ export function registerCoreScopes() {
 }
 
 /** Escape belongs to a field being typed in or an open sheet or popover before it closes the window. */
-const escapeIsFree = () => !isTextInput(document.activeElement) && !document.querySelector('[role="dialog"]');
+const escapeIsFree = () => !isTextInput(document.activeElement) && !overlayTakesKeys();
 
 /** The windows' own keys. Settings (⌘,), Quit and Close Window are Rust commands with app menu keys only. The
  *  sidebar key is the menu item's too; the page claims it so it can be rebound, and runs the same bus command. */
@@ -71,7 +72,7 @@ function takenByOverlay(c: Command, e: KeyboardEvent): boolean {
   if (c.scope !== "main") return false;
   if (useStore.getState().paletteOpen) return true;
   const plain = !e.metaKey && !e.ctrlKey && !e.altKey && e.key !== "Escape";
-  return plain && document.querySelector('[role="dialog"], [role="alertdialog"]') !== null;
+  return plain && overlayTakesKeys();
 }
 
 /** Capture-phase keydown handler for the window. */

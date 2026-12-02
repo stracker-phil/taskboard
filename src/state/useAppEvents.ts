@@ -3,6 +3,7 @@ import { api, toAppError, type LaunchEvent, type Location } from "../api";
 import { getCommand } from "../commands/registry";
 import { narrowingKey } from "./slices/narrowing";
 import { useStore } from "./store";
+import { toast } from "../components/Toasts";
 
 /** The full Issue view over its origin, with its row selected there, as the palette opens it. */
 async function openIssue(id: string, origin: Location) {
@@ -25,7 +26,6 @@ async function onlyMine(on: boolean | null) {
 }
 
 async function handleLaunchEvents(events: LaunchEvent[]) {
-  const { toast } = useStore.getState();
   for (const event of events) {
     if (event.type === "error") toast("error", event.message);
     if (event.type === "openIssue") await openIssue(event.id, event.origin);
@@ -46,7 +46,7 @@ function runPageCommand(id: string) {
  *  commands (`page_command`). */
 export function useAppEvents() {
   useEffect(() => {
-    const { loadUiState, toggleSidebar, toast } = useStore.getState();
+    const { loadUiState, toggleSidebar } = useStore.getState();
     const drainLaunches = () => api.takeLaunchEvents().then(handleLaunchEvents, (e) => toast("error", `Launch request failed: ${toAppError(e).message}`));
     void loadUiState();
     void drainLaunches();

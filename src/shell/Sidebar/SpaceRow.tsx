@@ -13,6 +13,7 @@ import { copyAppLink } from "../../views/list/useIssueActions";
 import { useTabs } from "../../queries/sidebar";
 import { useOpenInTab } from "../openInTab";
 import { useSelectedClick } from "./useSelectedClick";
+import { confirm } from "@burrow/ui";
 
 interface Props {
   space: SpaceNode;
@@ -108,7 +109,7 @@ export function SpaceRow({ space, active, holdsActive, expanded, renaming, onOpe
 
 /** Hides the Space and stops syncing its project; tracking it again brings back its lists and views. */
 async function stopTracking(space: SpaceNode) {
-  const confirmed = await useStore.getState().confirm({
+  const confirmed = await confirm({
     title: `Stop tracking “${space.name}”?`,
     text: "Its issues leave the sidebar and are removed from this Mac; the sync skips the project. Its filter lists, views and what you've read are kept for when you track it again.",
     action: "Stop Tracking",

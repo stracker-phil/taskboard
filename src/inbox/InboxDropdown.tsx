@@ -1,4 +1,5 @@
 import { useEffect, useRef, type RefObject } from "react";
+import { useOverlay } from "@burrow/ui";
 import { api } from "../api";
 import { holdUnread } from "../issue/useSeenAfter";
 import { useNav } from "../queries/sidebar";
@@ -23,6 +24,7 @@ export function InboxDropdown({ bell, onClose }: Props) {
   const { rows, unread } = useInboxRows();
   const { selected, select, previewing, setPreviewing } = useInboxState();
   const ref = useRef<HTMLDivElement>(null);
+  useOverlay("popover", ref);
   const listRef = useRef<HTMLUListElement>(null);
   const { data: nav } = useNav();
   const openInTab = useOpenIssueInTab();

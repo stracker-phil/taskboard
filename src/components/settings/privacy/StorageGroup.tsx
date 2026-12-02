@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { api } from "../../../api";
 import { useSyncOverview } from "../../../queries/sync";
-import { fail, useStore } from "../../../state/store";
-import { ConfirmSheet } from "../../ConfirmSheet";
+import { fail } from "../../../state/store";
 import { Group, Row } from "../controls";
 import { useBusyAction } from "../useBusyAction";
 import { megabytes } from "../../../lib/size";
 import { ShowDataFolder } from "./ShowDataFolder";
+import { toast } from "../../Toasts";
+import { ConfirmSheet } from "@burrow/ui";
 
 const KEPT = "Spaces, filter lists, views, bookmarks and what you've read";
 
@@ -21,7 +22,7 @@ export function StorageGroup() {
     void run(
       async () => {
         await api.cacheReset();
-        useStore.getState().toast("success", "Taskboard fetches your issues again.");
+        toast("success", "Taskboard fetches your issues again.");
       },
       (err) => fail(err, "Could not refetch from Jira"),
     );

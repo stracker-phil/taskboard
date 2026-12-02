@@ -5,11 +5,11 @@ import { useShortcuts } from "../commands/useShortcuts";
 import { usePresence } from "@burrow/ui";
 import { usePinDefault } from "../pins/PinPopover";
 import { attempt } from "../state/requests";
-import { useStore } from "../state/store";
 import { usePinnedIssues } from "../views/list/usePinnedIssues";
 import { openBulkAssignMenu, openBulkPriorityMenu, openBulkStatusMenu } from "./bulkMenus";
 import { explainWritesOff } from "./runWrite";
 import { useJiraChange } from "./useJiraChanges";
+import { toast } from "../components/Toasts";
 
 type Menu = "status" | "assign" | "priority";
 
@@ -41,7 +41,6 @@ function Bar({ ids, leaving, onClear }: { ids: string[]; leaving: boolean; onCle
   const canPriority = useJiraChange("changePriority");
   const pinned = usePinnedIssues();
   const pinDefault = usePinDefault();
-  const toast = useStore((s) => s.toast);
   const marking = (on: boolean, menu: Menu) => setBusy(on ? menu : null);
 
   // Both commands answer nothing (null), so success is marked before `attempt` turns a failure into null.

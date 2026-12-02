@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { shownToasts } from "@burrow/ui";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
@@ -174,7 +175,7 @@ describe("ListView", () => {
 
       await waitFor(() => expect(mocked.issueSyncWebLinks).toHaveBeenCalled());
       expect(screen.getByRole("row", { name: /NW-1001/ })).toHaveAttribute("aria-selected", "true");
-      expect(useStore.getState().toasts).toEqual([]);
+      expect(shownToasts()).toEqual([]);
     });
   });
 
@@ -805,7 +806,7 @@ describe("ListView", () => {
       await userEvent.click(await keyOf("NW-1042"));
 
       expect(mocked.copyText).toHaveBeenCalledWith("NW-1042");
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Copied NW-1042"));
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Copied NW-1042"));
     });
 
     it("neither selects the row nor opens the preview or the Issue view when clicked", async () => {
@@ -985,7 +986,7 @@ describe("ListView", () => {
 
       await press("issue.toggleMine");
 
-      expect(useStore.getState().toasts.map((t) => [t.kind, t.message])).toEqual([["info", "Changes to Jira are off. Turn them on in Settings → Connection."]]);
+      expect(shownToasts().map((t) => [t.kind, t.message])).toEqual([["info", "Changes to Jira are off. Turn them on in Settings → Connection."]]);
       expect(mocked.issueToggleMine).not.toHaveBeenCalled();
     });
 
@@ -1006,7 +1007,7 @@ describe("ListView", () => {
 
       await press("issue.changeStatus");
 
-      expect(useStore.getState().toasts.map((t) => [t.kind, t.message])).toEqual([["info", "Changes to Jira are off. Turn them on in Settings → Connection."]]);
+      expect(shownToasts().map((t) => [t.kind, t.message])).toEqual([["info", "Changes to Jira are off. Turn them on in Settings → Connection."]]);
       expect(mocked.issueTransitions).not.toHaveBeenCalled();
     });
 
@@ -1027,7 +1028,7 @@ describe("ListView", () => {
 
       await press("issue.assignTo");
 
-      expect(useStore.getState().toasts.map((t) => [t.kind, t.message])).toEqual([["info", "Changes to Jira are off. Turn them on in Settings → Connection."]]);
+      expect(shownToasts().map((t) => [t.kind, t.message])).toEqual([["info", "Changes to Jira are off. Turn them on in Settings → Connection."]]);
       expect(mocked.issueAssignees).not.toHaveBeenCalled();
     });
 
@@ -1037,7 +1038,7 @@ describe("ListView", () => {
 
       await press("issue.toggleMine");
 
-      expect(useStore.getState().toasts).toEqual([]);
+      expect(shownToasts()).toEqual([]);
       expect(mocked.issueToggleMine).not.toHaveBeenCalled();
     });
 

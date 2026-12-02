@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { shownToasts } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
@@ -156,7 +157,7 @@ describe("IssueView", () => {
       await userEvent.click(await screen.findByRole("button", { name: "Copy the link to NW-1042" }));
 
       expect(mocked.copyText).toHaveBeenCalledWith("https://example.atlassian.net/browse/NW-1042");
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Copied the link to NW-1042"));
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Copied the link to NW-1042"));
     });
 
     it("copies the key from the breadcrumb and says so in a toast", async () => {
@@ -166,7 +167,7 @@ describe("IssueView", () => {
       await userEvent.click(await crumbs.findByText("NW-1042"));
 
       expect(mocked.copyText).toHaveBeenCalledWith("NW-1042");
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Copied NW-1042"));
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Copied NW-1042"));
     });
 
     it("copies the key from the title line too", async () => {
@@ -242,7 +243,7 @@ describe("IssueView", () => {
 
       expect(mocked.issueMarkdown).toHaveBeenCalledWith("10042");
       await waitFor(() => expect(mocked.copyText).toHaveBeenCalledWith("# NW-1042 Checkout"));
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Copied NW-1042 as Markdown"));
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Copied NW-1042 as Markdown"));
     });
 
     it("copies nothing and shows an error toast when the Markdown cannot be made", async () => {
@@ -251,7 +252,7 @@ describe("IssueView", () => {
 
       await userEvent.click(await screen.findByRole("button", { name: "Copy as Markdown" }));
 
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not make the Markdown: Disk full"));
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not make the Markdown: Disk full"));
       expect(mocked.copyText).not.toHaveBeenCalled();
     });
 
@@ -629,7 +630,7 @@ describe("IssueView", () => {
 
       expect(await title("Checkout: address validation for DACH postcodes")).toBeInTheDocument();
       await waitFor(() => expect(mocked.issueSyncHistory).toHaveBeenCalled());
-      expect(useStore.getState().toasts).toEqual([]);
+      expect(shownToasts()).toEqual([]);
     });
 
     it("keeps showing the cached issue when the comment sync fails", async () => {
@@ -668,7 +669,7 @@ describe("IssueView", () => {
 
       await userEvent.click(await screen.findByRole("button", { name: "Remove from cache" }));
 
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not remove it from the cache: Disk full"));
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not remove it from the cache: Disk full"));
       expect(useStore.getState().issueView).not.toBeNull();
     });
 
@@ -715,7 +716,7 @@ describe("IssueView", () => {
 
       await userEvent.click(within(await screen.findByRole("status")).getByRole("button", { name: "Mark as read" }));
 
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not mark it read: Disk full"));
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not mark it read: Disk full"));
     });
 
     it("shows no banner for an issue without unread changes", async () => {
@@ -750,7 +751,7 @@ describe("IssueView", () => {
 
         await userEvent.click(await screen.findByRole("button", { name: "Mark as unread" }));
 
-        await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not mark it unread: Disk full"));
+        await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not mark it unread: Disk full"));
       });
     });
 
@@ -1234,7 +1235,7 @@ describe("IssueView", () => {
 
       await press("issue.changeStatus");
 
-      expect(useStore.getState().toasts.map((t) => [t.kind, t.message])).toEqual([["info", "Changes to Jira are off. Turn them on in Settings → Connection."]]);
+      expect(shownToasts().map((t) => [t.kind, t.message])).toEqual([["info", "Changes to Jira are off. Turn them on in Settings → Connection."]]);
       expect(mocked.issueTransitions).not.toHaveBeenCalled();
     });
 
@@ -1254,7 +1255,7 @@ describe("IssueView", () => {
 
       await press("issue.assignTo");
 
-      expect(useStore.getState().toasts.map((t) => [t.kind, t.message])).toEqual([["info", "Changes to Jira are off. Turn them on in Settings → Connection."]]);
+      expect(shownToasts().map((t) => [t.kind, t.message])).toEqual([["info", "Changes to Jira are off. Turn them on in Settings → Connection."]]);
       expect(mocked.issueAssignees).not.toHaveBeenCalled();
     });
 
@@ -1285,13 +1286,13 @@ describe("IssueView", () => {
 
       await press("issue.toggleMine");
 
-      expect(useStore.getState().toasts.map((t) => [t.kind, t.message])).toEqual([["info", "Changes to Jira are off. Turn them on in Settings → Connection."]]);
+      expect(shownToasts().map((t) => [t.kind, t.message])).toEqual([["info", "Changes to Jira are off. Turn them on in Settings → Connection."]]);
       expect(mocked.issueToggleMine).not.toHaveBeenCalled();
     });
 
     const allowChanges = (disabledChanges: Capability[] = []) =>
       mocked.getSettings.mockResolvedValue(settings({ behaviour: behaviour({ allowJiraChanges: true, disabledChanges }) }));
-    const infoToasts = () => useStore.getState().toasts.map((t) => [t.kind, t.message]);
+    const infoToasts = () => shownToasts().map((t) => [t.kind, t.message]);
     const WRITES_OFF = ["info", "Changes to Jira are off. Turn them on in Settings → Connection."];
 
     it.each([
@@ -1383,7 +1384,7 @@ describe("IssueView", () => {
 
       await press("issue.markSeen");
 
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not mark it read: Disk full"));
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not mark it read: Disk full"));
     });
 
     it("shows an error toast when M cannot mark the issue unread", async () => {
@@ -1393,7 +1394,7 @@ describe("IssueView", () => {
 
       await press("issue.markSeen");
 
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not mark it unread: Disk full"));
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not mark it unread: Disk full"));
     });
 
     it.each([
@@ -1459,7 +1460,7 @@ describe("IssueView", () => {
 
       await act(async () => void (await getCommand("issue.rename")?.run()));
 
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Changes to Jira are off. Turn them on in Settings → Connection."));
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Changes to Jira are off. Turn them on in Settings → Connection."));
       expect(screen.queryByRole("textbox", { name: /Title of NW-/ })).not.toBeInTheDocument();
     });
 

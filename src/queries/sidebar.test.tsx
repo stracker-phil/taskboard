@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { shownToasts } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
@@ -131,7 +132,7 @@ describe("sidebar queries", () => {
 
       await userEvent.click(screen.getByRole("button", { name: "Open" }));
 
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not open it: No such list"));
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not open it: No such list"));
       expect(screen.getByText("Place: none")).toBeInTheDocument();
     });
   });
@@ -228,7 +229,7 @@ describe("sidebar queries", () => {
 
       await userEvent.click(screen.getByRole("button", { name: "Close tab 2" }));
 
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not close the tab: Disk full"));
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not close the tab: Disk full"));
       expect(screen.getByText("Tabs: 1,2 (showing 2)")).toBeInTheDocument();
     });
   });
@@ -285,7 +286,7 @@ describe("sidebar queries", () => {
 
       await userEvent.click(screen.getByRole("button", { name: "Travel back" }));
 
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not go there: Disk full"));
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not go there: Disk full"));
       expect(useStore.getState().issueView).not.toBeNull();
     });
   });
@@ -334,7 +335,7 @@ describe("sidebar queries", () => {
       renderWith(<Reporter issue="10042" />);
       await waitFor(() => expect(mocked.navSetIssue).toHaveBeenCalledWith("10042"));
 
-      expect(useStore.getState().toasts).toEqual([]);
+      expect(shownToasts()).toEqual([]);
     });
   });
 
@@ -357,7 +358,7 @@ describe("sidebar queries", () => {
 
       await userEvent.click(screen.getByRole("button", { name: "Expand" }));
 
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not save the sidebar: Disk full"));
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not save the sidebar: Disk full"));
     });
   });
 });

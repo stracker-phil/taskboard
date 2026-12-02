@@ -8,6 +8,7 @@ import { useStore } from "../state/store";
 import { insertMention, matching, mentionAt } from "./mentions";
 import { MentionList } from "./MentionList";
 import { useJiraChange } from "./useJiraChanges";
+import { toast } from "../components/Toasts";
 
 /** Absent while changes to Jira, or comments, are off. */
 export function CommentBox({ issueId }: { issueId: string }) {
@@ -32,7 +33,7 @@ export function CommentBox({ issueId }: { issueId: string }) {
         setText("");
       });
       input.current?.blur();
-      useStore.getState().toast("success", outcome.done);
+      toast("success", outcome.done);
     });
   };
   const pick = (person: Person) => {

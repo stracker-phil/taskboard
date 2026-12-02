@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { shownToasts } from "@burrow/ui";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
@@ -52,7 +53,7 @@ describe("ui slice", () => {
     await useStore.getState().loadUiState();
 
     expect(useStore.getState().activityWidth).toBeNull();
-    expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not load the window layout: Disk full");
+    expect(shownToasts().map((t) => t.message)).toContain("Could not load the window layout: Disk full");
   });
 
   it("saves both fields when the sidebar is toggled, keeping the activity width", () => {

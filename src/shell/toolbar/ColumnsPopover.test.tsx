@@ -3,12 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { shownToasts } from "@burrow/ui";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, type Column, type IssueOpening, type View } from "../../api";
 import { createQueryClient } from "../../queries/queryClient";
-import { resetStore, useStore } from "../../state/store";
+import { resetStore } from "../../state/store";
 import { behaviour, settings } from "../../test/settings";
 import { view } from "../../test/views";
 import { ColumnsPopover } from "./ColumnsPopover";
@@ -109,7 +110,7 @@ describe("ColumnsPopover", () => {
 
     await userEvent.click(within(popover).getByRole("button", { name: "Labels (column)" }));
 
-    await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not change the columns: Disk full"));
+    await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not change the columns: Disk full"));
   });
 
   it("lists the labels field as a card field in a board view", async () => {
@@ -173,7 +174,7 @@ describe("ColumnsPopover", () => {
 
       await userEvent.click(within(popover).getByRole("button", { name: /^Wrap long titles/ }));
 
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not change how titles show: Disk full"));
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not change how titles show: Disk full"));
     });
 
     it.each(["table", "board"] as const)("is not offered in a %s view", async (layout) => {
@@ -220,7 +221,7 @@ describe("ColumnsPopover", () => {
 
       await userEvent.click(within(popover).getByRole("button", { name: /^Labels \(inline\)/ }));
 
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not change how labels show: Disk full"));
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not change how labels show: Disk full"));
     });
 
     it.each(["list", "table", "board"] as const)("is offered in a %s view", async (layout) => {
@@ -296,7 +297,7 @@ describe("ColumnsPopover", () => {
 
       await userEvent.click(within(group(popover)).getByRole("button", { name: "Full view" }));
 
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not change how issues open: Disk full"));
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not change how issues open: Disk full"));
     });
   });
 
@@ -514,7 +515,7 @@ describe("ColumnsPopover", () => {
 
       await userEvent.click(within(popover).getByRole("button", { name: "Use as Space default" }));
 
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("New views in this Space start with these columns"));
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("New views in this Space start with these columns"));
     });
 
     it("shows a toast when the default cannot be saved", async () => {
@@ -523,8 +524,8 @@ describe("ColumnsPopover", () => {
 
       await userEvent.click(within(popover).getByRole("button", { name: "Use as Space default" }));
 
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not save the Space's default columns: Disk full"));
-      expect(useStore.getState().toasts.map((t) => t.message)).not.toContain("New views in this Space start with these columns");
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not save the Space's default columns: Disk full"));
+      expect(shownToasts().map((t) => t.message)).not.toContain("New views in this Space start with these columns");
     });
 
     it("is not offered outside a Space", async () => {

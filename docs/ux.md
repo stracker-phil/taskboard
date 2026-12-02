@@ -672,13 +672,14 @@ menu ([ADR 0034](adr/0034-menus-are-drawn-in-the-page.md)); only the app's menu 
 - **Pop-up buttons** (`components/menu/PopUpButton`) replace `<select>`: the current choice and a chevron
   (the filter's field and operator); its menu lists every choice with the current one checked, and the field
   menu of a long list gets a search field. The container sets its width, so a choice never resizes it. Inside a
-  popover, Escape and a press outside close the open menu first and leave the popover open (`Popover`).
+  popover, Escape and a press outside close the open menu first and leave the popover open (the menu layer joins
+  @burrow/ui's overlay registry, which every sheet and popover consults).
 - **Choices are inline**: a short set of choices is a captioned group with the current one checked (the view
   tab's Layout group), not a submenu; long ones (Sort by) stay a submenu.
 
 ## Tooltips
 
-`components/TooltipHost.tsx`, mounted once per window, replaces the native tooltip: it takes any `title` over
+@burrow/ui's `TooltipHost`, mounted once per window, replaces the native tooltip: it takes any `title` over
 as `data-tooltip` (an icon-only control keeps it as its `aria-label`) and shows a `--tooltip-bg` bubble below
 the control (above when there's no room) after 450 ms, at once while moving between controls within 600 ms,
 and on keyboard focus, as wide as its longest line up to 420px (line breaks in the `title` stay), centered
@@ -718,8 +719,8 @@ movement is instant and fades are short.
 
 ## Toolbar
 
-`src/shell/toolbar/`, 50 high under the tabs, one popover open at a time (`components/Popover.tsx`: under its
-button, Escape and a press outside close it, focus goes back to the button).
+`src/shell/toolbar/`, 50 high under the tabs, one popover open at a time (@burrow/ui's `Popover` with `boundary=".content-panel"`:
+under its button, Escape and a press outside close it, focus goes back to the button).
 
 - **Group: Status** (30 high, `--border`, 8 radius): a [menu](#menus) of the groupings (Status, Space, Client,
   Assignee, Epic, Release, Priority, Due date, None) with Sort by ▸ (Updated, Created, Priority, Key, Due date,
@@ -905,13 +906,18 @@ titlebar row, so its bar never reaches the window buttons.
 
 ## Overlays inside a window
 
-Toasts and dialogs are `--pop` with `--shadow` (no border). Toasts (`--radius`, bottom right) dismiss
-themselves (success 2.5 s, info 4 s, errors 8 s, with an action 10 s), repeats count up (`×3`); an error reads
-"Something went wrong" with Details. A view whose rows fail to load says so in one ("Could not load this view";
+Sheets, popovers, toasts and tooltips are @burrow/ui's (`Modal`, `Popover`, `Toasts`, `TooltipHost`); each window
+mounts `ConfirmHost`, `Toasts` (`components/Toasts.tsx`, whose `toast()` also logs an error through
+`api.logError`) and `TooltipHost`. Toasts (`--radius`, bottom right above the status bar) dismiss themselves
+(success 2.5 s, info 4 s, errors 8 s, with an action 10 s; the time runs only while the window shows), repeats
+count up (`×3`); an error reads "Something went wrong" with Details. Uncaught errors toast as "Unexpected
+error: …" (`lib/useErrorToasts.ts`). A view whose rows fail to load says so in one ("Could not load this view";
 `meta.failure` on a query in `queries/queryClient.ts`). Sheets (`Modal`, `--radius-lg`, 20px padding, over `--scrim`) take Esc
-first, a click on the scrim closes them, Tab cycles inside them, and closing returns the focus to where it was.
-Everything that loses the owner's setup asks first in a `ConfirmSheet` (`components/ConfirmSheet.tsx`; the page
-calls `useStore.getState().confirm({ title, text, action })` and `ConfirmHost` shows it): deleting a filter list
+first, Tab cycles inside them, and closing returns the focus to where it was; a click on the scrim cancels
+every sheet, confirmations included (Burrow's default; a sheet that must be answered would pass
+`dismissOnScrim={false}`, none does today).
+Everything that loses the owner's setup asks first in a `ConfirmSheet` (the page calls @burrow/ui's
+`confirm({ title, text, action })` and `ConfirmHost` shows it): deleting a filter list
 or a view, Stop tracking, Refetch from Jira. The question names what goes and what stays; Cancel and Esc keep it.
 
 ## Settings
@@ -942,7 +948,7 @@ no separate Settings design; owner, 2026-10-28). Its colors are the `--settings-
   bounds) and `DraftField` (a form's field) in `components/settings/fields.tsx`, with Rust's message for the
   field (`invalid_input` with `field`) in red under it; `Segmented` and `ControlRow` (a form's buttons and its
   result line) in `controls.tsx`. A destructive action (`.btn--danger`) asks first in a sheet
-  (`components/Modal.tsx`, an `alertdialog` over `--scrim`). Other failures are error toasts.
+  (@burrow/ui's `ConfirmSheet`, an `alertdialog` over `--scrim`). Other failures are error toasts.
 - Pages register in `registry/settingsPages.ts`, in groups: **Jira** (what Taskboard reads, and how), then
   **Workspace** (how the owner works with it), then **System** (the app itself).
   - **Connection** (Jira; `components/settings/jira/`): *Jira site* (site URL, email, the API token as a password
@@ -1064,8 +1070,9 @@ input method: the window's keys and every field's Return ignore it (`isComposing
   never what the page shows. Window holds the tabs ([Window → Tabs](#window)). Help has Open Log Folder and Show Data Folder. Plain-letter keys stay off menu
   items so they never take a typed letter; Copy Key has no ⌘C there because Edit → Copy owns it.
 - Bare keys never fire in text fields; there only ⌘ and ⌃ combinations and Escape do.
-- Escape closes the topmost overlay only: the command palette before a sheet under it, the newest of stacked sheets
-  first (`components/Modal.tsx`).
+- Escape closes the topmost overlay only: a menu before the popover or sheet under it, the command palette
+  before a sheet under it, the newest of stacked sheets first (@burrow/ui's overlay registry; the palette,
+  menus, the condition value picker, the inbox and the Space popover join it).
 - ↵ and Space on a focused button, link or checkbox activate it. `Tab` moves focus (sidebar, tabs, toolbar, content).
 - A command has one binding; ⌘1–⌘9 open the nth view tab.
 - **Issues** (`commands/issueKeys.ts`, registered by the shown List, Table, Board or Issue view; the List and the Table share `views/list/useRowKeys.ts`): J or ↓ and K or ↑

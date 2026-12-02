@@ -3,6 +3,7 @@ import { api } from "../api";
 import { Disclosure } from "../components/Disclosure";
 import { attempt } from "../state/requests";
 import { useStore } from "../state/store";
+import { toast } from "../components/Toasts";
 
 /** Whether the issue's "Link issue" form is open (the meta line's chip, L, the palette). */
 export const useIssueLinkFormOpen = (issueId: string) => useStore((s) => s.issueForm?.issueId === issueId && s.issueForm.kind === "issueLink");
@@ -29,7 +30,7 @@ export function AddIssueLink({ issueId, issueKey }: { issueId: string; issueKey:
     void attempt(api.issueAddIssueLink(issueId, key.trim()), "Could not link the issues").then((outcome) => {
       setSending(false);
       if (!outcome) return;
-      useStore.getState().toast("success", outcome.done);
+      toast("success", outcome.done);
       close();
     });
   };

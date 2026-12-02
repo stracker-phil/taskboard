@@ -1,10 +1,10 @@
 import { api, toAppError } from "../api";
-import { useStore } from "./store";
+import { toast } from "../components/Toasts";
 
 /** Shows an error toast (which also logs it) and returns the error. */
 export function fail(e: unknown, context: string) {
   const err = toAppError(e);
-  useStore.getState().toast("error", `${context}: ${err.message}`);
+  toast("error", `${context}: ${err.message}`);
   return err;
 }
 

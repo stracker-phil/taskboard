@@ -1,12 +1,13 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { shownToasts } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
 import { api } from "../api";
 import { MenuHost } from "../components/menu";
-import { resetStore, useStore } from "../state/store";
+import { resetStore } from "../state/store";
 import { attachment } from "../test/issues";
 import { Attachments } from "./Attachments";
 
@@ -120,7 +121,7 @@ describe("Attachments", () => {
 
       await userEvent.click(tile());
 
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not show the attachment: Download failed"));
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not show the attachment: Download failed"));
       expect(tile()).toHaveAttribute("aria-busy", "false");
     });
   });
@@ -163,7 +164,7 @@ describe("Attachments", () => {
 
       await userEvent.click(downloadButton());
 
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not download the attachment: Disk full"));
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not download the attachment: Disk full"));
       expect(tile()).toHaveAttribute("aria-busy", "false");
     });
   });
@@ -171,7 +172,7 @@ describe("Attachments", () => {
   describe("context menu", () => {
     const rightClick = () => userEvent.pointer({ keys: "[MouseRight]", target: screen.getByRole("button", { name: /^release-notes\.pdf/ }) });
     const tile = () => screen.getByRole("button", { name: /^release-notes\.pdf/ });
-    const toasts = () => useStore.getState().toasts.map((t) => [t.kind, t.message]);
+    const toasts = () => shownToasts().map((t) => [t.kind, t.message]);
 
     it("offers Quick Look, Download, Save As…, Open in Browser and Copy link on right-click", async () => {
       renderAttachments(attachment());
@@ -258,7 +259,7 @@ describe("Attachments", () => {
       await rightClick();
       await userEvent.click(screen.getByRole("menuitem", { name: "Open in Browser" }));
 
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not open the attachment: Only https links open"));
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not open the attachment: Only https links open"));
     });
 
     it("disables Open in Browser and Copy link without an address and does nothing when they are chosen", async () => {
@@ -285,7 +286,7 @@ describe("Attachments", () => {
       await userEvent.click(screen.getByRole("menuitem", { name: "Copy link" }));
 
       expect(mocked.copyText).toHaveBeenCalledWith(URL);
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => [t.kind, t.message])).toEqual([["success", "Copied the link to release-notes.pdf"]]));
+      await waitFor(() => expect(shownToasts().map((t) => [t.kind, t.message])).toEqual([["success", "Copied the link to release-notes.pdf"]]));
     });
 
     it("shows an error toast and no success toast when the link cannot be copied", async () => {
@@ -295,7 +296,7 @@ describe("Attachments", () => {
       await rightClick();
       await userEvent.click(screen.getByRole("menuitem", { name: "Copy link" }));
 
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => [t.kind, t.message])).toEqual([["error", "Could not copy: Clipboard is not available"]]));
+      await waitFor(() => expect(shownToasts().map((t) => [t.kind, t.message])).toEqual([["error", "Could not copy: Clipboard is not available"]]));
     });
   });
 });

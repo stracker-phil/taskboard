@@ -1,6 +1,7 @@
 import { render } from "@testing-library/react";
 import { Settings as SettingsIcon } from "lucide-react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { shownToasts } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
@@ -9,7 +10,7 @@ import { registerCoreScopes } from "../commands";
 import { clearCommands, registerCommands, setOverrides, type Command } from "../commands/registry";
 import type { MenuEntry } from "../components/menu";
 import { registerSettingsPage } from "../registry/settingsPages";
-import { resetStore, useStore } from "../state/store";
+import { resetStore } from "../state/store";
 import { collectCommands, snapshotPage } from "./commands";
 import { menuCommand } from "../test/palette";
 import { usePaletteMenu, type PaletteMenu } from "./menus";
@@ -197,6 +198,6 @@ describe("collectCommands", () => {
 
     collect([item()])[0].run();
 
-    await vi.waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not run “Refresh now”: Disk full"));
+    await vi.waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not run “Refresh now”: Disk full"));
   });
 });

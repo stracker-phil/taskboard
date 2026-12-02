@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { shownToasts } from "@burrow/ui";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
@@ -218,7 +219,7 @@ describe("TableView", () => {
 
       await userEvent.click(screen.getByRole("button", { name: /^Key/ }));
 
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not sort the view: Disk full"));
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not sort the view: Disk full"));
     });
   });
 
@@ -388,7 +389,7 @@ describe("TableView", () => {
       await userEvent.click(await screen.findByText("Publish the launch notes"));
 
       await waitFor(() => expect(mocked.issueSyncWebLinks).toHaveBeenCalled());
-      expect(useStore.getState().toasts).toEqual([]);
+      expect(shownToasts()).toEqual([]);
     });
 
     it("opens the preview of the clicked row when the view opens with the preview", async () => {
@@ -482,7 +483,7 @@ describe("TableView", () => {
         await userEvent.click(await keyOf("NW-1001"));
 
         expect(mocked.copyText).toHaveBeenCalledWith("NW-1001");
-        await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Copied NW-1001"));
+        await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Copied NW-1001"));
       });
 
       it("neither selects the row nor opens the preview or the Issue view when clicked", async () => {

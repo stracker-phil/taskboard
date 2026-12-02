@@ -1,16 +1,16 @@
 import { Search } from "lucide-react";
 import { type RefObject, useState } from "react";
 import { api, type Column, type IssueOpening, type View } from "../../api";
-import { Popover } from "../../components/Popover";
+import { Popover } from "@burrow/ui";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { Toggle } from "../../components/Toggle";
 import { useSettings } from "../../queries/settings";
 import { useColumnsCatalogue } from "../../queries/views";
 import { attempt } from "../../state/requests";
-import { useStore } from "../../state/store";
 import { DropLine } from "../Sidebar/DropLine";
 import { useDragReorder } from "../Sidebar/useDragReorder";
 import { useViewEdit } from "./useViewEdit";
+import { toast } from "../../components/Toasts";
 
 const HINTS: Record<string, string> = { epic: "parent", release: "fix version" };
 /** The popover names the due column in full; the column header stays short. */
@@ -35,7 +35,6 @@ export function ColumnsPopover({ view, spaceProjectId, anchor, onClose }: Props)
   const { data: catalog = [] } = useColumnsCatalogue(view.listId);
   const [search, setSearch] = useState("");
   const edit = useViewEdit();
-  const toast = useStore((s) => s.toast);
   const board = view.layout === "board";
   const names = board ? BOARD_LABELS : LABELS;
   const save = (columns: string[]) => edit(api.viewSetColumns(view.id, columns), "Could not change the columns");
@@ -72,7 +71,7 @@ export function ColumnsPopover({ view, spaceProjectId, anchor, onClose }: Props)
   };
 
   return (
-    <Popover label="Columns for this view" anchor={anchor} onClose={onClose} className="columns-popover">
+    <Popover label="Columns for this view" anchor={anchor} onClose={onClose} boundary=".content-panel" className="columns-popover">
       <div className="popover__header">
         <span className="popover__title">Columns</span>
         <span className="popover__meta">View: {view.name}</span>

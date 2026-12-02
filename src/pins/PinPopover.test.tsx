@@ -2,13 +2,14 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { shownToasts } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
 import { api } from "../api";
 import { createQueryClient } from "../queries/queryClient";
 import { useSettings } from "../queries/settings";
-import { resetStore, useStore } from "../state/store";
+import { resetStore } from "../state/store";
 import { behaviour, settings } from "../test/settings";
 import { PinPopover } from "./PinPopover";
 
@@ -124,7 +125,7 @@ describe("PinPopover", () => {
 
       await userEvent.click(screen.getByRole("button", { name: "Bookmark" }));
 
-      await vi.waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not bookmark it: Disk full"));
+      await vi.waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not bookmark it: Disk full"));
     });
   });
 

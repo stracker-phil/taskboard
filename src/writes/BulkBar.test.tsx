@@ -2,13 +2,14 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { shownToasts } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
 import { api, type BulkOutcome, type BulkStatus, type Behaviour, type IssueChange } from "../api";
 import { MenuHost } from "../components/menu";
 import { createQueryClient } from "../queries/queryClient";
-import { resetStore, useStore } from "../state/store";
+import { resetStore } from "../state/store";
 import { ALEX, SAM } from "../test/issues";
 import { issueTarget, pinItem, pins } from "../test/pins";
 import { behaviour, settings } from "../test/settings";
@@ -16,7 +17,7 @@ import { BulkBar, openBulkMenu } from "./BulkBar";
 
 const mocked = vi.mocked(api, true);
 
-const toasts = () => useStore.getState().toasts.map((t) => [t.kind, t.message]);
+const toasts = () => shownToasts().map((t) => [t.kind, t.message]);
 const allowChanges = (patch: Partial<Behaviour> = {}) =>
   mocked.getSettings.mockResolvedValue(settings({ behaviour: behaviour({ allowJiraChanges: true, ...patch }) }));
 const outcome = (patch: Partial<BulkOutcome> = {}): BulkOutcome => ({ done: "Moved to Done: 3 issues", changed: 3, refused: 0, reverse: null, ...patch });
@@ -229,17 +230,17 @@ describe("BulkBar", () => {
     it("offers no Change back when Rust gives no reverse", async () => {
       await choose();
 
-      await waitFor(() => expect(useStore.getState().toasts).toHaveLength(1));
-      expect(useStore.getState().toasts[0].action).toBeUndefined();
+      await waitFor(() => expect(shownToasts()).toHaveLength(1));
+      expect(shownToasts()[0].action).toBeUndefined();
     });
 
     it("runs the reverse as a new change when Change back is pressed", async () => {
       const reverse = moves(["1", "3"], "11");
       mocked.issuesWriteMany.mockResolvedValueOnce(outcome({ changed: 2, reverse })).mockResolvedValueOnce(outcome({ done: "Changed back: 2 issues", changed: 2 }));
       await choose();
-      await waitFor(() => expect(useStore.getState().toasts[0]?.action?.label).toBe("Change back"));
+      await waitFor(() => expect(shownToasts()[0]?.action?.label).toBe("Change back"));
 
-      act(() => useStore.getState().toasts[0].action?.run());
+      act(() => shownToasts()[0].action?.run());
 
       expect(mocked.issuesWriteMany).toHaveBeenLastCalledWith(reverse, "Changed back", 2);
       await waitFor(() => expect(toasts()).toContainEqual(["success", "Changed back: 2 issues"]));

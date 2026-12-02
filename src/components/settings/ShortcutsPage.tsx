@@ -5,9 +5,10 @@ import { allCommands, bindingFor, bindingFromEvent, bindingLabel, conflicts, hol
 import { scopeLabel } from "../../commands/scopes";
 import { useKeybindings } from "../../queries/settings";
 import { attempt } from "../../state/requests";
-import { useStore } from "../../state/store";
 import { Group, Row } from "./controls";
 import { ShortcutRecorder } from "./ShortcutRecorder";
+import { confirm } from "@burrow/ui";
+import { toast } from "../Toasts";
 
 /** The app menu's keys: fixed, listed so the page names every key. */
 export const MENU_KEYS: { title: string; binding: string }[] = [
@@ -62,7 +63,6 @@ function ShortcutRow({ command, bindings, change }: { command: Command; bindings
 
 /** Takes a key another command holds only after the owner confirms Reassign, in one save (ADR 0072). */
 async function reassign(bindings: Keybindings, command: Command, binding: string | null) {
-  const { confirm, toast } = useStore.getState();
   const label = binding ? bindingLabel(binding) : null;
   const menuKey = label ? MENU_KEYS.find((key) => bindingLabel(key.binding) === label) : undefined;
   if (menuKey) {

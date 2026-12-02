@@ -7,7 +7,6 @@ import { LookButton } from "../../components/look/LookButton";
 import { Tile } from "../../components/look/Tile";
 import { usePinOf } from "../../queries/pins";
 import { attempt } from "../../state/requests";
-import { useStore } from "../../state/store";
 import { copyAppLink } from "../../views/list/useIssueActions";
 import { useTabs } from "../../queries/sidebar";
 import { useOpenInTab } from "../openInTab";
@@ -15,6 +14,7 @@ import { useSelectedClick } from "./useSelectedClick";
 import { DropLine } from "./DropLine";
 import { ListCount } from "./ListCount";
 import { useDragReorder } from "./useDragReorder";
+import { confirm } from "@burrow/ui";
 
 export const NEW_LIST_NAME = "New filter list";
 
@@ -156,7 +156,7 @@ function FilterListRow({ list, active, renaming, onOpen, onRename, onRenameDone,
 }
 
 async function deleteList(list: ListNode) {
-  const confirmed = await useStore.getState().confirm({
+  const confirmed = await confirm({
     title: `Delete the filter list “${list.name}”?`,
     text: "Its conditions, its views and its bookmarks go. The issues stay in Jira and in the Space.",
     action: "Delete Filter List",

@@ -2,6 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { shownToasts } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
@@ -49,6 +50,6 @@ describe("useOpenIssueInTab", () => {
 
     expect(useStore.getState().parkedIssueViews).toEqual({});
     expect(mocked.navTabActivate).not.toHaveBeenCalled();
-    expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not open a tab: Disk full");
+    expect(shownToasts().map((t) => t.message)).toContain("Could not open a tab: Disk full");
   });
 });

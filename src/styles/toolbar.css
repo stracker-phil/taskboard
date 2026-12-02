@@ -46,22 +46,12 @@
 .text-filter input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 13px; }
 .text-filter__status { flex: none; min-width: 34px; color: var(--text-faint); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
 
-/* Popovers: under their button, over the view. */
-.popover {
-  position: absolute; top: calc(100% + 3px); z-index: 5; display: flex; flex-direction: column; overflow: hidden;
-  border: 1px solid var(--border); border-radius: 12px; background: var(--panel-bg); box-shadow: var(--shadow-popover); color: var(--text);
-}
-/* A popover that scrolls as a whole (the mention list): its scroller class wins over the clipping above. */
+/* Taskboard's parts of @burrow/ui's popovers. One that scrolls as a whole (the mention list): its scroller class
+   wins over Burrow's clipping. */
 .popover.scroller { overflow: auto; }
-.popover__header { display: flex; align-items: center; gap: 8px; padding: 14px 16px 6px; }
-.popover__title { flex: 1; font-size: 14px; font-weight: 700; }
 .popover__meta { font-size: 12px; color: var(--text-muted); }
 .popover__caps { padding: 8px 8px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); }
 .popover__caps--spaced { padding-top: 10px; }
-.popover__footer {
-  display: flex; align-items: center; gap: 8px; padding: 10px 16px;
-  border-top: 1px solid var(--hairline); background: var(--panel-subtle-bg); font-size: 12px; color: var(--text-tertiary);
-}
 .popover__footer-text { flex: 1; }
 .popover__small-btn {
   height: 26px; padding: 0 10px; border: 1px solid var(--border); border-radius: 7px; background: var(--panel-bg);

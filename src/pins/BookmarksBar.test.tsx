@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { shownToasts } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
@@ -250,7 +251,7 @@ describe("BookmarksBar", () => {
 
       await choose("Remove Bookmark");
 
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not remove the bookmark: Disk full"));
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not remove the bookmark: Disk full"));
     });
   });
 

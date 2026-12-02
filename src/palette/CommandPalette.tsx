@@ -9,7 +9,7 @@ import { useIssueActions } from "../views/list/useIssueActions";
 import { collectCommands, snapshotPage, type PaletteCommand } from "./commands";
 import { CommandRow, IssueRow, ListRow, PrefixButtons, PrefixRow, RecentSearchRow, SavedSearchRow, ViewRow } from "./PaletteRows";
 import { parsePrefix, PREFIXES, SCOPES, type Prefix } from "./prefixes";
-import { ranked } from "@burrow/ui";
+import { ranked, useOverlay } from "@burrow/ui";
 import { saveSearch } from "./saveSearch";
 
 /** Without a prefix at most this many commands show, so issues and lists stay in sight. */
@@ -81,6 +81,8 @@ function Palette({ initialText }: { initialText: string }) {
   const actions = useIssueActions();
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useOverlay("sheet", panelRef);
   const runWhenLoaded = useRef(false);
 
   const { prefix, query } = parsePrefix(text);
@@ -282,7 +284,7 @@ function Palette({ initialText }: { initialText: string }) {
 
   return (
     <div className="palette-scrim" onMouseDown={(e) => e.target === e.currentTarget && dismiss()}>
-      <div className="palette" role="dialog" aria-label="Command palette" onKeyDown={onKeyDown}>
+      <div ref={panelRef} className="palette" role="dialog" aria-label="Command palette" onKeyDown={onKeyDown}>
         <label className="palette__input">
           <Search size={18} strokeWidth={2} aria-hidden="true" />
           <input

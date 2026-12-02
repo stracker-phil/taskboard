@@ -1,10 +1,13 @@
 import { renderHook } from "@testing-library/react";
+import { shownToasts } from "@burrow/ui";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
-import { resetStore, useStore } from "../state/store";
+import { api } from "../api";
 import { useErrorToasts } from "./useErrorToasts";
+
+const mocked = vi.mocked(api, true);
 
 function rejectUnhandled(reason: unknown) {
   window.dispatchEvent(Object.assign(new Event("unhandledrejection"), { reason }));
@@ -12,7 +15,6 @@ function rejectUnhandled(reason: unknown) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  resetStore();
 });
 
 describe("useErrorToasts", () => {
@@ -21,9 +23,17 @@ describe("useErrorToasts", () => {
 
     window.dispatchEvent(new ErrorEvent("error", { message: "Cannot read properties of undefined" }));
 
-    expect(useStore.getState().toasts).toMatchObject([
+    expect(shownToasts()).toMatchObject([
       { kind: "error", message: "Unexpected error: Cannot read properties of undefined" },
     ]);
+  });
+
+  it("sends the reported message to the log", () => {
+    renderHook(() => useErrorToasts());
+
+    window.dispatchEvent(new ErrorEvent("error", { message: "Cannot read properties of undefined" }));
+
+    expect(mocked.logError).toHaveBeenCalledWith("Unexpected error: Cannot read properties of undefined");
   });
 
   it.each([
@@ -34,7 +44,8 @@ describe("useErrorToasts", () => {
 
     window.dispatchEvent(new ErrorEvent("error", { message }));
 
-    expect(useStore.getState().toasts).toEqual([]);
+    expect(shownToasts()).toEqual([]);
+    expect(mocked.logError).not.toHaveBeenCalled();
   });
 
   it("still reports an error that merely mentions ResizeObserver", () => {
@@ -42,7 +53,7 @@ describe("useErrorToasts", () => {
 
     window.dispatchEvent(new ErrorEvent("error", { message: "Failed in ResizeObserver loop handler" }));
 
-    expect(useStore.getState().toasts).toMatchObject([{ kind: "error" }]);
+    expect(shownToasts()).toMatchObject([{ kind: "error" }]);
   });
 
   it.each([
@@ -54,7 +65,8 @@ describe("useErrorToasts", () => {
 
     rejectUnhandled(reason);
 
-    expect(useStore.getState().toasts).toMatchObject([{ kind: "error", message: `Unexpected error: ${text}` }]);
+    expect(shownToasts()).toMatchObject([{ kind: "error", message: `Unexpected error: ${text}` }]);
+    expect(mocked.logError).toHaveBeenCalledWith(`Unexpected error: ${text}`);
   });
 
   it("stops reporting once the component unmounts", () => {
@@ -64,6 +76,6 @@ describe("useErrorToasts", () => {
     window.dispatchEvent(new ErrorEvent("error", { message: "Late failure" }));
     rejectUnhandled(new Error("Late rejection"));
 
-    expect(useStore.getState().toasts).toEqual([]);
+    expect(shownToasts()).toEqual([]);
   });
 });

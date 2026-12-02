@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import type { MenuItem, OpenMenu } from "../../state/slices/menu";
 import { useStore } from "../../state/store";
 import { MenuPanel } from "./MenuPanel";
-import type { Placement } from "@burrow/ui";
+import { useOverlay, type Placement } from "@burrow/ui";
 
 /** Shows the menu `openMenu` asked for, in whichever window mounts it. */
 export function MenuHost() {
@@ -22,6 +22,8 @@ function placementOf(at: OpenMenu["at"]): Placement {
  *  choosing a row close it; the focus then goes back to where it was. */
 function OpenMenuLayer({ menu, onClose }: { menu: OpenMenu; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
+  // Registered, so a popover or sheet under the menu leaves Escape and outside presses to it.
+  useOverlay("popover", ref);
   const [placement] = useState(() => placementOf(menu.at));
   const onCloseRef = useRef(onClose);
   useEffect(() => {

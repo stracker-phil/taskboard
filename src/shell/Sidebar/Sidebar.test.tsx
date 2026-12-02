@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ConfirmHost } from "@burrow/ui";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
@@ -15,7 +16,6 @@ import { resetStore, useStore } from "../../state/store";
 import { nav as navWith } from "../../test/nav";
 import { listTarget, pinItem, pins } from "../../test/pins";
 import { lumenSpace, space } from "../../test/spaces";
-import { ConfirmHost } from "../../components/ConfirmSheet";
 import { Toasts } from "../../components/Toasts";
 import { Sidebar } from "./Sidebar";
 

@@ -2,16 +2,17 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { shownToasts } from "@burrow/ui";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api } from "../../api";
 import { createQueryClient } from "../../queries/queryClient";
-import { resetStore, useStore } from "../../state/store";
+import { resetStore } from "../../state/store";
 import { AboutPage } from "./AboutPage";
 
 const mocked = vi.mocked(api, true);
-const toasts = () => useStore.getState().toasts.map((t) => t.message);
+const toasts = () => shownToasts().map((t) => t.message);
 
 function renderPage() {
   render(

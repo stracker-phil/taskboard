@@ -1,14 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { shownToasts } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
 import { api, type WriteOutcome } from "../api";
-import { resetStore, useStore } from "../state/store";
+import { resetStore } from "../state/store";
 import { explainWritesOff, runWrite } from "./runWrite";
 
 const mocked = vi.mocked(api, true);
 
-const toasts = () => useStore.getState().toasts;
+const toasts = () => shownToasts();
 const messages = () => toasts().map((t) => [t.kind, t.message]);
 
 const ASSIGNED: WriteOutcome = {

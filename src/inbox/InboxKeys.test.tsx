@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { shownToasts } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
@@ -139,7 +140,7 @@ describe("the open inbox's keys", () => {
 
       await userEvent.keyboard("m");
 
-      await waitFor(() => expect(useStore.getState().toasts.some((t) => t.message.includes("Disk full"))).toBe(true));
+      await waitFor(() => expect(shownToasts().some((t) => t.message.includes("Disk full"))).toBe(true));
     });
   });
 

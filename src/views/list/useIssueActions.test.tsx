@@ -2,13 +2,14 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { shownToasts } from "@burrow/ui";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api } from "../../api";
 import { createQueryClient } from "../../queries/queryClient";
 import { SETTINGS_KEYS } from "../../queries/settings";
-import { resetStore, useStore } from "../../state/store";
+import { resetStore } from "../../state/store";
 import { connectionView } from "../../test/jira";
 import { behaviour, settings } from "../../test/settings";
 import { useIssueActions } from "./useIssueActions";
@@ -16,7 +17,7 @@ import { useIssueActions } from "./useIssueActions";
 const mocked = vi.mocked(api, true);
 
 const URL = "https://example.atlassian.net/browse/NW-1042";
-const toasts = () => useStore.getState().toasts.map((t) => [t.kind, t.message]);
+const toasts = () => shownToasts().map((t) => [t.kind, t.message]);
 
 async function renderActions(siteUrl: string) {
   mocked.connectionGet.mockResolvedValue(connectionView({ siteUrl }));

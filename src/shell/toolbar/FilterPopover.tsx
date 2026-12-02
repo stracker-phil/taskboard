@@ -1,7 +1,7 @@
 import { ListFilter, Lock } from "lucide-react";
 import { useId, useState, type RefObject } from "react";
 import { api, type Condition, type FilterOptions, type ListConditions, type LockedCondition, type Op } from "../../api";
-import { Popover } from "../../components/Popover";
+import { Popover } from "@burrow/ui";
 import { useNavGo, useSidebar } from "../../queries/sidebar";
 import { useFilterOptions, useListConditions, useRequestNarrowing } from "../../queries/views";
 import { issueCount, matchCount, useViewTotal } from "../viewTotal";
@@ -30,7 +30,7 @@ export function FilterPopover({ listId, viewId, anchor, dirty, onSave, onClose }
   const { data: conditions } = useListConditions(listId, viewId);
   const { data: options } = useFilterOptions(listId);
   return (
-    <Popover label="Filter" anchor={anchor} onClose={onClose} className="filter-popover">
+    <Popover label="Filter" anchor={anchor} onClose={onClose} boundary=".content-panel" className="filter-popover">
       {conditions && options ? <Editor key={`${listId}:${viewId}`} listId={listId} viewId={viewId} conditions={conditions} options={options} dirty={dirty} onSave={onSave} onClose={onClose} /> : null}
     </Popover>
   );

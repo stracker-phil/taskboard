@@ -2,6 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { shownToasts } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
@@ -9,7 +10,7 @@ import { api, type DropTarget, type GroupMark, type TransitionOption, type View,
 import { MenuHost } from "../components/menu";
 import { createQueryClient } from "../queries/queryClient";
 import { NO_NARROWING } from "../queries/views";
-import { resetStore, useStore } from "../state/store";
+import { resetStore } from "../state/store";
 import { boardColumn, boardData } from "../test/board";
 import { pointer } from "../test/drag";
 import { groupOf, row, viewData } from "../test/issues";
@@ -35,7 +36,7 @@ const TESTING: TransitionOption = { id: "32", statusId: "3", statusName: "In Tes
 const allowChanges = (on = true) => mocked.getSettings.mockResolvedValue(settings({ behaviour: behaviour({ allowJiraChanges: on }) }));
 const target = (key: string, action: string, mark: GroupMark | null = null, label = key): DropTarget => ({ key, label, action, mark });
 const answer = (targets: DropTarget[], note: string | null = null) => mocked.issueDropTargets.mockResolvedValue({ targets, note });
-const toasts = () => useStore.getState().toasts.map((t) => [t.kind, t.message]);
+const toasts = () => shownToasts().map((t) => [t.kind, t.message]);
 
 const copyOf = () => document.body.querySelector<HTMLElement>(".drag-copy");
 const zones = (state?: "ok" | "no" | "wait") => [...document.querySelectorAll<HTMLElement>(state ? `.drop-zone--${state}` : ".drop-zone")];
@@ -527,7 +528,7 @@ describe("dragging in the List", () => {
 
       expect(mocked.issueDrop).toHaveBeenCalledWith("1", "status", "b");
       await waitFor(() => expect(toasts()).toEqual([["success", "Moved NW-1042 to In Review"]]));
-      expect(useStore.getState().toasts[0].action?.label).toBe("Change back to In Progress");
+      expect(shownToasts()[0].action?.label).toBe("Change back to In Progress");
     });
 
     it("opens a status menu with the moves when Jira needs a choice", async () => {

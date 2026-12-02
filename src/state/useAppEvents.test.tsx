@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { shownToasts } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
@@ -135,7 +136,7 @@ describe("useAppEvents launch events", () => {
 
     await mountEvents();
 
-    await waitFor(() => expect(useStore.getState().toasts).toMatchObject([{ kind: "error", message: "No such issue DEMO-404" }]));
+    await waitFor(() => expect(shownToasts()).toMatchObject([{ kind: "error", message: "No such issue DEMO-404" }]));
   });
 });
 

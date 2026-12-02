@@ -2,11 +2,12 @@ import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { shownToasts } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
 import { api } from "../api";
-import { resetStore, useStore } from "../state/store";
+import { resetStore } from "../state/store";
 import { createQueryClient } from "./queryClient";
 import { useViewBoard, useViewRows } from "./views";
 
@@ -18,7 +19,7 @@ function wrapper({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
-const toasts = () => useStore.getState().toasts.map((t) => t.message);
+const toasts = () => shownToasts().map((t) => t.message);
 
 beforeEach(() => {
   vi.clearAllMocks();

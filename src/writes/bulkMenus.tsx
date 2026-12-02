@@ -4,7 +4,7 @@ import { PriorityFlag } from "../components/issue/PriorityFlag";
 import { StatusSquare } from "../components/issue/StatusSquare";
 import { openMenu, type MenuAt, type MenuEntry } from "../components/menu";
 import { attempt } from "../state/requests";
-import { useStore } from "../state/store";
+import { toast } from "../components/Toasts";
 
 const issues = (n: number) => (n === 1 ? "1 issue" : `${n} issues`);
 
@@ -16,7 +16,7 @@ export async function runBulk(changes: IssueChange[], what: string, total: numbe
   const kind = outcome.refused === 0 ? "success" : outcome.changed === 0 ? "error" : "info";
   const reverse = outcome.reverse;
   const action = reverse ? { label: "Change back", run: () => void runBulk(reverse, "Changed back", reverse.length) } : undefined;
-  useStore.getState().toast(kind, outcome.done, action);
+  toast(kind, outcome.done, action);
 }
 
 /** A menu that waits for its choices: `busy` marks its button while Jira answers. */

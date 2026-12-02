@@ -2,6 +2,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useOverlay } from "@burrow/ui";
 import { api, toAppError, type SpaceNode, type SpaceUpdate } from "../api";
 import { SIDEBAR_KEY } from "../queries/sidebar";
 import { fail } from "../state/store";
@@ -80,6 +81,7 @@ export function SpaceFields({ space, clientOnly = false }: { space: SpaceNode; c
  *  first. */
 export function SpacePopover({ space, onClose }: { space: SpaceNode; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
+  useOverlay("popover", ref);
   const titleId = useId();
   const onCloseRef = useRef(onClose);
   useEffect(() => {

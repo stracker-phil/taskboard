@@ -1,4 +1,4 @@
-import { Modal } from "../components/Modal";
+import { Modal } from "@burrow/ui";
 import { SpaceSettings } from "../components/settings/spaces/SpaceSettings";
 import { useSidebar } from "../queries/sidebar";
 import { useStore } from "../state/store";

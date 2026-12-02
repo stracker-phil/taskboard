@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { shownToasts } from "@burrow/ui";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
@@ -11,7 +12,7 @@ const mocked = vi.mocked(api, true);
 const SAVED: ViewPlace = { scrollTop: 320, toggled: { "status:done": true }, collapsedParents: [], selectedId: "10042", peekOpen: true };
 const KEY = "11:101";
 const place = () => useStore.getState().places[KEY];
-const toasts = () => useStore.getState().toasts.map((t) => [t.kind, t.message]);
+const toasts = () => shownToasts().map((t) => [t.kind, t.message]);
 
 beforeEach(() => {
   vi.clearAllMocks();

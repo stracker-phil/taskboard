@@ -3,13 +3,11 @@ import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { api } from "../../api";
 import { useCommandKeys } from "../../commands";
 import { SettingsWindow, type SettingsRequest } from "../../components/settings/SettingsWindow";
-import { ConfirmHost } from "../../components/ConfirmSheet";
 import { MenuHost } from "../../components/menu";
 import { Toasts } from "../../components/Toasts";
-import { TooltipHost } from "../../components/TooltipHost";
 import { useErrorToasts } from "../../lib/useErrorToasts";
 import { useAppearance } from "../../lib/theme";
-import { trackWindowFocus } from "@burrow/ui";
+import { ConfirmHost, TooltipHost, trackWindowFocus } from "@burrow/ui";
 import { queryClient as defaultClient } from "../../queries/queryClient";
 import { useEvents } from "../../queries/useEvents";
 

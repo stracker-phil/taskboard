@@ -1,5 +1,6 @@
 import { Check, ChevronDown, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { isTopOverlay, useOverlay } from "@burrow/ui";
 import type { Choice } from "../../api";
 
 interface Props {
@@ -23,15 +24,29 @@ export function ValuePicker({ id, choices, selected, onChange, placeholder = "Ch
   const [leading, setLeading] = useState<string[]>([]);
   const rootRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const fieldRef = useRef<HTMLButtonElement>(null);
+  useOverlay("popover", panelRef, open);
 
   useEffect(() => {
     if (!open) return;
     searchRef.current?.focus();
-    const close = (e: MouseEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+    const onPress = (e: MouseEvent) => {
+      if (isTopOverlay(panelRef.current) && !rootRef.current?.contains(e.target as Node)) setOpen(false);
     };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
+    // Capture phase, stopped here: the sheet or popover the picker sits in stays open.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.isComposing || !isTopOverlay(panelRef.current)) return;
+      e.stopPropagation();
+      setOpen(false);
+      fieldRef.current?.focus();
+    };
+    document.addEventListener("mousedown", onPress);
+    window.addEventListener("keydown", onKey, true);
+    return () => {
+      document.removeEventListener("mousedown", onPress);
+      window.removeEventListener("keydown", onKey, true);
+    };
   }, [open]);
 
   const names = selected.map((value) => choices.find((c) => c.id === value)?.name ?? value);
@@ -44,6 +59,7 @@ export function ValuePicker({ id, choices, selected, onChange, placeholder = "Ch
   return (
     <div ref={rootRef} className="value-picker">
       <button
+        ref={fieldRef}
         id={id}
         type="button"
         className="condition-row__value value-picker__field"
@@ -60,7 +76,7 @@ export function ValuePicker({ id, choices, selected, onChange, placeholder = "Ch
         <ChevronDown size={13} strokeWidth={2} aria-hidden="true" />
       </button>
       {open && (
-        <div className="value-picker__panel">
+        <div ref={panelRef} className="value-picker__panel">
           <label className="value-picker__search">
             <Search size={13} strokeWidth={2} aria-hidden="true" />
             <input ref={searchRef} aria-label="Search values" placeholder="Search" value={search} onChange={(e) => setSearch(e.target.value)} />

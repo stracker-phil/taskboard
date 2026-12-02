@@ -2,6 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { shownToasts } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
@@ -9,7 +10,7 @@ import { api, type Behaviour } from "../api";
 import { installCommands } from "../commands";
 import { MenuHost } from "../components/menu";
 import { createQueryClient } from "../queries/queryClient";
-import { resetStore, useStore } from "../state/store";
+import { resetStore } from "../state/store";
 import { issueDetail } from "../test/issues";
 import { behaviour, settings } from "../test/settings";
 import { PriorityMenuButton } from "./PriorityMenuButton";
@@ -28,7 +29,7 @@ function renderButton() {
 const allowChanges = (patch: Partial<Behaviour> = {}) =>
   mocked.getSettings.mockResolvedValue(settings({ behaviour: behaviour({ allowJiraChanges: true, ...patch }) }));
 const PRIORITIES = ["Highest", "High", "Medium", "Low", "Lowest"].map((name, i) => ({ name, level: i + 1 }));
-const toasts =() => useStore.getState().toasts.map((t) => [t.kind, t.message]);
+const toasts =() => shownToasts().map((t) => [t.kind, t.message]);
 
 async function openMenu() {
   renderButton();

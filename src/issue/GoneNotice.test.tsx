@@ -2,13 +2,14 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { shownToasts } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
 import { api } from "../api";
 import { formatLocalDate } from "../lib/time";
 import { createQueryClient } from "../queries/queryClient";
-import { resetStore, useStore } from "../state/store";
+import { resetStore } from "../state/store";
 import { issueDetail } from "../test/issues";
 import { pinItem, pins } from "../test/pins";
 import { GoneNotice } from "./GoneNotice";
@@ -54,7 +55,7 @@ describe("GoneNotice", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Remove from cache" }));
 
-    await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not remove it from the cache: Disk full"));
+    await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not remove it from the cache: Disk full"));
     expect(onRemoved).not.toHaveBeenCalled();
   });
 
@@ -82,7 +83,7 @@ describe("GoneNotice", () => {
 
       await userEvent.click(await screen.findByText("Remove bookmark"));
 
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not remove the bookmark: Disk full"));
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not remove the bookmark: Disk full"));
     });
   });
 });

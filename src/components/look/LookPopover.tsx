@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import { useState, type CSSProperties, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { Popover } from "../Popover";
+import { Popover } from "@burrow/ui";
 import { LookEditor } from "./LookEditor";
 import type { Look } from "./Tile";
 

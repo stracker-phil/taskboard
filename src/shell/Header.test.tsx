@@ -2,13 +2,14 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { shownToasts } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
 import { api } from "../api";
 import { runPageAction } from "../commands/pageActions";
 import { createQueryClient } from "../queries/queryClient";
-import { resetStore, useStore } from "../state/store";
+import { resetStore } from "../state/store";
 import { connectionView } from "../test/jira";
 import { listTarget, pinItem, pins } from "../test/pins";
 import { space } from "../test/spaces";
@@ -234,7 +235,7 @@ describe("Header", () => {
 
       await userEvent.click(await screen.findByRole("button", { name: /Open in Jira/ }));
 
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not open Jira: No browser"));
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not open Jira: No browser"));
     });
   });
 });

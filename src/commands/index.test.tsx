@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Modal, useOverlay } from "@burrow/ui";
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
@@ -25,11 +27,17 @@ function takeIssueKeys() {
   return handlers;
 }
 
-async function renderKeys() {
+function Overlay({ kind }: { kind: "sheet" | "popover" }) {
+  useOverlay(kind);
+  return null;
+}
+
+async function renderKeys(overlay: ReactNode = null) {
   render(
     <>
       <Keys />
       <input type="checkbox" aria-label="Pick NW-1001" />
+      {overlay}
     </>,
   );
   await waitFor(() => expect(mocked.listen).toHaveBeenCalledWith("keybindings_changed", expect.any(Function)));
@@ -60,16 +68,17 @@ describe("keys behind an overlay", () => {
   beforeEach(() => resetStore());
 
   afterEach(() => {
-    document.body.querySelectorAll('[role="dialog"], [role="alertdialog"]').forEach((el) => el.remove());
     resetStore();
   });
 
-  it.each(["dialog", "alertdialog"])("a plain key does nothing to the row behind an open %s and keeps its default", async (role) => {
+  it.each([
+    ["sheet", <Overlay key="s" kind="sheet" />],
+    ["popover", <Overlay key="p" kind="popover" />],
+    ["dialog", <Modal key="d" onClose={() => {}} label="Rename"><button type="button">OK</button></Modal>],
+    ["alert dialog", <Modal key="a" role="alertdialog" onClose={() => {}} label="Delete"><button type="button">OK</button></Modal>],
+  ])("a plain key does nothing to the row behind an open %s and keeps its default", async (_name, overlay) => {
     const handlers = takeRowKeys();
-    await renderKeys();
-    const overlay = document.createElement("div");
-    overlay.setAttribute("role", role);
-    document.body.append(overlay);
+    await renderKeys(overlay);
 
     const unhandled = fireEvent.keyDown(document.body, { key: "i" });
     fireEvent.keyDown(document.body, { key: "j" });
@@ -81,10 +90,7 @@ describe("keys behind an overlay", () => {
 
   it("a ⌘ key still runs while a dialog is open", async () => {
     const handlers = takeRowKeys();
-    await renderKeys();
-    const overlay = document.createElement("div");
-    overlay.setAttribute("role", "dialog");
-    document.body.append(overlay);
+    await renderKeys(<Modal onClose={() => {}} label="Rename"><button type="button">OK</button></Modal>);
 
     const unhandled = fireEvent.keyDown(document.body, { key: "c", metaKey: true, shiftKey: true });
 

@@ -1,12 +1,13 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
+import { shownToasts } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
 import { api, type Behaviour, type IssueDetail } from "../api";
 import { createQueryClient } from "../queries/queryClient";
-import { resetStore, useStore } from "../state/store";
+import { resetStore } from "../state/store";
 import { issueDetail } from "../test/issues";
 import { behaviour, settings } from "../test/settings";
 import { EditableTitle, requestRename } from "./EditableTitle";
@@ -15,7 +16,7 @@ const mocked = vi.mocked(api, true);
 
 const OLD = "Checkout: address validation for DACH postcodes";
 const NEW = "Checkout: validate DACH postcodes";
-const toasts = () => useStore.getState().toasts.map((t) => [t.kind, t.message]);
+const toasts = () => shownToasts().map((t) => [t.kind, t.message]);
 const allowChanges = (patch: Partial<Behaviour> = {}) =>
   mocked.getSettings.mockResolvedValue(settings({ behaviour: behaviour({ allowJiraChanges: true, ...patch }) }));
 

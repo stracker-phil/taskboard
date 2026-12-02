@@ -2,7 +2,7 @@ import { useRef, useState, type MouseEvent } from "react";
 import { api } from "../api";
 import { openContextMenu } from "../components/menu";
 import { attempt } from "../state/requests";
-import { useStore } from "../state/store";
+import { toast } from "../components/Toasts";
 
 /** What an attachment's tile and an inline image need: its id, name and the address on the Jira site, if any. */
 export interface AttachmentRef {
@@ -13,7 +13,6 @@ export interface AttachmentRef {
 
 /** One attachment's actions and context menu; `loading` covers Rust's download, and a request while one runs is ignored. */
 export function useAttachmentActions(issueId: string, { id, filename, url }: AttachmentRef) {
-  const toast = useStore((s) => s.toast);
   const [loading, setLoading] = useState(false);
   const busy = useRef(false);
   const whileLoading = <T>(request: () => Promise<T>, failure: string) => {

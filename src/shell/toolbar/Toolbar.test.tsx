@@ -2,6 +2,7 @@ import { act, cleanup, render, screen, waitFor, within } from "@testing-library/
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { shownToasts } from "@burrow/ui";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
@@ -450,7 +451,7 @@ describe("Toolbar view drafts", () => {
 
       await userEvent.click(await screen.findByRole("button", { name: "Save View" }));
 
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.kind)).toContain("error"));
+      await waitFor(() => expect(shownToasts().map((t) => t.kind)).toContain("error"));
       expect(screen.getByRole("button", { name: "Save View" })).toBeInTheDocument();
       expect(meChip()).toHaveAttribute("aria-pressed", "true");
     });
@@ -774,7 +775,7 @@ describe("Toolbar person chip", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: "Save View" }));
 
-    await waitFor(() => expect(useStore.getState().toasts.map((t) => t.kind)).toContain("error"));
+    await waitFor(() => expect(shownToasts().map((t) => t.kind)).toContain("error"));
     expect(screen.getByRole("button", { name: "Save View" })).toBeInTheDocument();
     expect(personChip()).toHaveTextContent("Sam");
   });
@@ -905,7 +906,7 @@ describe("Toolbar Me mode", () => {
 
       await userEvent.click(await (await popover()).findByRole("button", { name: "Mentioned in a comment" }));
 
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.kind)).toContain("error"));
+      await waitFor(() => expect(shownToasts().map((t) => t.kind)).toContain("error"));
     });
 
     it("opens the Me Mode settings from Fields…", async () => {

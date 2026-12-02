@@ -2,18 +2,18 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ConfirmHost, shownToasts } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
 import { api, type Layout } from "../api";
-import { ConfirmHost } from "../components/ConfirmSheet";
 import { MenuHost } from "../components/menu";
 import { installCommands, useCommandKeys } from "../commands";
 import { runPageAction } from "../commands/pageActions";
 import { getCommand } from "../commands/registry";
 import { paletteMenus } from "../palette/menus";
 import { createQueryClient } from "../queries/queryClient";
-import { resetStore, useStore } from "../state/store";
+import { resetStore } from "../state/store";
 import { pinItem, pins, viewTarget } from "../test/pins";
 import { behaviour, settings } from "../test/settings";
 import { view } from "../test/views";
@@ -182,7 +182,7 @@ describe("ViewTabs", () => {
 
       await userEvent.click(within(screen.getByRole("menu", { name: "New view" })).getByRole("menuitem", { name: /^Board/ }));
 
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not add the view: Disk full"));
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not add the view: Disk full"));
       expect(mocked.navGo).not.toHaveBeenCalled();
     });
   });
@@ -351,7 +351,7 @@ describe("ViewTabs", () => {
 
       drag(screen.getByRole("tab", { name: "List" }), 10, 290);
 
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not move the view: Disk full"));
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not move the view: Disk full"));
     });
   });
 
@@ -454,7 +454,7 @@ describe("ViewTabs", () => {
 
         await userEvent.click(within(dialog).getByRole("radio", { name: "Red" }));
 
-        await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not change the view's icon: Disk full"));
+        await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not change the view's icon: Disk full"));
       });
     });
 
@@ -527,7 +527,7 @@ describe("ViewTabs", () => {
 
         await choose("Bookmark View");
 
-        await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not bookmark the view: Disk full"));
+        await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not bookmark the view: Disk full"));
       });
     });
 
@@ -540,7 +540,7 @@ describe("ViewTabs", () => {
 
       await waitFor(() => expect(mocked.copyText).toHaveBeenCalledWith("taskboard-debug://level/11/102"));
       expect(mocked.appLink).toHaveBeenCalledWith({ kind: "level", listId: LIST.listId, viewId: 102 });
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Copied the Taskboard link to Sprint board"));
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Copied the Taskboard link to Sprint board"));
     });
 
     it("checks the view's current layout in the Layout group", async () => {
@@ -640,7 +640,7 @@ describe("ViewTabs", () => {
       await choose("Delete");
       await userEvent.click(await screen.findByRole("button", { name: "Delete View" }));
 
-      await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not delete the view: Disk full"));
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not delete the view: Disk full"));
       expect(mocked.navGo).not.toHaveBeenCalled();
     });
   });
@@ -750,7 +750,7 @@ describe("ViewTabs", () => {
 
         run("view.layout.table");
 
-        await waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Could not change the layout: Disk full"));
+        await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not change the layout: Disk full"));
       });
 
       it("offers the actions of the Space's layouts only", async () => {
