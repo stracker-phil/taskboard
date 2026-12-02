@@ -36,6 +36,9 @@ These rules hold everywhere in the code. Keep them when you change things.
     nothing in the repo carries real data ([`demo-data.md`](../.claude/rules/demo-data.md)).
 12. **Local first** ([ADR 0013](adr/0013-network-only-to-listed-hosts.md)): offline by default, network only
     to listed hosts, tokens in the Keychain.
+13. **Shared code comes from Burrow** ([ADR 0077](adr/0077-shared-code-comes-from-burrow.md)): `@burrow/ui`,
+    `burrow-core` and `burrow-tauri` at a pinned tag; Taskboard keeps one thin wrapper where it adds its texts,
+    log, store or `AppError`, never a copy.
 
 ## Process model
 

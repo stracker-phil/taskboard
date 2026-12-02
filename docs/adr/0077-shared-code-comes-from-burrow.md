@@ -1,0 +1,41 @@
+# 0077. Shared code comes from Burrow at a pinned tag
+
+## Status
+
+Accepted (2026-12-02). Owner's request.
+
+## Context
+
+Taskboard carried its own copies of code the family's apps share: the palette and controls CSS, menus, sheets,
+toasts, key handling, page commands, the Settings kit, the query client, the JSON store, the instance lock and
+socket, the command bus and the menu bar. Most of Burrow (`../burrow`, `github.com/stracker-phil/burrow`), the
+family's shared library, was built from these copies; the other apps carry their own, drifting copies of the same
+pieces.
+
+## Decision
+
+- Taskboard depends on Burrow at a release tag: `@burrow/ui` (`package.json`, TypeScript source compiled by the
+  app's Vite and Vitest) and `burrow-core` / `burrow-tauri` (`src-tauri/Cargo.toml`, git dependencies). A local
+  path pin is for working on both at once and never committed.
+- Where Taskboard has a copy of a Burrow module, the copy goes and Burrow's export takes its place. What Taskboard
+  adds (its texts, its log, its store, `AppError`) stays in one thin wrapper at the old path, so pages import the
+  wrapper and an upgrade touches one file.
+- Shared modules never see `AppError`: each returns its own error, and `error.rs` converts it once
+  (`From<SaveError>`, `From<BusError>`, `From<KeyError>`).
+- `src/test-setup.ts` resets Burrow's window state (menu, toasts, questions, overlays, page commands) after
+  every test.
+- An upgrade is one step, "Update Burrow to X.Y.Z", following the migration notes in Burrow's `CHANGELOG.md`.
+- Where Burrow's look differs from Taskboard's, Burrow's default wins and `docs/ux.md` follows.
+- A module that does not fit is changed in Burrow, released as a new tag, and adopted from there; Taskboard
+  never patches Burrow's code.
+- Rejected: copying Burrow's files into the repo (the drift this ends); a path dependency on the sibling folder
+  (a fresh clone could not build).
+
+## Consequences
+
+- Building needs network access to GitHub once per new tag (Cargo and bun cache it). The no-network decision
+  (ADR 0013) is about what the running app reaches, not the build.
+- `burrow-tauri` brings `tauri-plugin-autostart` into the build even while Taskboard does not register it.
+- Taskboard's look and key labels follow the family's (`⇧⌘K`, the accent menu highlight).
+- The adoption runs module by module (`docs/plan/adopt-burrow.md`); until it ends, some modules are Burrow's and
+  some still Taskboard's.

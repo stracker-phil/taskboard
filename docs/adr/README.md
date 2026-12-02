@@ -87,5 +87,6 @@ table are Taskboard's.
 | [0074](0074-the-owners-days-come-from-rust.md) | The owner's days come from Rust; the page formats with Intl | Accepted (2026-11-12) |
 | [0075](0075-attachments-download-to-the-owners-folders.md) | Attachments download to the owner's folders on request (amends 0035) | Accepted (2026-11-16) |
 | [0076](0076-issue-links-always-relate.md) | Issue links always “relate”; keys in comments become links | Accepted (2026-11-18) |
+| [0077](0077-shared-code-comes-from-burrow.md) | Shared code comes from Burrow at a pinned tag | Accepted (2026-12-02) |
 
 Open: integrations with Daybook and TimeTracker.

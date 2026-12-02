@@ -5,6 +5,7 @@
     "": {
       "name": "taskboard",
       "dependencies": {
+        "@burrow/ui": "github:stracker-phil/burrow#v0.3.0",
         "@tanstack/react-query": "^5",
         "@tanstack/react-virtual": "^3.14.23",
         "@tauri-apps/api": "^2",
@@ -76,6 +77,8 @@
     "@babel/types": ["@babel/types@7.29.11", "", { "dependencies": { "@babel/helper-string-parser": "^7.29.11", "@babel/helper-validator-identifier": "^7.29.7" } }, "sha512-WCsemW40Cpc6gouC1SrY6PBaZ+oLRlEVY9XBvZBI7il/HyUrb2nJ505wE1MHEFyDZNnrWDEuy4jL50WVHfTTSQ=="],
 
     "@bramus/specificity": ["@bramus/specificity@2.4.3", "", { "dependencies": { "css-tree": "^3.2.1" }, "bin": { "specificity": "bin/cli.js" } }, "sha512-0GEz8qJWokkUVYQYRukmkSHIFNoBH8QTreeHrAFbvz1XFYc3Y+puhMs8PQ5x8GNugiC2l5jvDBXKLbBIByeSBw=="],
+
+    "@burrow/ui": ["@burrow/ui@github:stracker-phil/burrow#2d4bef8", { "peerDependencies": { "@tanstack/react-query": "^5", "lucide-react": "^1.57.0", "react": "^19.1.0", "react-dom": "^19.1.0" }, "optionalPeers": ["@tanstack/react-query"] }, "stracker-phil-burrow-2d4bef8", "sha512-Jtxhc3SxlyP17YVAoF+amGekM4lze9XUVwHitXDkEyMHMFzYUOSG0sqs+PGD420ODv21ADnONYfk4LjVDjhKDg=="],
 
     "@cacheable/memory": ["@cacheable/memory@2.2.0", "", { "dependencies": { "@cacheable/utils": "^2.5.0", "@keyv/bigmap": "^1.3.1", "hookified": "^1.15.1", "keyv": "^5.6.0" } }, "sha512-CTLKqLItRCEixEAewD3/j9DB3/o96gpTPD4eJ1v+DGOlxZRZncRQkGYqqnAGCscYd6RNeXfGeiuCphsPtqyIfQ=="],
 
