@@ -60,7 +60,7 @@ Swift, `screencapture`).
 | Goal | Start here |
 |---|---|
 | A new command or shortcut | `src-tauri/src/bus/`, the menu table in `src-tauri/src/menu/`, `src/commands/` for page keys, `docs/ux.md` → Keys |
-| A new setting | the `Settings` model in `src-tauri/src/store/`, a row on a page in `src/components/settings/` with its entry in the page's `rows` (`SETTINGS_PAGES` in `pages.tsx`) |
+| A new setting | the `Settings` model in `src-tauri/src/store/`, a row on a page in `src/components/settings/` with its entry in the page's `rows` (`settingsPages` in `pages.tsx`) |
 | A new Tauri command | the feature's `commands.rs`, `handlers.rs`, `src/api/index.ts`, `src/test/apiMock.ts` |
 | A new CLI subcommand | `src-tauri/src/cli/`, `src-tauri/src/remote/` |
 | A new color | a token in every palette under `src/styles/palettes/` |

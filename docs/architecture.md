@@ -221,7 +221,7 @@ src/
                              confirmations, menus, pop-up buttons, segmented controls and the appearance (`useAppearance`) come
                              from @burrow/ui directly)
   components/settings/       the Settings pages on @burrow/ui's Settings kit (`SettingsWindow`, blocks, commit fields,
-                             `ShortcutsPage`, `AboutPage`, `DiagnosticsGroups`); pages.tsx the page list (`SETTINGS_PAGES`)
+                             `ShortcutsPage`, `AboutPage`, `DiagnosticsGroups`); pages.tsx the page list (`settingsPages`)
   windows/<name>/ lib/ styles/ test/
 docs/                        this folder; adr/ holds the decision records; plan/ (gitignored) the steps
 scripts/*.sh scripts/dev/    release, install, stop, signing, clean build; the dev loop

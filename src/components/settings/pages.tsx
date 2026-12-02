@@ -1,6 +1,7 @@
 /** The Settings pages in list order and the rows the search finds on them; ids are what `open_settings` names. */
 import { Activity, Bell, CircleDot, FolderKanban, Info, Keyboard, LayoutGrid, Palette, PlugZap, RefreshCw, ShieldCheck, SlidersHorizontal, TextCursorInput, Users, type LucideIcon } from "lucide-react";
 import { listPageCommands, type SettingsPage, type SettingsRow } from "@burrow/ui";
+import type { MenuKey } from "../../api";
 import { AppearancePage } from "./AppearancePage";
 import { AboutPage } from "./AboutPage";
 import { BehaviorPage } from "./BehaviorPage";
@@ -58,9 +59,10 @@ const NOTIFICATION_ROWS: readonly SettingsRow[] = [
 
 const pageIcon = (Icon: LucideIcon) => <Icon size={14} />;
 
-/* spaces.keywords: the search finds a Space's own settings, which open from its row.
-   shortcuts.rows: a getter, read on every search, as the commands register after this module loads. */
-export const SETTINGS_PAGES: readonly SettingsPage[] = [
+/** The pages; `menuKeys` (the menu's fixed keys) join the Shortcuts page's search rows.
+ *  spaces.keywords: the search finds a Space's own settings, which open from its row.
+ *  shortcuts.rows: a getter, read on every search, as the commands register after this module loads. */
+export const settingsPages = (menuKeys: readonly MenuKey[]): readonly SettingsPage[] => [
   { id: "connection", group: "Jira", title: "Connection", icon: pageIcon(PlugZap), keywords: ["account", "login"], rows: CONNECTION_ROWS, component: ConnectionPage },
   {
     id: "privacy",
@@ -122,7 +124,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
     icon: pageIcon(Keyboard),
     keywords: ["keys", "keyboard"],
     get rows() {
-      return shortcutRows(listPageCommands());
+      return shortcutRows(listPageCommands(), menuKeys);
     },
     component: ShortcutsPage,
   },
@@ -140,3 +142,6 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
     component: AboutPage,
   },
 ];
+
+/** The pages without the menu's keys: for their list and ids, which don't depend on them. */
+export const SETTINGS_PAGES = settingsPages([]);

@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { api } from "../../api";
 import { useCommandKeys } from "../../commands";
-import { SETTINGS_PAGES } from "../../components/settings/pages";
-import { useLoadedMenuKeys } from "../../components/settings/ShortcutsPage";
+import { SETTINGS_PAGES, settingsPages } from "../../components/settings/pages";
 import {
   ConfirmHost,
   MenuHost,
@@ -17,7 +16,7 @@ import {
 import { Toasts } from "../../components/Toasts";
 import { useErrorToasts } from "../../lib/useErrorToasts";
 import { queryClient as defaultClient } from "../../queries/queryClient";
-import { useSettings } from "../../queries/settings";
+import { useMenuKeys, useSettings } from "../../queries/settings";
 import { useEvents } from "../../queries/useEvents";
 
 /** What the window shows: a page id or `<page>/<detail>`, and the row to reveal there (a new object per ask). */
@@ -47,7 +46,8 @@ function useOpenSettingsEvents(open: (id: string) => void) {
 
 function SettingsRoot() {
   const [shown, setShown] = useState(initialShown);
-  useLoadedMenuKeys();
+  const { data: menuKeys } = useMenuKeys();
+  const pages = useMemo(() => settingsPages(menuKeys ?? []), [menuKeys]);
   const openId = useCallback((id: string) => setShown(shownFor(id)), []);
   const openPage = useCallback((page: string) => setShown({ page }), []);
   useOpenSettingsEvents(openId);
@@ -60,7 +60,7 @@ function SettingsRoot() {
 
   return (
     <>
-      <SettingsWindow pages={SETTINGS_PAGES} page={shown.page} onPageChange={openPage} reveal={shown.reveal} />
+      <SettingsWindow pages={pages} page={shown.page} onPageChange={openPage} reveal={shown.reveal} />
       <Toasts />
       <TooltipHost />
       <MenuHost />

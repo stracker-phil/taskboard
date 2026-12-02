@@ -957,7 +957,7 @@ differ from Taskboard's earlier own. The surfaces come from the palette's `--set
   list of matching pages and rows, ranked like the palette; a row hit shows two lines, the page as listed and the
   row's title. ↩ or a click opens the page scrolled to the row and washes it once in the accent
   (`--motion-highlight`), again on every pick; Esc clears the search. Each page lists its rows in
-  `components/settings/pages.tsx` (`SETTINGS_PAGES`, `rows`: the `anchor` of a `Group` or `Row`, its title as shown,
+  `components/settings/pages.tsx` (`settingsPages`, `rows`: the `anchor` of a `Group` or `Row`, its title as shown,
   `keywords`, `under`); `components/settings/searchIndex.test.tsx` runs @burrow/ui's `settingsIndexProblems` on
   every page and fails when an anchor and its entry drift apart. Rows that show data have no anchor.
 - **No headline repeats the one above it**: a group that would repeat its page's title has no heading.

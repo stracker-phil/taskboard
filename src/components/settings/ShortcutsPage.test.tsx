@@ -2,11 +2,12 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ConfirmHost, registerPageCommands } from "@burrow/ui";
+import { ConfirmHost, registerPageCommands, resetPageCommands } from "@burrow/ui";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, type MenuKey } from "../../api";
+import { installCommands } from "../../commands";
 import type { Command } from "../../commands/registry";
 import { createQueryClient } from "../../queries/queryClient";
 import { resetStore } from "../../state/store";
@@ -68,7 +69,10 @@ beforeEach(() => {
   unregister = registerPageCommands(commands);
 });
 
-afterEach(() => unregister());
+afterEach(() => {
+  unregister();
+  resetPageCommands();
+});
 
 describe("ShortcutsPage", () => {
   describe("grouping", () => {
@@ -141,14 +145,19 @@ describe("ShortcutsPage", () => {
   });
 
   describe("shortcutRows", () => {
-    it("names every command by its id and every listed menu key by its title", async () => {
-      await renderPage();
-
-      const rows = shortcutRows(commands);
+    it("names every command by its id and every listed menu key by its title", () => {
+      const rows = shortcutRows(commands, menuKeys);
 
       expect(rows).toContainEqual({ id: "search.open", title: "Open Search" });
       expect(rows).toContainEqual({ id: "menu-key:sync:refresh", title: "Refresh" });
       expect(rows).not.toContainEqual({ id: "menu-key:view:toggleSidebar", title: "Toggle Sidebar" });
+    });
+
+    it("takes the menu rows from the keys it is given", () => {
+      const rows = shortcutRows(commands, []);
+
+      expect(rows).toContainEqual({ id: "search.open", title: "Open Search" });
+      expect(rows.filter((row) => row.id.startsWith("menu-key:"))).toEqual([]);
     });
   });
 
@@ -310,6 +319,20 @@ describe("ShortcutsPage", () => {
       await renderPage();
 
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("shows no alert and no row for the Back fallback with Taskboard's own commands", async () => {
+      unregister();
+      installCommands("main");
+      render(
+        <QueryClientProvider client={createQueryClient()}>
+          <ShortcutsPage />
+        </QueryClientProvider>,
+      );
+      await screen.findByRole("button", { name: "Record shortcut for Close the preview, drop the picked issues or go back" });
+
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(screen.queryByText("Back from the Issue view")).not.toBeInTheDocument();
     });
 
     it("shows no alert for a key that sibling scopes share", async () => {

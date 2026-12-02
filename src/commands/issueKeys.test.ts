@@ -553,6 +553,30 @@ describe("issue keys", () => {
 
       expect(press("Escape")?.id).toBe("peek.close");
     });
+
+    it("drops or closes with peek.close, not back, while the Issue view is open with the peek or picks waiting", () => {
+      register(handlers({ hasPicks: () => true, peekOpen: () => true }));
+      useStore.getState().openIssue("10042", { listId: 1, viewId: 1 });
+
+      expect(press("Escape")?.id).toBe("peek.close");
+    });
+
+    it("goes back with the key peek.close is rebound to, and no longer with Escape", () => {
+      setBindingOverrides({ "peek.close": "Q" });
+      register(handlers({ peekOpen: () => false }));
+      useStore.getState().openIssue("10042", { listId: 1, viewId: 1 });
+
+      expect(press("q")?.id).toBe("issue.back");
+      expect(press("Escape")).toBeNull();
+    });
+
+    it("keeps the rebound key for the peek while it is open", () => {
+      setBindingOverrides({ "peek.close": "Q" });
+      register(handlers());
+      useStore.getState().openIssue("10042", { listId: 1, viewId: 1 });
+
+      expect(press("q")?.id).toBe("peek.close");
+    });
   });
 
   describe("copy key (⌘C)", () => {

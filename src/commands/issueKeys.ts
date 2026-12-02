@@ -85,7 +85,7 @@ export const ISSUE_KEY_COMMANDS: Command[] = [
   // closes the preview, so the two never wait at once.
   {
     id: "peek.close",
-    title: "Close the preview or drop the picked issues",
+    title: "Close the preview, drop the picked issues or go back",
     scope: "issues",
     defaultBinding: "Escape",
     skipInText: true,
@@ -114,7 +114,8 @@ export const ISSUE_KEY_COMMANDS: Command[] = [
     id: "issue.back",
     title: "Back from the Issue view",
     scope: "issues",
-    defaultBinding: "Escape",
+    // Escape while `peek.close` has nothing to close; a rebinding of that key moves this one too.
+    fallbackFor: "peek.close",
     // Escape in a text field (the find) clears or leaves it first.
     skipInText: true,
     when: () => useStore.getState().issueView !== null,

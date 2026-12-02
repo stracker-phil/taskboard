@@ -21,16 +21,6 @@ const SCOPE_ORDER = ["main", "issues", "inbox", "settings"];
 
 const MENU_GROUP = { id: "menu", title: "In the menu", description: "These keys belong to the app menu and can't be changed." };
 
-/** The menu's keys as the Settings window last loaded them: the search reads its rows outside React. */
-let loadedMenuKeys: readonly MenuKey[] = [];
-
-/** The menu's keys, kept for the Settings search too; the Settings window mounts it so search knows them early. */
-export function useLoadedMenuKeys(): readonly MenuKey[] {
-  const { data } = useMenuKeys();
-  if (data) loadedMenuKeys = data;
-  return data ?? loadedMenuKeys;
-}
-
 /** A menu key the page doesn't list as a command: neither a `page:` item nor a bus command a page command runs. */
 const ownKey = (key: MenuKey) => !key.command.startsWith("page:") && !Object.values(BUS_TWINS).includes(key.command);
 
@@ -65,8 +55,8 @@ function shortcutGroups(commands: readonly PageCommand[], bindings: Keybindings,
 }
 
 /** What the Settings search finds on the page: every row, by the same id as its anchor. */
-export function shortcutRows(commands: readonly PageCommand[]): SettingsRow[] {
-  return shortcutGroups(commands, {}, loadedMenuKeys).flatMap((group) => group.rows.map((row) => ({ id: row.id, title: row.title })));
+export function shortcutRows(commands: readonly PageCommand[], menuKeys: readonly MenuKey[]): SettingsRow[] {
+  return shortcutGroups(commands, {}, menuKeys).flatMap((group) => group.rows.map((row) => ({ id: row.id, title: row.title })));
 }
 
 /** A menu item holds the key, unless it is the command's own default (the sidebar key is the menu's too). Bus twins
@@ -98,7 +88,7 @@ function Conflicts({ bindings }: { bindings: Keybindings }) {
 export function ShortcutsPage() {
   const { data: bindings = {} } = useKeybindings();
   const commands = usePageCommands();
-  const menuKeys = useLoadedMenuKeys();
+  const { data: menuKeys = [] } = useMenuKeys();
   const save = (item: ShortcutItem, binding: string | null, takenFrom: string[]) => {
     const command = commands.find((candidate) => candidate.id === item.id);
     if (!command) return;

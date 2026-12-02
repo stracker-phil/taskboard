@@ -136,6 +136,16 @@ describe("SettingsApp", () => {
       expect(within(hit).getByText("Which issues")).toBeInTheDocument();
     });
 
+    it("finds a menu key of the Shortcuts page without that page having been opened", async () => {
+      mocked.menuKeys.mockResolvedValue([{ menu: "File", label: "Refresh", command: "sync:refresh", binding: "Mod+R" }]);
+      await renderSettings();
+      await waitFor(() => expect(mocked.menuKeys).toHaveBeenCalled());
+
+      await search("Refresh");
+
+      expect(await screen.findByRole("button", { name: "Refresh, Shortcuts" })).toBeInTheDocument();
+    });
+
     it("finds a row by one of its keywords", async () => {
       await renderSettings();
 

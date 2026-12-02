@@ -167,8 +167,8 @@ describe("default bindings of the main window", () => {
     expect(unparsable.map((c) => c.id)).toEqual([]);
   });
 
-  it("are unique per scope, except Escape, which the peek and the Issue view share and never offer together", () => {
-    expect(conflicts().map((c) => [c.binding, c.a.id, c.b.id])).toEqual([["Escape", "peek.close", "issue.back"]]);
+  it("are unique per scope", () => {
+    expect(conflicts().map((c) => [c.binding, c.a.id, c.b.id])).toEqual([]);
   });
 
   it("let the open notifications share J, K, M, Enter, Escape and ⇧⌘A with the issue list without a conflict", () => {
