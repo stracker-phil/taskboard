@@ -45,7 +45,7 @@ build's, and start with made-up demo data.
 | `bun run test` | Vitest and Rust unit tests pass |
 | `bun run lint` | exits 0: types drift check, `tsc`, ESLint, `clippy -D warnings` |
 | `cargo fmt --manifest-path src-tauri/Cargo.toml --check` | no differences |
-| `bun run release major\|minor\|patch` | on a clean tree: `Taskboard.app` in `src-tauri/target/release/bundle/`, installed, a "Release X.Y.Z" commit and a `vX.Y.Z` tag |
+| `bun run build:app` | `Taskboard (Debug).app` in `src-tauri/target/debug/bundle/macos/` |
 
 ## Adapt
 

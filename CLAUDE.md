@@ -5,19 +5,15 @@ issues into memory and shows them in a fast ClickUp-style UI; the few changes it
 work in progress or pending live in `docs/plan/` (gitignored); build only what the current step asks for.
 
 Taskboard is part of the owner's family of macOS apps and inherits its architecture, process and look from the
-family catalog (the `burrow:app-blueprint` skill from the Burrow plugin, `../burrow`). The sibling apps:
-
-- **Daybook** (`../daybook`): the command bus, extra windows, the menu bar
-- **TimeTracker** (`../timetracker`): SQLite with sqlx, undo, seeds, MCP
-- **DataBee** (`../databee`): plugins and ports
-- **Launcher** (`../project-launcher`): the Settings search, Settings → Shortcuts, the accent choice
-
-Read them; never write to them. Taskboard differs only where its job differs; each deviation has an ADR.
+family catalog (the `burrow` plugin's `app-blueprint` skill, `../burrow`). The sibling apps and what each is
+the reference for are in the skill's `references/apps.md`; they are sibling folders (`../<app>`). Shared code
+comes from Burrow by tag, never as a copy. Read the siblings and Burrow; never write to them. Taskboard differs
+only where its job differs; each deviation has an ADR.
 
 ## Rules
 
-- Every session or step ends in a commit, so it can be reverted. Commit each finished part of a step as soon as
-  it is green, not only at the end.
+- Every step ends in a commit, so it can be reverted. Commit each finished part of a step as soon as it is
+  green, not only at the end.
 - Never push. Only commit locally.
 - Write unit tests for every change and run them (through the `ci` agent) before every commit; tests and
   lint must be green.
@@ -29,17 +25,18 @@ Read them; never write to them. Taskboard differs only where its job differs; ea
 - No issue content on disk: Jira data lives in memory only; only ids, keys, timestamps and the owner's own setup
   are persisted, never text a person wrote in Jira (`.claude/rules/no-issue-data-on-disk.md`).
 - UI changes follow `docs/ux.md` and `.claude/rules/stable-controls.md`.
+- New code follows `.claude/rules/robustness.md` (threads, files, outside content, the page).
 - Demo data only: code, docs, tests, commits and screenshots never contain the owner's real data
   (`.claude/rules/demo-data.md`). The debug build runs on its own data folder with the demo seed.
-- The implementation plan lives in `docs/plan/` (gitignored), only for work in progress or pending: delete a
-  plan once all its steps are done. Work one step per session; set its status from PENDING to DONE when it is
-  committed.
-- Changes to the family catalog go through the owner (`burrow:app-blueprint`, mode `record`); never edit it from here.
+- The implementation plan lives in `docs/plan/` (gitignored) and holds only what is still to do; its layout
+  and cleanup are in `.claude/rules/plan.md`. Each step stands on its own, so any session can pick it up,
+  and a session may work through several steps in a row.
+- Changes to the family catalog go through the owner (`app-blueprint`, mode `record`); never edit it from here.
 
 ## Docs
 Technical docs live in `docs/` (index: `docs/README.md`). Read `docs/architecture.md` and the page of the
 layer you change before changing it; `docs/ux.md` is the design language; `docs/adapting.md` lists everything
-macOS- or name-specific. Decisions are in `docs/adr/` (never edited once accepted; a new record supersedes).
+macOS- or name-specific. Decisions are in `docs/adr/`, one record per decision, updated when it changes.
 Update the affected docs page in the same commit when behavior, commands, files or extension points change.
 Document by file and symbol, never by line number.
 
@@ -68,10 +65,11 @@ Test, lint and format-check commands run through the `ci` agent, never in the ma
 - `bun run lint`: IPC types drift check, tsc, ESLint and clippy on production code (warnings are errors)
 - `bun run release major|minor|patch`: bumps the version, builds the signed release `.app`, installs
   it (`scripts/install.sh`), commits "Release X.Y.Z", tags it and cleans the build folder (`scripts/release.sh`,
-  `scripts/clean-build.sh`, ADR 0054)
+  `scripts/clean-build.sh`, ADR 0054); major only with the owner's approval (ADR 0065)
 - `bun run build:app` + `scripts/dev/launch.sh`: debug build, restarted next to the terminal without stealing focus
+- `scripts/stop-app.sh <debug CLI path>`: whoever launches the debug app for a check quits it when done
 - `scripts/dev/js.sh` / `scripts/dev/screenshot.sh`: drive (store: `window.taskboard`) and capture the running
-  debug window in the background
+  debug window in the background; `scripts/dev/e2e.sh` checks that nothing jumps
 - Signing prefers an Apple Development certificate (Xcode, free Apple ID; ADR 0053); without one,
   `scripts/create-signing-cert.sh` (once per Mac) makes the local fallback that keeps privacy grants
 

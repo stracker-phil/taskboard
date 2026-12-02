@@ -1,13 +1,19 @@
 # Architecture decision records
 
-Each record (`NNNN-<slug>.md`, Nygard format: Status, Context, Decision, Consequences) explains why, in at
-most a page; the docs pages explain how. A Decision names the alternatives it rejected. An accepted decision
-is never edited: a new record supersedes it, and a dated amendment under Status only corrects facts that
-changed.
+Each record (`NNNN-<slug>.md`, Nygard format: Status, Context, Decision, Consequences; start from
+[0000-template.md](0000-template.md)) explains why, in at most a page; the docs pages explain how.
 
-Records taken from the family catalog (the user-level `app-blueprint` skill) say so under Status, with the slug
-and the sibling record that implements it; they state the decision as it holds for Taskboard. The numbers in this
-table are Taskboard's.
+- One record per decision, always the current one. When a decision changes or gains an exception, update its
+  record: the old choice moves to Rejected with the reason it was left, and Status gains a dated line saying
+  what changed. The number stays; the title follows the decision. A new record is only for a new topic.
+- Status is dated. The Decision names the alternatives it rejected.
+- Older records still form supersede chains ("Superseded by", "supersedes part of"). A chain stays until its
+  decision next changes; that change folds it into one record: the newest number keeps the current decision,
+  each earlier choice moves to Rejected with a dated Status line, the older records are deleted, and
+  references to their numbers in code and docs point to the kept one.
+
+Records taken from the family catalog (the `burrow` plugin's `app-blueprint` skill) say so under Status, with
+the slug; they state the decision as it holds for Taskboard. The numbers in this table are Taskboard's.
 
 | No. | Title | Status |
 |---|---|---|

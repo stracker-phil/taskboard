@@ -6,7 +6,7 @@ use it, see the [project README](../README.md).
 | Page | Covers |
 |---|---|
 | [architecture.md](architecture.md) | Design rules, process model, data, repository map, webview hardening |
-| [ux.md](ux.md) | Design language: the mockup's window, tokens, type, metrics, Settings, keys |
+| [ux.md](ux.md) | Design language: the mockup's window, tokens, type, metrics, menus, tooltips, motion, Settings, keys |
 | [data.md](data.md) | The two SQLite files, their tables, the write path, migration rules |
 | [sync.md](sync.md) | The sync engine: jobs, states, storing pages, change records, events |
 | [notifications.md](notifications.md) | macOS notifications after a change sync: when, what, the buttons |
@@ -28,17 +28,15 @@ The rules in [`.claude/rules/`](../.claude/rules/) are binding for changes:
 - [`commits.md`](../.claude/rules/commits.md)
 - [`demo-data.md`](../.claude/rules/demo-data.md)
 - [`stable-controls.md`](../.claude/rules/stable-controls.md)
+- [`robustness.md`](../.claude/rules/robustness.md)
+- [`no-issue-data-on-disk.md`](../.claude/rules/no-issue-data-on-disk.md)
+- [`plan.md`](../.claude/rules/plan.md)
 - [`rust-test-conventions.md`](../.claude/rules/rust-test-conventions.md)
 - [`ts-test-conventions.md`](../.claude/rules/ts-test-conventions.md)
 
-## Sibling apps
+## Sibling apps and Burrow
 
-Taskboard is one app of the owner's family and shares their stack, process and look (family catalog: the
-`burrow:app-blueprint` skill of the Burrow plugin). When this repo has no answer yet, look there (read-only):
-
-| App | Path | Take from it |
-|---|---|---|
-| Daybook | `../daybook` | the Rust command bus (`docs/commands.md`), extra windows on a native layer, menu-bar app, global shortcuts, local HTTP API, JSON stores with repair |
-| TimeTracker | `../timetracker` | SQLite through sqlx, undo as ops, the seeds and showcase, performance tests, socket `watch`, the MCP server, `PopUpButton` |
-| DataBee | `../databee` | optional features as inline plugins, ports with fakes (`Database`, `SecretStore`), the `Secret` type |
-| Launcher | `../project-launcher` | the Settings search over every row, Settings → Shortcuts (Reassign, Reset), the accent choice |
+Taskboard is one app of the owner's family and shares their stack, process and look. When this repo has no
+answer yet, look in the family catalog (the `burrow` plugin's `app-blueprint` skill, `../burrow`): its
+`references/apps.md` lists the sibling apps and what each is the reference for. Read them; never write to
+them.

@@ -26,6 +26,7 @@ own name, identifier, data, socket and URL scheme
 | Signing certificate | `TASKBOARD_SIGN_IDENTITY`, else an `Apple Development` certificate, else `Taskboard Local Signing` | the same | `scripts/create-signing-cert.sh`, `scripts/sign-app.sh` |
 | Env vars | `TASKBOARD_SIGN_IDENTITY` | also `TASKBOARD_WINDOW_FRAME`, `TASKBOARD_BACKGROUND`, `TASKBOARD_DEV_TERMINAL` | `scripts/sign-app.sh`; `dev/mod.rs` `PREFIX` (Burrow's `dev` builds the names from it); `scripts/dev/launch.sh` |
 | Store on `window` | none | `window.taskboard` (`VITE_DEV_HOOKS=1`) | `src/main.tsx`, `src/vite-env.d.ts`, the dev scripts |
+| Data | the owner's | the demo seed | `src-tauri/src/test_support/` |
 | Author, license | Philipp Stracker, MIT | | `Cargo.toml`, `package.json`, `LICENSE` |
 
 ## Network hosts
@@ -75,4 +76,4 @@ Swift, `screencapture`).
 - Debug is a separate app on demo data; nothing in the repo carries real data.
 - Siblings call Taskboard only through its CLI and links: `taskboard open <KEY>` and `issue/<KEY>` are Daybook's
   contract, pinned by tests ([ADR 0070](adr/0070-daybook-reaches-taskboard-through-its-cli-and-links.md)).
-- Docs by file and symbol, never by line number; an ADR for every decision, never edited once accepted.
+- Docs by file and symbol, never by line number; one ADR per decision, updated when it changes.
