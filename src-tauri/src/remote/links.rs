@@ -29,7 +29,7 @@ async fn follow(app: &AppHandle, link: &str) -> Result<(), String> {
         }
         Link::Command { id } => {
             crate::window::show_main(app);
-            let work = app.state::<bus::Commands>().start(app.clone(), &id);
+            let work = app.state::<bus::Bus>().start(app.clone(), &id);
             run(async { work?.await }.await)
         }
     }

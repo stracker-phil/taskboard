@@ -36,7 +36,7 @@ pub fn install(app: &AppHandle) {
             other => Some(other.to_string()),
         };
         if let Some(command) = command
-            && handle.state::<bus::Commands>().knows(&command)
+            && handle.state::<bus::Bus>().knows(&command)
         {
             bus::spawn(&handle, &command);
         }

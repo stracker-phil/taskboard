@@ -1106,8 +1106,8 @@ key at all (a text or recording field, a focused control, a held key, an open ov
   name with ⌘1–⌘9, the shown one checked). List acts on the shown issues (Group and Sort… ⌥⌘G, Columns… ⌥⌘C, Edit
   Filter… ⌥⌘F, Only My Issues ⇧⌘M, Me Mode Options…, Filter This View ⌘F, Save View ⌘S, Revert View; last, as
   it is rare: Show as List / Board / Table ⌃⌘1–3, the shown layout checked). The menus follow the place
-  (`NavStore::on_move`): `menu/place.rs` updates the items in place and builds the bar again only when the
-  level's views change. Issue acts on the selected one
+  (`NavStore::on_move`): `menu::refresh` plans the table for the place and Burrow's `MenuBar` updates the
+  items in place, building the bar again only when the level's views change. Issue acts on the selected one
   (Open, Open in New Tab ⇧⌘↩, Open or Close Preview, Open Epic, Open in Jira ⌘↩, Copy Key, Copy Link ⇧⌘C, Copy Taskboard Link, Add or Remove Bookmark, Mark as Read or Unread,
   Assign to Me or Unassign, Change Status…, Assign To…, Change Priority…, Rename… F2, Comment… (C), Link Issue… (L),
   Add Web Link… (⇧L); the letters are the page's keys, not the menu's).

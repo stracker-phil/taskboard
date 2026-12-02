@@ -2,10 +2,10 @@
 
 use tauri::AppHandle;
 
-use crate::bus::{Command, CommandBus};
+use crate::bus::{Bus, Command};
 use crate::window;
 
-pub fn register(bus: &mut CommandBus<AppHandle>) {
+pub fn register(bus: &mut Bus) {
     bus.add_family(
         Command::new("issue:open:", "Open Issue")
             .help("Show the window with the issue (by key) in the full Issue view")
@@ -31,8 +31,8 @@ pub fn register(bus: &mut CommandBus<AppHandle>) {
 mod tests {
     use super::*;
 
-    fn registered() -> CommandBus<AppHandle> {
-        let mut bus = CommandBus::default();
+    fn registered() -> Bus {
+        let mut bus = crate::bus::new();
         register(&mut bus);
         bus
     }

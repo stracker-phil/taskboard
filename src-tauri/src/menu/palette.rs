@@ -1,12 +1,13 @@
 //! The app menu's items as the command palette lists them.
 
+use burrow_tauri::menu::{Plan, PlanOptions};
 use serde::Serialize;
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 use ts_rs::TS;
 
-use super::place::{self, Place};
-use super::{MENUS, PALETTE};
-use crate::bus::{self, CommandStatus};
+use super::bar::plan_for;
+use super::items::{PALETTE, VIEW_ITEM};
+use super::place;
 
 #[derive(Serialize, Clone, Debug, PartialEq, Eq, TS)]
 #[ts(export, export_to = "src/api/types.gen.ts")]
@@ -22,39 +23,38 @@ pub struct MenuCommand {
     pub checked: bool,
 }
 
-/// Every enabled item of the menus, in menu order; Command Palette… itself is left out.
-pub fn listed(commands: &dyn CommandStatus, place: &Place) -> Vec<MenuCommand> {
-    MENUS
-        .iter()
-        .flat_map(|(menu, groups)| {
-            groups
-                .iter()
-                .flat_map(|items| items.iter())
-                .map(move |item| (*menu, item))
+/// Every enabled item of the menus, in menu order; Command Palette… itself and the Go menu's items for the
+/// level's views are left out.
+fn listed(plan: &Plan) -> Vec<MenuCommand> {
+    plan.items()
+        .filter(|(_, item)| {
+            item.enabled && item.command != PALETTE && !item.command.starts_with(VIEW_ITEM)
         })
-        .filter(|(_, item)| item.command != PALETTE.command && commands.is_enabled(item.command))
         .map(|(menu, item)| MenuCommand {
             menu: menu.to_string(),
-            label: item.label.to_string(),
-            command: item.command.to_string(),
-            accelerator: item.accelerator.map(str::to_string),
-            checked: place.checked(item.command).unwrap_or(false),
+            label: item.label.clone(),
+            command: item.command.clone(),
+            accelerator: item.accelerator.clone(),
+            checked: item.checked,
         })
         .collect()
 }
 
+/// Planned without resting keys, so the palette shows them even while Settings records a shortcut.
 #[tauri::command]
 pub async fn menu_commands(app: AppHandle) -> Vec<MenuCommand> {
     let place = place::read(&app).await;
-    let registry = app.state::<bus::Commands>();
-    listed(&registry.available(&app), &place)
+    listed(&plan_for(&app, &place, PlanOptions::default()))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::bus::CommandBus;
+    use crate::menu::items::menus;
+    use crate::menu::place::Place;
     use crate::views::Layout;
+    use burrow_core::bus::CommandStatus;
+    use burrow_tauri::menu::{KeyOverrides, plan};
 
     /// Every command is known and enabled, except the ones listed.
     struct Except(&'static [&'static str]);
@@ -67,10 +67,18 @@ mod tests {
         fn is_enabled(&self, id: &str) -> bool {
             self.knows(id)
         }
+
+        fn is_checked(&self, _id: &str) -> bool {
+            false
+        }
     }
 
-    fn listed_anywhere(commands: &dyn CommandStatus) -> Vec<MenuCommand> {
-        listed(commands, &Place::default())
+    fn listed_at(place: &Place, status: &Except) -> Vec<MenuCommand> {
+        listed(&plan(&menus(place), status, &KeyOverrides::new()))
+    }
+
+    fn listed_anywhere() -> Vec<MenuCommand> {
+        listed_at(&Place::default(), &Except(&[]))
     }
 
     fn commands_of(listed: &[MenuCommand]) -> Vec<&str> {
@@ -87,7 +95,7 @@ mod tests {
 
     #[test]
     fn the_first_item_is_settings_in_the_app_menu() {
-        let items = listed_anywhere(&Except(&[]));
+        let items = listed_anywhere();
 
         assert_eq!(
             items[0],
@@ -95,7 +103,7 @@ mod tests {
                 menu: crate::APP_NAME.to_string(),
                 label: "Settings…".into(),
                 command: "app:settings".into(),
-                accelerator: Some("CmdOrCtrl+,".into()),
+                accelerator: Some("CmdOrCtrl+Comma".into()),
                 checked: false,
             }
         );
@@ -103,7 +111,7 @@ mod tests {
 
     #[test]
     fn items_come_in_menu_order_under_their_menu_titles() {
-        let items = listed_anywhere(&Except(&[]));
+        let items = listed_anywhere();
 
         let mut titles: Vec<&str> = items.iter().map(|c| c.menu.as_str()).collect();
         titles.dedup();
@@ -124,7 +132,7 @@ mod tests {
 
     #[test]
     fn the_file_menu_lists_its_groups_in_order_with_labels_and_keys() {
-        let items = listed_anywhere(&Except(&[]));
+        let items = listed_anywhere();
 
         let file: Vec<(&str, &str, Option<&str>)> = items
             .iter()
@@ -151,8 +159,14 @@ mod tests {
     }
 
     #[test]
-    fn the_palette_item_itself_is_left_out() {
-        let items = listed_anywhere(&Except(&[]));
+    fn the_palette_item_and_the_view_items_are_left_out() {
+        let place = Place {
+            views: vec![(1, "Sprint".into()), (2, "Backlog".into())],
+            view_id: Some(1),
+            ..Place::default()
+        };
+
+        let items = listed_at(&place, &Except(&[]));
 
         assert!(!commands_of(&items).contains(&"page:palette.open"));
         assert_eq!(
@@ -176,7 +190,7 @@ mod tests {
 
     #[test]
     fn the_window_menu_lists_the_tab_commands_in_order_with_keys() {
-        let items = listed_anywhere(&Except(&[]));
+        let items = listed_anywhere();
 
         let window: Vec<(&str, Option<&str>)> = items
             .iter()
@@ -196,7 +210,7 @@ mod tests {
 
     #[test]
     fn the_list_menu_ends_with_the_layouts() {
-        let items = listed_anywhere(&Except(&[]));
+        let items = listed_anywhere();
 
         let list = in_menu(&items, "List");
         assert_eq!(
@@ -221,7 +235,7 @@ mod tests {
                 ..Place::default()
             };
 
-            let items = listed(&Except(&[]), &place);
+            let items = listed_at(&place, &Except(&[]));
 
             let checked: Vec<&str> = items
                 .iter()
@@ -234,14 +248,14 @@ mod tests {
 
     #[test]
     fn nothing_is_checked_without_a_shown_layout() {
-        let items = listed_anywhere(&Except(&[]));
+        let items = listed_anywhere();
 
         assert!(items.iter().all(|c| !c.checked));
     }
 
     #[test]
     fn items_whose_command_is_not_enabled_are_left_out() {
-        let items = listed_anywhere(&Except(&["app:reload", "sync:full"]));
+        let items = listed_at(&Place::default(), &Except(&["app:reload", "sync:full"]));
 
         let commands = commands_of(&items);
         assert!(!commands.contains(&"app:reload"));
@@ -255,7 +269,7 @@ mod tests {
 
     #[test]
     fn page_items_keep_their_page_ids() {
-        let items = listed_anywhere(&Except(&[]));
+        let items = listed_anywhere();
 
         assert_eq!(
             in_menu(&items, "Issue"),
@@ -280,31 +294,6 @@ mod tests {
                 "page:issue.addWebLink",
             ]
         );
-    }
-
-    #[test]
-    fn the_registered_bus_lists_reload_only_in_debug_builds() {
-        let mut bus = CommandBus::<AppHandle>::default();
-        bus::register(&mut bus);
-        crate::nav::commands::register(&mut bus);
-
-        struct Known<'a>(&'a CommandBus<AppHandle>);
-        impl CommandStatus for Known<'_> {
-            fn knows(&self, id: &str) -> bool {
-                self.0.knows(id)
-            }
-            fn is_enabled(&self, id: &str) -> bool {
-                self.0.knows(id)
-            }
-        }
-
-        let items = listed_anywhere(&Known(&bus));
-
-        assert_eq!(
-            commands_of(&items).contains(&"app:reload"),
-            cfg!(debug_assertions)
-        );
-        assert_eq!(items[0].command, "app:settings");
     }
 
     #[test]

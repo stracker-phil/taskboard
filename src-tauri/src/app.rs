@@ -78,7 +78,7 @@ pub fn start(
         .setup(move |app| {
             log::info!("Taskboard {} started", env!("CARGO_PKG_VERSION"));
             clear_attachments(app.handle());
-            app.set_menu(menu::build(app.handle(), &menu::place::Place::default())?)?;
+            menu::show_first(app.handle());
             let state = app.state::<AppState>();
             forget_unsettled_writes(&state);
             follow_the_place_in_the_menus(app.handle(), &state);
@@ -168,10 +168,8 @@ fn take_initial(app: &AppHandle, initial: IpcMessage) {
 /// The menus check the shown layout and list the level's views, so they follow every move.
 fn follow_the_place_in_the_menus(app: &AppHandle, state: &AppState) {
     let handle = app.clone();
-    state
-        .nav
-        .on_move(Box::new(move || menu::place::refresh(&handle)));
-    menu::place::refresh(app);
+    state.nav.on_move(Box::new(move || menu::refresh(&handle)));
+    menu::refresh(app);
 }
 
 /// Every Jira request starting or ending, for the status bar.
@@ -199,7 +197,7 @@ fn announce_db_changes(app: &AppHandle, db: &Db) {
                     LocalPart::Views | LocalPart::Lists | LocalPart::Spaces
                 )
             }) {
-                menu::place::refresh(&app);
+                menu::refresh(&app);
             }
             let issues = changes.issues_event();
             let details = changes.details_event();
@@ -314,12 +312,12 @@ fn notify_after_sync(app: &AppHandle, notifier: &Notifier, ctx: &SyncContext, an
     });
 }
 
-fn commands_bus() -> bus::Commands {
-    let mut commands = bus::CommandBus::default();
+fn commands_bus() -> bus::Bus {
+    let mut commands = bus::new();
     bus::register(&mut commands);
     crate::nav::commands::register(&mut commands);
     crate::notify::commands::register(&mut commands);
-    bus::Commands(commands)
+    commands
 }
 
 /// Links (`taskboard://…`) open what they name (`docs/links.md`).

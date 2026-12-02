@@ -3,7 +3,7 @@
 use tauri::{AppHandle, Emitter, Manager, State};
 
 use super::{Direction, Nav};
-use crate::bus::{Command, CommandBus};
+use crate::bus::{Bus, Command};
 use crate::error::AppResult;
 use crate::events::NAV_CHANGED_EVENT;
 use crate::state::AppState;
@@ -80,7 +80,7 @@ pub async fn nav_set_expanded(state: State<'_, AppState>, expanded: Vec<i64>) ->
     state.nav.set_expanded(&state.db, expanded).await
 }
 
-pub fn register(bus: &mut CommandBus<AppHandle>) {
+pub fn register(bus: &mut Bus) {
     bus.add(
         Command::new("nav:previousSpace", "Previous Space")
             .help("Open the Space above")

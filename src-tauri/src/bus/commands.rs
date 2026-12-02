@@ -2,11 +2,9 @@
 
 use tauri::{AppHandle, Manager};
 
-use super::{Command, CommandBus};
+use super::{Bus, Command};
 use crate::sync::{Job, SyncEngine};
 use crate::window;
-
-type Bus = CommandBus<AppHandle>;
 
 pub fn register(bus: &mut Bus) {
     bus.add(
@@ -80,7 +78,7 @@ pub fn register(bus: &mut Bus) {
                     .set(crate::store::modes::Mode::BookmarksBar, on)
                     .await?;
                 crate::events::announce_modes(&app, modes);
-                crate::menu::place::refresh(&app);
+                crate::menu::refresh(&app);
                 Ok(())
             }),
     );
@@ -107,7 +105,7 @@ mod tests {
     use super::*;
 
     fn registered() -> Bus {
-        let mut bus = Bus::default();
+        let mut bus = crate::bus::new();
         register(&mut bus);
         bus
     }
@@ -124,7 +122,7 @@ mod tests {
             assert!(bus.knows(id), "{id}");
             let info = bus.info(id).unwrap();
             assert_eq!(info.title, "Settings Page", "{id}");
-            assert_eq!(info.help, "Open Settings at a page or section", "{id}");
+            assert_eq!(*info.help(), "Open Settings at a page or section", "{id}");
             assert!(info.hidden, "{id}");
         }
     }
@@ -157,7 +155,7 @@ mod tests {
             let info = bus.info(id).unwrap();
             assert_eq!(info.title, "Window Action", "{id}");
             assert_eq!(
-                info.help,
+                *info.help(),
                 "Run one of the main window's own commands (the menus' items for what the page does)",
                 "{id}"
             );
@@ -222,12 +220,8 @@ mod tests {
     fn the_settings_page_family_is_the_only_hidden_settings_entry() {
         let bus = registered();
 
-        let hidden: Vec<&str> = bus
-            .list()
-            .filter(|listed| listed.info().hidden)
-            .map(|listed| listed.id())
-            .filter(|id| id.starts_with("app:settings"))
-            .collect();
-        assert_eq!(hidden, ["app:settings:"]);
+        assert!(!bus.info("app:settings").unwrap().hidden);
+        assert!(bus.info("app:settings:").unwrap().hidden);
+        assert!(bus.family("app:settings").is_none());
     }
 }

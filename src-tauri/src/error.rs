@@ -3,6 +3,8 @@
 use serde::{Deserialize, Serialize, Serializer};
 use ts_rs::TS;
 
+use burrow_core::bus::BusError;
+
 use crate::store::json_file::SaveError;
 
 pub type AppResult<T> = Result<T, AppError>;
@@ -121,6 +123,15 @@ impl From<std::io::Error> for AppError {
 impl From<SaveError> for AppError {
     fn from(e: SaveError) -> Self {
         AppError::Io(e.to_string())
+    }
+}
+
+impl From<BusError> for AppError {
+    fn from(e: BusError) -> Self {
+        match e {
+            BusError::Unknown(_) => AppError::NotFound(e.to_string()),
+            BusError::Disabled(_) => AppError::InvalidInput(e.to_string()),
+        }
     }
 }
 
@@ -269,6 +280,26 @@ mod tests {
         )));
         assert_eq!(err, AppError::Io("denied".into()));
         assert_eq!(err.to_string(), "File error: denied");
+    }
+
+    #[test]
+    fn bus_refusals_convert_to_their_kinds_with_the_bus_message() {
+        for (refusal, kind, message) in [
+            (
+                BusError::Unknown("demo:x".into()),
+                ErrorKind::NotFound,
+                "Unknown command “demo:x”.",
+            ),
+            (
+                BusError::Disabled("demo:x".into()),
+                ErrorKind::InvalidInput,
+                "“demo:x” isn't available right now.",
+            ),
+        ] {
+            let err = AppError::from(refusal.clone());
+            assert_eq!(err.kind(), kind, "{refusal:?}");
+            assert_eq!(err.to_string(), message, "{refusal:?}");
+        }
     }
 
     #[test]

@@ -136,7 +136,8 @@ src-tauri/
   src/time.rs text.rs        stored timestamps (UTC text with milliseconds); HTML as plain text for search
   src/store/                 JsonFile and JsonStore (Burrow's), settings/, keybindings, ui_state, modes (app-wide
                              Me, bookmarks bar), places (each view's place)
-  src/bus/                   the command bus
+  src/bus/                   the command bus (Burrow's `bus`: app.rs `Bus`, `Command`, `spawn`, `run_command`;
+                             commands.rs the app's registrations)
   src/db/                    the two SQLite files: open, migrate, read, the one write path
   migrations/local/ cache/   numbered SQL migrations per file
   src/net.rs secrets.rs      hosts, the avatar host rule (AvatarUrl), answer and error types, log redaction; the Keychain
@@ -184,8 +185,9 @@ src-tauri/
   src/nav/                   where the main window is (level and view, its tabs, Back and Forward, nav.json); previous/next Space
   src/<feature>/             one folder per feature: types, pure logic, commands.rs, tests
   src/window/ menu/          the main and Settings windows (window/settings.rs: Burrow's `settings_window`), the
-                             native app menu (menu/items.rs: the items and menus; build.rs: the menu bar;
-                             palette.rs: its items for the palette)
+                             native app menu on Burrow's `menu` (menu/items.rs: `menus`, the table for the
+                             current place; bar.rs: plan and show through `MenuBar`; place.rs: the place it reads;
+                             palette.rs: the plan's items for the palette)
   src/dev/                   debug builds only: window frame, background launch, eval (Burrow's `dev`, prefix
                              `TASKBOARD`); fake.rs the fake Jira's server
   src/diagnostics/           Settings → Status: what the connection, the sync and this Mac report
