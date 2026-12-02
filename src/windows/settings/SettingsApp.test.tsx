@@ -30,9 +30,20 @@ beforeEach(() => {
 
 afterEach(() => {
   window.history.replaceState({}, "", "/");
+  delete document.documentElement.dataset.scheme;
+  delete document.documentElement.dataset.accent;
 });
 
 describe("SettingsApp", () => {
+  it("follows the Appearance and accent settings", async () => {
+    mocked.getSettings.mockResolvedValue(settings({ appearance: "dark", accent: "purple" }));
+
+    await renderSettings();
+
+    await waitFor(() => expect(document.documentElement).toHaveAttribute("data-scheme", "dark"));
+    expect(document.documentElement).toHaveAttribute("data-accent", "purple");
+  });
+
   it("lists the Jira, Workspace and System pages in order and opens on Connection", async () => {
     await renderSettings();
 

@@ -3,11 +3,11 @@ import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { api } from "../../api";
 import { useCommandKeys } from "../../commands";
 import { SettingsWindow, type SettingsRequest } from "../../components/settings/SettingsWindow";
-import { ConfirmHost, MenuHost, TooltipHost, trackWindowFocus } from "@burrow/ui";
+import { ConfirmHost, MenuHost, TooltipHost, trackWindowFocus, useAppearance } from "@burrow/ui";
 import { Toasts } from "../../components/Toasts";
 import { useErrorToasts } from "../../lib/useErrorToasts";
-import { useAppearance } from "../../lib/theme";
 import { queryClient as defaultClient } from "../../queries/queryClient";
+import { useSettings } from "../../queries/settings";
 import { useEvents } from "../../queries/useEvents";
 
 /** The page or row Rust opened the window at (`?page=`); later ones arrive as `open_settings`. */
@@ -29,7 +29,8 @@ function SettingsRoot() {
   useOpenSettings(open);
   useCommandKeys();
   useEvents();
-  useAppearance();
+  const { data: settings } = useSettings();
+  useAppearance(settings?.appearance, settings?.accent);
   useErrorToasts();
   useEffect(trackWindowFocus, []);
 

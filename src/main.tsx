@@ -2,14 +2,13 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
-import { installNativeMenuGuard } from "@burrow/ui";
-import { applyInitialLook } from "./lib/theme";
+import { applyAppearance, installNativeMenuGuard } from "@burrow/ui";
 import { installModules } from "./modules";
 import { useStore } from "./state/store";
 import "./styles";
 
 installModules("main");
-applyInitialLook();
+applyAppearance();
 installNativeMenuGuard();
 
 // Lets scripts/dev/js.sh drive the debug build; release builds don't hand the whole store to the page.

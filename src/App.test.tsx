@@ -1,15 +1,18 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("./api", async (orig) => ({ ...(await orig<object>()), api: (await import("./test/apiMock")).createApiMock() }));
 
 import App from "./App";
-import { api } from "./api";
+import { api, type Accent } from "./api";
 import { installCommands } from "./commands";
 import { queryClient } from "./queries/queryClient";
 import { resetStore } from "./state/store";
 import { emitEvent } from "./test/apiMock";
+import { nav } from "./test/nav";
+import { settings } from "./test/settings";
+import { sidebarTree, space } from "./test/spaces";
 
 const mocked = vi.mocked(api, true);
 
@@ -63,6 +66,53 @@ describe("App", () => {
       await userEvent.keyboard("{Meta>}\\{/Meta}");
 
       expect(mocked.runCommand).toHaveBeenCalledWith("view:toggleSidebar");
+    });
+  });
+
+  describe("appearance", () => {
+    afterEach(() => {
+      delete document.documentElement.dataset.scheme;
+      delete document.documentElement.dataset.accent;
+    });
+
+    const showSpace = (accent: Accent | null) => {
+      mocked.sidebarTree.mockResolvedValue(sidebarTree([space({ accent })]));
+      mocked.navCurrent.mockResolvedValue(nav({ listId: 11, viewId: 1 }));
+    };
+
+    it("applies the scheme of the Appearance setting", async () => {
+      mocked.getSettings.mockResolvedValue(settings({ appearance: "dark" }));
+
+      await renderApp();
+
+      await waitFor(() => expect(document.documentElement).toHaveAttribute("data-scheme", "dark"));
+    });
+
+    it("applies the app's accent", async () => {
+      mocked.getSettings.mockResolvedValue(settings({ accent: "purple" }));
+
+      await renderApp();
+
+      await waitFor(() => expect(document.documentElement).toHaveAttribute("data-accent", "purple"));
+    });
+
+    it("prefers the accent of the shown Space over the app's", async () => {
+      mocked.getSettings.mockResolvedValue(settings({ accent: "purple" }));
+      showSpace("teal");
+
+      await renderApp();
+
+      await waitFor(() => expect(document.documentElement).toHaveAttribute("data-accent", "teal"));
+    });
+
+    it("keeps the app's accent while the shown Space has none", async () => {
+      mocked.getSettings.mockResolvedValue(settings({ accent: "purple" }));
+      showSpace(null);
+
+      await renderApp();
+
+      await waitFor(() => expect(mocked.navCurrent).toHaveBeenCalled());
+      await waitFor(() => expect(document.documentElement).toHaveAttribute("data-accent", "purple"));
     });
   });
 

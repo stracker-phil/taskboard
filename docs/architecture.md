@@ -200,7 +200,8 @@ src/
   commands/ registry/        in-window keys; Settings page registry
   components/ (issue/: rings, pills, chips, avatars; look/: tiles and the look editor)
                              Toasts.tsx, ErrorBoundary.tsx: thin wrappers of @burrow/ui's (sheets, popovers, tooltips,
-                             confirmations, menus, pop-up buttons and segmented controls come from @burrow/ui directly)
+                             confirmations, menus, pop-up buttons, segmented controls and the appearance (`useAppearance`) come
+                             from @burrow/ui directly)
   windows/<name>/ lib/ styles/ test/
 docs/                        this folder; adr/ holds the decision records; plan/ (gitignored) the steps
 scripts/*.sh scripts/dev/    release, install, stop, signing, clean build; the dev loop

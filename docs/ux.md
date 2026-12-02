@@ -846,7 +846,9 @@ not, and the Summary header lines up with them; each level indents one caret's r
 ## Tokens
 
 Two palettes in `src/styles/palettes/` (`light.css`, `dark.css`), selected by `data-scheme` on `<html>`
-(`lib/theme.ts`): Settings → Appearance is Automatic (follows macOS, the default), Light or Dark (ADR 0028).
+and the accent by `data-accent` (`@burrow/ui`'s `applyAppearance` before the first render in each window's `main.tsx`,
+then `useAppearance` in `App.tsx` and `SettingsApp.tsx`; the main window passes the shown Space's own accent over
+the app's): Settings → Appearance is Automatic (follows macOS, the default), Light or Dark (ADR 0028).
 Every palette defines the same tokens; the dark one is designed (macOS dark grays, status fills kept, tints at
 low strength), and both pass the same contrast checks.
 
