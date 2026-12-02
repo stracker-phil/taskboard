@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { motionMs } from "../../lib/motion";
+import { motionMs } from "@burrow/ui";
 
 /** `--ease-in-out` as a function of progress 0…1. */
 function easeInOut(p: number): number {

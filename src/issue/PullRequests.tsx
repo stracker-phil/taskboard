@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { CircleCheck, CircleDashed, CircleX, Clock, GitMerge, GitPullRequest, GitPullRequestClosed, GitPullRequestDraft, type LucideIcon } from "lucide-react";
 import { useEffect } from "react";
 import { api, type Checks, type IssuePullRequests, type PrState, type PrStatus, type PullRequest, type ReviewState } from "../api";
-import { useDocumentVisible } from "../lib/useDocumentVisible";
+import { useDocumentVisible } from "@burrow/ui";
 import { pullRequestsKey, useIssuePullRequests } from "../queries/issues";
 import { attempt } from "../state/requests";
 

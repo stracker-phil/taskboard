@@ -2,7 +2,7 @@ import { Bookmark, CheckCheck, CircleDot, Flag, UserRound, X } from "lucide-reac
 import { useState, type ReactNode } from "react";
 import { api } from "../api";
 import { useShortcuts } from "../commands/useShortcuts";
-import { usePresence } from "../lib/motion";
+import { usePresence } from "@burrow/ui";
 import { usePinDefault } from "../pins/PinPopover";
 import { attempt } from "../state/requests";
 import { useStore } from "../state/store";

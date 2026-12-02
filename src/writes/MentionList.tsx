@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import type { Person } from "../api";
 import { Avatar } from "../components/issue/Avatar";
-import { place } from "../components/menu/placement";
+import { place } from "@burrow/ui";
 import { caretBox } from "./caretBox";
 
 interface Props {

@@ -1,7 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { ErrorBoundary } from "../../components/ErrorBoundary";
-import { installNativeMenuGuard } from "../../lib/nativeMenu";
+import { installNativeMenuGuard } from "@burrow/ui";
 import { applyInitialLook } from "../../lib/theme";
 import { installModules } from "../../modules";
 import { useStore } from "../../state/store";

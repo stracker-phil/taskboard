@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Peek } from "../issue/Peek";
-import { usePresence } from "../lib/motion";
+import { usePresence } from "@burrow/ui";
 import { useNav, useViews } from "../queries/sidebar";
 import { narrowingKey } from "../state/slices/narrowing";
 import { useStore } from "../state/store";

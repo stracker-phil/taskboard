@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import type { MotionToken } from "../lib/motion";
+import type { MotionToken } from "@burrow/ui";
 
 /** Makes the root element's motion tokens read as `tokens` (e.g. `{ "--motion-slow": "200ms" }`); other tokens
  *  stay unset. Restore the returned spy after the test. */

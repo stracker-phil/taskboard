@@ -7,7 +7,7 @@ import { api, type PinItem } from "../api";
 import { InlineRename } from "../components/InlineRename";
 import { StatusSquare } from "../components/issue/StatusSquare";
 import { openContextMenu } from "../components/menu";
-import { useDocumentVisible } from "../lib/useDocumentVisible";
+import { useDocumentVisible } from "@burrow/ui";
 import { PINS_KEY, usePins } from "../queries/pins";
 import { DropLine } from "../shell/Sidebar/DropLine";
 import { useDragReorder } from "../shell/Sidebar/useDragReorder";

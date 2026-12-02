@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { usePresence } from "../lib/motion";
+import { usePresence } from "@burrow/ui";
 
 /** Content that grows open and shrinks closed instead of appearing at once; it stays mounted while closing. */
 export function Disclosure({ open, children }: { open: boolean; children: ReactNode }) {

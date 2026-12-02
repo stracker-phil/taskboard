@@ -109,8 +109,8 @@ width), and every group becomes an equally easy target:
   bottom edge, a closed group's rows grow in, and the groups below glide, like a group opening or closing
   (`--motion-slow`, instant under reduced motion). The dragged row keeps its place on screen while the view folds
   and unfolds: the view scrolls by as much as the row would move. After the drag the view unfolds the same way.
-- **Board:** every column (and collapsed strip) glides to the board's full height and back (`useHeightGlide` in
-  `lib/motion.ts`).
+- **Board:** every column (and collapsed strip) glides to the board's full height and back (`useHeightGlide` from
+  @burrow/ui).
 - **Zones** (`writes/DropZone.tsx`): a group's zone lies exactly over its card below the header (List: the card's
   corners, square under the tab), its rows (Table: square) or its column (Board: the column's corners). A place that
   takes the issue has a dashed outline and a light tint in the group's color (status style, avatar, priority flag).

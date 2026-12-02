@@ -1,4 +1,4 @@
-import { useGlide, useHeightGlide } from "../../lib/motion";
+import { useGlide, useHeightGlide } from "@burrow/ui";
 import { ChevronLeft } from "lucide-react";
 import { type PointerEvent, type RefObject, useCallback, useEffect, useRef } from "react";
 import { api, type BoardColumn, type BoardData, type Narrowing, type View } from "../../api";

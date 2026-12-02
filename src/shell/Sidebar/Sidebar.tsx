@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { useHeightGlide } from "../../lib/motion";
+import { useHeightGlide } from "@burrow/ui";
 import { useModes } from "../../queries/modes";
 import { Search } from "lucide-react";
 import { api, type SpaceNode } from "../../api";

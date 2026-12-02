@@ -1,7 +1,7 @@
 import { Check, ChevronRight, Search } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import type { MenuEntry, MenuItem } from "../../state/slices/menu";
-import { place, type Placement } from "./placement";
+import { place, type Placement } from "@burrow/ui";
 
 interface Props {
   entries: MenuEntry[];

@@ -1,6 +1,6 @@
 import { Save, Undo2 } from "lucide-react";
 import { useShortcuts } from "../../commands/useShortcuts";
-import { usePresence } from "../../lib/motion";
+import { usePresence } from "@burrow/ui";
 
 /** Revert View and Save View, shown while the view has unsaved filter changes (ADR 0038). They appear in the bar's
  *  free middle, so nothing else moves when they come or go; leaving the view drops the changes. */

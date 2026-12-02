@@ -13,7 +13,7 @@ import type { PickKeys } from "./useRowClicks";
 import { ChildCount, SubtaskIcon } from "../../components/issue/SubtaskIcon";
 import { SubtaskCaret } from "./SubtaskCaret";
 import { TreeGuides } from "./TreeGuides";
-import { useFlash } from "../../lib/motion";
+import { useFlash } from "@burrow/ui";
 import { StatusSquareButton } from "../../writes/StatusSquareButton";
 
 interface Props {

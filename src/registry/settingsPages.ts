@@ -2,7 +2,7 @@
  *  reads them here. */
 import { useSyncExternalStore, type ComponentType, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { ranked } from "../lib/rank";
+import { ranked } from "@burrow/ui";
 
 /** A group or row the search finds and `open_settings` scrolls to: `id` is its `anchor`, `title` its heading or
  *  label as shown. */

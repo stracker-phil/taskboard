@@ -54,7 +54,7 @@ Every section changes only through its own commands, which validate it; no comma
   read already running but reads once more after it, so the last event of a sync is never lost to it; while the
   window is hidden it only marks the queries stale, and they are read when it shows again (`refetchHidden`). The
   page's timers (Bookmarks' time left, a pull request's next status, the status bar's "2 min ago") also stop while
-  it is hidden and catch up when it shows (`lib/useDocumentVisible.ts`).
+  it is hidden and catch up when it shows (@burrow/ui's `useDocumentVisible`).
 - Every connection keeps a 16 MB page cache for the local file and 32 MB for the mirror, memory-maps up to 256 MB per
   file and keeps sorts and temporary tables in memory (`connection::tune`, `attach_cache`).
 - `Db::reset_cache` detaches the cache everywhere, creates an empty one and emits `issues_changed { all: true }`.

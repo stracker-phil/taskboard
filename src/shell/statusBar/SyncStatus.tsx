@@ -1,6 +1,6 @@
 import { RotateCw } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useDocumentVisible } from "../../lib/useDocumentVisible";
+import { useDocumentVisible } from "@burrow/ui";
 import { useLocalDays } from "../../queries/localDays";
 import { useSyncOverview, useSyncProgress } from "../../queries/sync";
 import { runBusCommand } from "../../state/requests";

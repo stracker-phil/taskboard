@@ -3,7 +3,7 @@ import { type ReactNode, type RefObject, useCallback, useEffect, useRef, useStat
 import { usePageAction } from "../../commands/pageActions";
 import { useShortcuts } from "../../commands/useShortcuts";
 import { usePaletteMenu } from "../../palette/menus";
-import { type Presence, useGlide, usePresence } from "../../lib/motion";
+import { type Presence, useGlide, usePresence } from "@burrow/ui";
 import { api, type View } from "../../api";
 import { openMenu, type MenuEntry } from "../../components/menu";
 import { narrowingKey, NO_VIEW_NARROWING } from "../../state/slices/narrowing";

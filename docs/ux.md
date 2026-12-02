@@ -33,7 +33,7 @@ The owner's rule (2026-10-30), for every control, list and popover:
   neighbors don't move (Settings → Shortcuts). New controls appear where the row has free room, not where they
   push others aside (Revert and Save View in the toolbar's middle).
 - **Nothing jumps; things move.** A control that appears fades in, and controls that change position glide to
-  the new one (`useGlide` in `lib/motion.ts`: the toolbar, the view tabs, the Board's columns; `useListGlide` for rows that move to another
+  the new one (`useGlide` from @burrow/ui: the toolbar, the view tabs, the Board's columns; `useListGlide` for rows that move to another
   section, e.g. Settings → Statuses). Rows that grow or
   shrink animate their height (a group reveals or hides its rows from the bottom). A window resize may move
   things at once.
@@ -388,7 +388,7 @@ unread (`src-tauri/src/changes/`). The UI says read and unread; the code says se
 - Rows, cards and sidebar counts carry no unread marker ([ADR 0059](adr/0059-the-inbox-replaces-unread-mode.md));
   the inbox lists what is unread. Changed epic children and related issues in the Issue view keep `--changed-bg`.
 - A row or card whose issue changes while it is on screen (a sync brought a change, or your own change settled:
-  `Row.updatedAt` moved) flashes once: `useFlash` (`lib/motion.ts`) adds `.flash` (@burrow/ui's
+  `Row.updatedAt` moved) flashes once: `useFlash` (@burrow/ui) adds `.flash` (@burrow/ui's
   `motion.css`), an accent wash that fades over 1.2 s without moving anything; none under reduced motion. Rows scrolled in later
   don't flash.
 - The Since-yesterday banner (`SinceBanner`, `--banner-info-*`) in the preview and the Issue view: "Since
@@ -654,7 +654,7 @@ menu ([ADR 0034](adr/0034-menus-are-drawn-in-the-page.md)); only the app's menu 
   (12px `--text-muted`) and at the right a check (the current choice) or › (a submenu). The highlighted row takes
   `--hover-bg`, a disabled one `--text-faint`, a destructive one (Delete, Stop tracking) `--danger-text`. A caps
   caption (`popover__caps`) starts a group, a hairline separates groups.
-- **Placement** (`components/menu/placement.ts`): a right-click's menu opens at the mouse, a button's under
+- **Placement** (@burrow/ui's `place`): a right-click's menu opens at the mouse, a button's under
   the button, a submenu beside its row; each flips to the other side when the window has no room and then
   shifts inside it, 6px from the edges.
 - **Closing**: Escape, a press outside, a scroll, the window losing focus or a resize close it, and so does
@@ -702,7 +702,7 @@ reduced motion), `--motion-delay` 250ms (the wait before a skeleton shows), `--e
 durations elsewhere. Under `prefers-reduced-motion`
 movement is instant and fades are short.
 
-- Show and hide fade: popovers rise in and fade out (`lib/motion.ts` `usePresence` keeps them mounted for the
+- Show and hide fade: popovers rise in and fade out (@burrow/ui's `usePresence` keeps them mounted for the
   exit, inert), chevrons fade in with their group.
 - A view switch is instant: the next view's content replaces the last one in the same frame, and the toolbar
   takes the new view's state without glides or transitions (`useGlide`'s `scope`). The menu bar is updated in
@@ -924,7 +924,7 @@ no separate Settings design; owner, 2026-10-28). Its colors are the `--settings-
   window is in front. Only the
   list scrolls. ⌘F focuses the search.
 - **Search** ([ADR 0071](adr/0071-the-settings-search-finds-every-row.md)): typing replaces the page list with one
-  list of matching pages and rows, ranked like the palette (`lib/rank.ts`); a row hit shows two lines, the page as
+  list of matching pages and rows, ranked like the palette (@burrow/ui's `ranked`); a row hit shows two lines, the page as
   listed and the row's title. ↵ or a click opens the page scrolled to the row and washes it once in the accent
   (`--motion-highlight`), again on every pick. Each page lists its rows in `pages.tsx` (`rows`: the `anchor` of a
   `Group` or `Row`, its title as shown, `keywords`, `under`); `components/settings/searchIndex.test.tsx` fails when

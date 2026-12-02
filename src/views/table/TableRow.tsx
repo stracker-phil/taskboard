@@ -12,7 +12,7 @@ import type { Nesting } from "../list/flatten";
 import { SubtaskCaret } from "../list/SubtaskCaret";
 import { TreeGuides } from "../list/TreeGuides";
 import { widthVar } from "./widths";
-import { useFlash } from "../../lib/motion";
+import { useFlash } from "@burrow/ui";
 import { StatusSquareButton } from "../../writes/StatusSquareButton";
 
 const cellWidth = (id: string): CSSProperties => ({ width: `var(${widthVar(id)})` });

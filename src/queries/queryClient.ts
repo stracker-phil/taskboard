@@ -1,5 +1,5 @@
 import { QueryCache, QueryClient, type Query, type QueryFilters } from "@tanstack/react-query";
-import { isDocumentVisible } from "../lib/documentVisible";
+import { isDocumentVisible } from "@burrow/ui";
 import { fail } from "../state/requests";
 
 declare module "@tanstack/react-query" {

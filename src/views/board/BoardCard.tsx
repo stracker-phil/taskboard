@@ -10,7 +10,7 @@ import { RowActions, type RowActionHandlers } from "../list/RowActions";
 import { keepTextUnselected, opensIssue } from "../list/opensIssue";
 import { PickBox } from "../list/PickBox";
 import type { PickKeys } from "../list/useRowClicks";
-import { useFlash } from "../../lib/motion";
+import { useFlash } from "@burrow/ui";
 import { StatusSquareButton } from "../../writes/StatusSquareButton";
 
 interface Props {

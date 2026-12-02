@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import type { MenuItem, OpenMenu } from "../../state/slices/menu";
 import { useStore } from "../../state/store";
 import { MenuPanel } from "./MenuPanel";
-import type { Placement } from "./placement";
+import type { Placement } from "@burrow/ui";
 
 /** Shows the menu `openMenu` asked for, in whichever window mounts it. */
 export function MenuHost() {

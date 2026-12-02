@@ -5,7 +5,7 @@ import { ConfirmHost } from "./components/ConfirmSheet";
 import { MenuHost } from "./components/menu";
 import { Toasts } from "./components/Toasts";
 import { useErrorToasts } from "./lib/useErrorToasts";
-import { trackWindowFocus } from "./lib/windowFocus";
+import { trackWindowFocus } from "@burrow/ui";
 import { queryClient } from "./queries/queryClient";
 import { useAppearance } from "./lib/theme";
 import { useShownSpaceAccent } from "./shell/useShownSpaceAccent";

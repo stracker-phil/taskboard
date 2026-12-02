@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { api, type Layout, type View } from "../api";
 import { usePageAction } from "../commands/pageActions";
 import { useShortcuts } from "../commands/useShortcuts";
-import { useGlide } from "../lib/motion";
+import { useGlide } from "@burrow/ui";
 import { usePaletteMenu } from "../palette/menus";
 import { usePinDefault } from "../pins/PinPopover";
 import { pinOf, usePins } from "../queries/pins";

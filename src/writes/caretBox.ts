@@ -1,4 +1,4 @@
-import type { Box } from "../components/menu/placement";
+import type { Box } from "@burrow/ui";
 
 /** What decides where text wraps in the field. */
 const COPIED = [
