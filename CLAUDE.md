@@ -5,7 +5,7 @@ issues into memory and shows them in a fast ClickUp-style UI; the few changes it
 step plan live in `docs/plan/` (gitignored); build only what the current step asks for.
 
 Taskboard is part of the owner's family of macOS apps and inherits its architecture, process and look from the
-family catalog (the user-level `app-blueprint` skill). The sibling apps:
+family catalog (the `burrow:app-blueprint` skill from the Burrow plugin, `../burrow`). The sibling apps:
 
 - **Daybook** (`../daybook`): the command bus, extra windows, the menu bar
 - **TimeTracker** (`../timetracker`): SQLite with sqlx, undo, seeds, MCP
@@ -33,7 +33,7 @@ Read them; never write to them. Taskboard differs only where its job differs; ea
   (`.claude/rules/demo-data.md`). The debug build runs on its own data folder with the demo seed.
 - The implementation plan lives in `docs/plan/` (gitignored). Work one step per session; set its status from
   PENDING to DONE when it is committed.
-- Changes to the family catalog go through the owner (`app-blueprint`, mode `record`); never edit it from here.
+- Changes to the family catalog go through the owner (`burrow:app-blueprint`, mode `record`); never edit it from here.
 
 ## Docs
 Technical docs live in `docs/` (index: `docs/README.md`). Read `docs/architecture.md` and the page of the

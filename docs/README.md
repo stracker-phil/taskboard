@@ -34,7 +34,7 @@ The rules in [`.claude/rules/`](../.claude/rules/) are binding for changes:
 ## Sibling apps
 
 Taskboard is one app of the owner's family and shares their stack, process and look (family catalog: the
-user-level `app-blueprint` skill). When this repo has no answer yet, look there (read-only):
+`burrow:app-blueprint` skill of the Burrow plugin). When this repo has no answer yet, look there (read-only):
 
 | App | Path | Take from it |
 |---|---|---|
