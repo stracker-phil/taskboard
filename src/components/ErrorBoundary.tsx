@@ -24,7 +24,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
         <p className="crash-hint">The error was written to the log.</p>
         <pre>{this.state.error.message}</pre>
         <div className="crash-actions">
-          <button className="btn btn-primary" onClick={() => this.setState({ error: null })}>
+          <button className="btn btn--primary" onClick={() => this.setState({ error: null })}>
             Try again
           </button>
           <button className="btn" onClick={() => void api.openLogFolder().catch(() => {})}>

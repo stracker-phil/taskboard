@@ -99,7 +99,7 @@ export function CommentBox({ issueId }: { issueId: string }) {
       )}
       <div className="comment-box__actions">
         <span className="comment-box__hint">Markdown · @ mentions · ⌘↩ to send</span>
-        <button type="submit" className="btn btn-primary" disabled={empty || sending}>
+        <button type="submit" className="btn btn--primary" disabled={empty || sending}>
           {sending ? "Sending…" : "Comment"}
         </button>
       </div>

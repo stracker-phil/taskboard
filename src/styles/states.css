@@ -42,7 +42,6 @@
   font-size: 13px; line-height: 1.45;
 }
 .gone-notice__actions { display: flex; gap: 8px; }
-.btn-secondary--small { height: 28px; padding: 0 10px; font-size: 12px; }
 
 /* Placeholder rows while a view's first issues load: the List's and Table's row heights, the Board's columns. The
    delay keeps a quick load from flashing them. */

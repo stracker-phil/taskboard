@@ -148,7 +148,7 @@
 /* A group's box while only some of its issues are picked: the fill with a dash. */
 .pick-box:indeterminate { border-color: var(--pick-fill); background: var(--pick-fill); }
 .pick-box:indeterminate::after { content: ""; position: absolute; left: 2.5px; top: 4.75px; width: 6px; border-top: 1.5px solid var(--pick-check); }
-.pick-box:focus-visible { box-shadow: 0 0 0 3px var(--settings-focus-ring); }
+.pick-box:focus-visible { box-shadow: 0 0 0 3px var(--focus-ring-color); }
 .pick-box:checked, .pick-box:indeterminate, .pick-box:focus-visible, .list-item:hover > .pick-box, .list-item:hover .group-box { opacity: 1; }
 /* In the gutter just left of a top-level row's caret, centered on the caret. */
 .list-pick { position: absolute; left: -42px; top: 22px; transform: translateY(-50%); z-index: 1; }

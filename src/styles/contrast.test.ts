@@ -85,8 +85,8 @@ describe.each(SCHEMES)("%s palette contrast", (scheme) => {
 
   describe.each(ACCENTS)("with the %s accent", (accent) => {
     const accentRatio = paletteColors(css, {
-      "--accent": `var(--accent-${accent})`,
-      "--accent-text": `var(--accent-${accent}-text)`,
+      "--accent": `var(--accent-hue-${accent})`,
+      "--accent-text": `var(--accent-hue-${accent}-text)`,
     });
 
     it.each(["--link", "--accent-text"])("%s reads at 4.5:1 on the panel", (fg) => {

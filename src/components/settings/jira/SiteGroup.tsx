@@ -156,7 +156,7 @@ export function SiteGroup({ view }: { view: ConnectionView }) {
             <button type="button" className="btn" disabled={busy} onClick={onSave}>
               Save
             </button>
-            <button type="button" className="btn btn-primary" disabled={busy} onClick={onTest}>
+            <button type="button" className="btn btn--primary" disabled={busy} onClick={onTest}>
               Test Connection
             </button>
           </div>

@@ -1,6 +1,7 @@
 /// <reference types="node" />
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
+import { accentHueTokens, PALETTE_TOKENS } from "@burrow/ui";
 import { describe, expect, it } from "vitest";
 
 // Read from disk: Vitest blanks every CSS module (also `?raw` ones) unless CSS processing is on.
@@ -63,6 +64,23 @@ describe("palette files", () => {
     expect(expected.length).toBeGreaterThan(0);
     for (const [path, source] of paletteFiles) {
       expect({ path, tokens: customProperties(source) }).toEqual({ path, tokens: expected });
+    }
+  });
+
+  it("declare every token of the shared @burrow/ui contract", () => {
+    expect(PALETTE_TOKENS.length).toBeGreaterThan(0);
+    for (const [path, source] of paletteFiles) {
+      const declared = customProperties(source);
+      expect({ path, missing: PALETTE_TOKENS.filter((token) => !declared.includes(token)) }).toEqual({ path, missing: [] });
+    }
+  });
+
+  it("declare an accent hue token for every hue the accent row offers", () => {
+    const hueTokens = accentHueTokens();
+    expect(hueTokens.length).toBeGreaterThan(0);
+    for (const [path, source] of paletteFiles) {
+      const declared = customProperties(source);
+      expect({ path, missing: hueTokens.filter((token) => !declared.includes(token)) }).toEqual({ path, missing: [] });
     }
   });
 });

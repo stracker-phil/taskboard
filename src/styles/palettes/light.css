@@ -27,6 +27,8 @@
   --text-muted: #71717a;
   --text-faint: #a1a1aa;
   --danger-text: #dc2626;
+  --positive-text: var(--sync-ok);
+  --warning-text: var(--banner-warn-dot);
   --text-on-accent: #ffffff;
   --link: var(--accent-text);
   --link-hover: var(--accent-soft-text);
@@ -43,37 +45,35 @@
 
   /* Accent colors to pick from (Settings → Appearance, a Space's own; styles/accents.css): the fill, then the shade
      for text */
-  --accent-blue: #2563eb;
-  --accent-blue-text: #1d4ed8;
-  --accent-purple: #7c3aed;
-  --accent-purple-text: #6d28d9;
-  --accent-indigo: #4338ca;
-  --accent-indigo-text: #3730a3;
-  --accent-red: #dc2626;
-  --accent-red-text: #b91c1c;
-  --accent-magenta: #be185d;
-  --accent-magenta-text: #9d174d;
-  --accent-orange: #c2410c;
-  --accent-orange-text: #9a3412;
-  --accent-gold: #a16207;
-  --accent-gold-text: #854d0e;
-  --accent-teal: #0f766e;
-  --accent-teal-text: #115e59;
-  --accent-graphite: #52525b;
-  --accent-graphite-text: #3f3f46;
+  --accent-hue-blue: #2563eb;
+  --accent-hue-blue-text: #1d4ed8;
+  --accent-hue-purple: #7c3aed;
+  --accent-hue-purple-text: #6d28d9;
+  --accent-hue-indigo: #4338ca;
+  --accent-hue-indigo-text: #3730a3;
+  --accent-hue-red: #dc2626;
+  --accent-hue-red-text: #b91c1c;
+  --accent-hue-magenta: #be185d;
+  --accent-hue-magenta-text: #9d174d;
+  --accent-hue-orange: #c2410c;
+  --accent-hue-orange-text: #9a3412;
+  --accent-hue-gold: #a16207;
+  --accent-hue-gold-text: #854d0e;
+  --accent-hue-teal: #0f766e;
+  --accent-hue-teal-text: #115e59;
+  --accent-hue-graphite: #52525b;
+  --accent-hue-graphite-text: #3f3f46;
   /* System: the macOS accent color; its text shade keeps the lightness the panels need. */
   --accent-system: AccentColor;
   --accent-system-text: oklch(from AccentColor clamp(0, l, 0.48) c h);
 
   /* Accent and selection: the picked accent, and tints mixed from it */
-  --accent: var(--accent-blue);
-  --accent-text: var(--accent-blue-text);
+  --accent: var(--accent-hue-blue);
+  --accent-text: var(--accent-hue-blue-text);
   --selection-bg: color-mix(in srgb, var(--accent) 13%, var(--panel-bg));
   --palette-active-bg: color-mix(in srgb, var(--accent) 8%, var(--panel-bg));
   --selection-text: var(--accent-text);
   --accent-soft-bg: color-mix(in srgb, var(--accent) 7%, var(--panel-bg));
-  /* useFlash: a row whose issue just changed. */
-  --flash-bg: color-mix(in srgb, var(--accent) 12%, transparent);
   --accent-soft-border: color-mix(in srgb, var(--accent) 30%, var(--panel-bg));
   --accent-soft-text: color-mix(in srgb, var(--accent-text) 70%, var(--text));
   --button-primary-bg: #18181b;
@@ -246,25 +246,24 @@
   --settings-chrome: #f5f5f5;
   --settings-fill-quiet: rgba(0, 0, 0, 0.035);
   --settings-fill: rgba(0, 0, 0, 0.055);
-  --settings-fill-strong: rgba(0, 0, 0, 0.1);
+  --fill-pressed: rgba(0, 0, 0, 0.1);
   --settings-line: rgba(0, 0, 0, 0.12);
   --settings-hairline: rgba(38, 38, 38, 0.06);
 
   /* text: primary, titles, secondary (68%) and tertiary (52%) */
   --settings-text: #262626;
-  --settings-text-strong: #000000;
+  --text-strong: #000000;
   --settings-text-secondary: rgba(38, 38, 38, 0.68);
   --settings-text-tertiary: rgba(38, 38, 38, 0.52);
 
   /* controls: push buttons, fields, switches */
-  --settings-control: #ffffff;
-  --settings-control-pressed: #ebebeb;
-  --settings-control-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.2), 0 1px 2px rgba(0, 0, 0, 0.12);
-  --settings-field: #ffffff;
-  --settings-field-line: rgba(0, 0, 0, 0.16);
-  --settings-knob: #ffffff;
-  --settings-knob-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 0.5px 2px rgba(0, 0, 0, 0.2);
-  --settings-focus-ring: color-mix(in srgb, var(--accent) 45%, transparent);
+  --control: #ffffff;
+  --control-pressed: #ebebeb;
+  --control-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.2), 0 1px 2px rgba(0, 0, 0, 0.12);
+  --field: #ffffff;
+  --field-line: rgba(0, 0, 0, 0.16);
+  --knob: #ffffff;
+  --focus-ring-color: color-mix(in srgb, var(--accent) 45%, transparent);
   /* accent fills of an inactive window turn gray */
   --settings-blurred-fill: rgba(38, 38, 38, 0.2);
 }

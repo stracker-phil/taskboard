@@ -104,11 +104,11 @@ function Editor({ listId, viewId, conditions, options: allOptions, dirty, onSave
           <span className="popover__footer-text">Changes show until you leave this view.</span>
         )}
         {offersNewList && (
-          <button type="button" className="btn-secondary" disabled={viewComplete.length === 0} onClick={() => void saveAsList()}>
+          <button type="button" className="panel-btn" disabled={viewComplete.length === 0} onClick={() => void saveAsList()}>
             Save as filter list
           </button>
         )}
-        <button type="button" className="btn-primary-dark" onClick={onClose}>
+        <button type="button" className="panel-btn panel-btn--primary" onClick={onClose}>
           Done
         </button>
       </div>

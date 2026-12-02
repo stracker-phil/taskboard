@@ -47,7 +47,7 @@ export function EmptyLevel({ listId, viewId }: { listId: number; viewId: number 
       {(editsFilter || widen.length > 0) && (
         <div className="empty-level__actions">
           {editsFilter && (
-            <button type="button" className="btn-secondary" onClick={requestFilter}>
+            <button type="button" className="panel-btn" onClick={requestFilter}>
               Edit filter
             </button>
           )}

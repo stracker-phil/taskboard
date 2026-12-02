@@ -388,8 +388,8 @@ unread (`src-tauri/src/changes/`). The UI says read and unread; the code says se
 - Rows, cards and sidebar counts carry no unread marker ([ADR 0059](adr/0059-the-inbox-replaces-unread-mode.md));
   the inbox lists what is unread. Changed epic children and related issues in the Issue view keep `--changed-bg`.
 - A row or card whose issue changes while it is on screen (a sync brought a change, or your own change settled:
-  `Row.updatedAt` moved) flashes once: `useFlash` (`lib/motion.ts`) adds `.flash`, an accent wash
-  (`--flash-bg`) that fades over 1.2 s without moving anything; none under reduced motion. Rows scrolled in later
+  `Row.updatedAt` moved) flashes once: `useFlash` (`lib/motion.ts`) adds `.flash` (@burrow/ui's
+  `motion.css`), an accent wash that fades over 1.2 s without moving anything; none under reduced motion. Rows scrolled in later
   don't flash.
 - The Since-yesterday banner (`SinceBanner`, `--banner-info-*`) in the preview and the Issue view: "Since
   yesterday:" (or "Since you last looked:" when that was over a day ago) and every change in words; the Issue
@@ -637,7 +637,8 @@ left nor the place reached shows one; the selected row stays (`usePreviewClosesO
 
 ## Text and controls never wrap
 
-Buttons, tabs, chips, pills, column headers and table cells stay on one line (`base.css`); long text
+Buttons, tabs, chips, pills, column headers and table cells stay on one line (@burrow/ui's `base.css`, plus
+`styles/base.css` for the chips); long text
 truncates with an ellipsis. When space runs out the flexible element shrinks (the text filter, a title), never
 a button. Only descriptions, comment bodies, bookmark reasons and empty-state text may wrap.
 
@@ -692,7 +693,8 @@ leaves the key out.
 
 ## Motion
 
-Nothing jumps from one state to another (`styles/motion.css`). Tokens: `--motion-fast` 120ms (hover, press),
+Nothing jumps from one state to another (@burrow/ui's `motion.css` holds the tokens and keyframes, `styles/motion.css`
+Taskboard's own transitions). Tokens: `--motion-fast` 120ms (hover, press),
 `--motion-base` 150ms (fades, chevrons, toggles, popover exit), `--motion-slow` 200ms (expand/collapse,
 popover entry, a toast rising in), `--motion-highlight` 1200ms (an accent wash that fades out: `useFlash`, a found
 Settings row), `--motion-pulse` 1400ms (a skeleton breathing), `--motion-spin` 900ms (a spinner's turn; 2.4s under
@@ -844,13 +846,18 @@ low strength), and both pass the same contrast checks.
 | Surfaces | `--window-bg`, `--panel-bg`, `--panel-subtle-bg` (popover footers), `--fill-subtle` (key hints, tracks), `--fill-hover`, `--segmented-bg`, `--scrim` | `#EDEDEF`, white, `#FAFAFA`, `#F4F4F5`, `#E4E4E8`, `#EEEEF1`, black 38% |
 | Text | `--text`, `--text-strong-body`, `--text-secondary`, `--text-tertiary`, `--text-muted`, `--text-faint` (decorative glyphs only), `--danger-text` (destructive menu rows), `--text-on-accent`, `--link`, `--link-hover` | zinc 900 → 400, white, blue 700, blue 900 |
 | Lines | `--border` (controls, the tree guide), `--border-strong` (selects, dashed adds), `--hairline` (section edges), `--row-hairline` (between rows), `--card-border` | `#E4E4E7`, `#D4D4D8`, `#EDEDF0`, `#F1F1F3`, `#E9E9EC` |
-| Accent | `--accent`, `--accent-text`, `--selection-bg`/`--selection-text`, `--accent-soft-bg`/`-border`/`-text`, `--button-primary-bg`/`-text`, `--spinner-track`, `--focus-ring` | blue 600, blue 700, `#E3EBFD`, … |
+| Accent | `--accent`, `--accent-text`, `--selection-bg`/`--selection-text`, `--accent-soft-bg`/`-border`/`-text`, `--button-primary-bg`/`-text`, `--spinner-track`, `--focus-ring`, `--focus-ring-color` (keyboard focus, accent 45%) | blue 600, blue 700, `#E3EBFD`, … |
 | Changed | `--changed-bg`, `--changed-border` (new activity, changed related issues) | light blues |
 | Status | `--status-{todo,progress,review,blocked,done}-{bg,fg,border,square,tint,count}`, `--status-todo-tab-{bg,fg}` | gray, blue, violet, red, green |
 | Data | `--flag-*`, `--epic-{1..5}-{bg,fg}`, `--label-{1,2,neutral}-{bg,fg}`, `--avatar-{1..4}`, `--avatar-ring`, `--space-tile-{1..12}`, `--view-{list,board,table}` | |
 | Messages | `--banner-{info,warn,error}-*`, `--notice-neutral-*`, `--pin-*`, `--pr-{open,draft,merged,closed}-{bg,fg}`, `--pr-check-{pass,fail,pending}`, `--sync-*`, `--progress-done` | |
 | Shadows | `--shadow-{panel,popover,palette,peek,raised,card,knob,group-card,hover,hover-toolbar}` | |
 | Hover, list | `--hover-bg`, `--row-hover-bg`, `--list-bg` | `#F4F4F5`, `#FAFAFB`, `#F7F7F8` |
+| Controls (contract) | `--control`, `--control-pressed`, `--control-shadow`, `--field`, `--field-line`, `--knob`, `--fill-pressed`, `--text-strong`, `--positive-text`, `--warning-text` | white, `#EBEBEB`, …, black 10%, black, `--sync-ok`, `--banner-warn-dot` |
+| Accent hues | `--accent-hue-{orange,gold,red,magenta,purple,indigo,blue,teal,graphite}` and their `-text` shades, `--accent-system` | |
+
+Every name of @burrow/ui's token contract (`PALETTE_TOKENS`) is defined in both palettes, which `colors.test.ts`
+checks; Burrow's shared CSS reads only those ([ADR 0077](adr/0077-shared-code-comes-from-burrow.md)).
 
 The mockup's near-duplicates are merged: the palette's own grays map to the zinc scale, the palette's active
 row uses `--selection-bg`, the Merged pull request pill uses the Checkout epic's purple, the warning banner text uses the amber
@@ -889,7 +896,7 @@ rows 36, filter-list rows 32; view tabs 42, toolbar 50 (controls 30), group tab 
 
 None are styled: every scroller keeps macOS's overlay scrollbars, shown only while scrolling. Any
 `::-webkit-scrollbar` rule would make WebKit draw a permanent one. Every user-scrollable box is its own
-stacking context (`isolation: isolate`, listed in `base.css`), so a nested scroller's bar never stays behind
+stacking context (`isolation: isolate`, `.scroller` in @burrow/ui's `base.css`), so a nested scroller's bar never stays behind
 while an outer box scrolls; menus and modals portal to `<body>` for the same reason. A scroller sits below its
 titlebar row, so its bar never reaches the window buttons.
 
@@ -931,7 +938,7 @@ no separate Settings design; owner, 2026-10-28). Its colors are the `--settings-
 - **Controls** are Daybook's: `TextField`, `NumberField` (commit on blur or ↵, numbers only within their
   bounds) and `DraftField` (a form's field) in `components/settings/fields.tsx`, with Rust's message for the
   field (`invalid_input` with `field`) in red under it; `Segmented` and `ControlRow` (a form's buttons and its
-  result line) in `controls.tsx`. A destructive action (`.btn-danger`) asks first in a sheet
+  result line) in `controls.tsx`. A destructive action (`.btn--danger`) asks first in a sheet
   (`components/Modal.tsx`, an `alertdialog` over `--scrim`). Other failures are error toasts.
 - Pages register in `registry/settingsPages.ts`, in groups: **Jira** (what Taskboard reads, and how), then
   **Workspace** (how the owner works with it), then **System** (the app itself).

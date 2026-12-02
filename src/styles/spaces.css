@@ -5,7 +5,7 @@
 .space-swatches { display: flex; flex-wrap: wrap; gap: 6px; }
 .space-swatch { width: 18px; height: 18px; padding: 0; border: none; border-radius: 50%; }
 .space-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--panel-bg), 0 0 0 4px var(--settings-text-tertiary); }
-.space-swatch:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--panel-bg), 0 0 0 4px var(--settings-focus-ring); }
+.space-swatch:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--panel-bg), 0 0 0 4px var(--focus-ring-color); }
 
 /* Settings → Spaces: a disclosure row per Space; its fields open below it, indented past the tile. */
 .space-settings-item + .space-settings-item { border-top: 1px solid var(--settings-hairline); }

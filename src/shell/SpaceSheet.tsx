@@ -17,7 +17,7 @@ export function SpaceSheet() {
         <header>
           <h2 id="space-sheet-title">Space Settings</h2>
           <span className="space-sheet__spacer" />
-          <button type="button" className="btn btn-primary" onClick={() => close(null)}>
+          <button type="button" className="btn btn--primary" onClick={() => close(null)}>
             Done
           </button>
         </header>

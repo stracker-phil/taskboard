@@ -57,7 +57,7 @@ export function AddIssueLink({ issueId, issueKey }: { issueId: string; issueKey:
         <button type="button" className="btn" onClick={close}>
           Cancel
         </button>
-        <button type="submit" className="btn btn-primary" disabled={key.trim() === "" || sending}>
+        <button type="submit" className="btn btn--primary" disabled={key.trim() === "" || sending}>
           {sending ? "Linking…" : "Add"}
         </button>
       </form>

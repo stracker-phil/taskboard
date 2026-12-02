@@ -70,10 +70,10 @@ export function PinPopover({ title, meta, kind, target, anchor, onClose }: Props
           <input value={reason} maxLength={200} onChange={(e) => setReason(e.target.value)} />
         </label>
         <div className="pin-popover__actions">
-          <button type="button" className="btn-secondary" onClick={onClose}>
+          <button type="button" className="panel-btn" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" className="btn-primary-dark">
+          <button type="submit" className="panel-btn panel-btn--primary">
             Bookmark
           </button>
         </div>

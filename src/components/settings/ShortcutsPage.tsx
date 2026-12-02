@@ -30,9 +30,9 @@ const matches = (command: Command, needle: string) => !needle || command.title.t
 
 /** A small button that keeps its place while hidden: invisible, out of the tab order and the accessibility tree. */
 function SlotButton({ shown, label, title, onClick, children }: { shown: boolean; label: string; title: string; onClick: () => void; children: ReactNode }) {
-  if (!shown) return <span className="icon-btn tiny shortcut-control__slot" aria-hidden="true" />;
+  if (!shown) return <span className="icon-btn icon-btn--tiny shortcut-control__slot" aria-hidden="true" />;
   return (
-    <button type="button" className="icon-btn tiny" aria-label={label} title={title} onClick={onClick}>
+    <button type="button" className="icon-btn icon-btn--tiny" aria-label={label} title={title} onClick={onClick}>
       {children}
     </button>
   );

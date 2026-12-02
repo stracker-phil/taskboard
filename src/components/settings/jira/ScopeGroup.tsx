@@ -78,7 +78,7 @@ export function ScopeGroup() {
           <button type="button" className="btn" disabled={busy || !text.trim()} onClick={validate}>
             Validate
           </button>
-          <button type="button" className="btn btn-primary" disabled={busy || draft === null || draft === saved} onClick={() => save(text)}>
+          <button type="button" className="btn btn--primary" disabled={busy || draft === null || draft === saved} onClick={() => save(text)}>
             Save
           </button>
           {scope && !scope.isDefault && (

@@ -130,14 +130,16 @@
   background: transparent; color: var(--text-muted); cursor: default;
 }
 
-.btn-secondary {
+/* The main window's own buttons in popovers, notices and empty states: taller than the AppKit `.btn`. */
+.panel-btn {
   height: 30px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-bg);
   color: var(--text-secondary); font: inherit; font-size: 13px; cursor: default;
 }
-.btn-secondary:disabled { opacity: 0.45; }
-.btn-primary-dark {
-  height: 30px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--button-primary-bg);
-  color: var(--button-primary-text); font: inherit; font-size: 13px; font-weight: 600; cursor: default;
+.panel-btn:hover:not(:disabled) { background: var(--hover-bg); border-color: var(--border-strong); }
+.panel-btn:disabled { opacity: 0.45; }
+.panel-btn--small { height: 28px; padding: 0 10px; border-radius: 7px; font-size: 12px; }
+.panel-btn--primary {
+  padding: 0 14px; border: 0; background: var(--button-primary-bg); color: var(--button-primary-text); font-weight: 600;
 }
 
 /* The Filter popover lets a value picker's list hang over its edge; its footer keeps the round corners. */

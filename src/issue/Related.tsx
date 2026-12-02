@@ -70,7 +70,7 @@ export function Children({
         <span className="children__count">{count}</span>
         <span className="children__spacer" />
         {isEpic && (
-          <button type="button" className="btn-secondary-small" onClick={onOpenAsList}>
+          <button type="button" className="panel-btn panel-btn--small" onClick={onOpenAsList}>
             Open as list view
           </button>
         )}

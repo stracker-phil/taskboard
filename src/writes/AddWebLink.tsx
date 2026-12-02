@@ -66,7 +66,7 @@ export function AddWebLinkForm({ issueId }: { issueId: string }) {
           <button type="button" className="btn" onClick={close}>
             Cancel
           </button>
-          <button type="submit" className="btn btn-primary" disabled={url.trim() === "" || sending}>
+          <button type="submit" className="btn btn--primary" disabled={url.trim() === "" || sending}>
             {sending ? "Adding…" : "Add Link"}
           </button>
         </div>

@@ -114,7 +114,7 @@ export function SpacePopover({ space, onClose }: { space: SpaceNode; onClose: ()
       <h2 id={titleId}>Client label</h2>
       <SpaceFields space={space} clientOnly />
       <div className="space-popover-actions">
-        <button type="button" className="btn btn-primary" onClick={onClose}>
+        <button type="button" className="btn btn--primary" onClick={onClose}>
           Done
         </button>
       </div>

@@ -15,7 +15,7 @@
   color: var(--text);
   font-size: 13px;
 }
-.dialog.sheet h2 { margin: 0; font-size: 13px; font-weight: 700; color: var(--settings-text-strong); }
+.dialog.sheet h2 { margin: 0; font-size: 13px; font-weight: 700; color: var(--text-strong); }
 .dialog.sheet p { margin: 0; line-height: 1.4; }
 /* A Space's settings over the main window: the Settings window's page in a wide sheet that scrolls inside. */
 .dialog.sheet.space-sheet {

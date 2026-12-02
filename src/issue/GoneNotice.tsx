@@ -16,7 +16,7 @@ export function GoneNotice({ issue, onRemoved }: { issue: IssueDetail; onRemoved
     <div className="gone-notice">
       <p className="gone-notice__text">Deleted in Jira or you lost access. Last synced {formatLocalDate(issue.syncedAt, days)}. This is the cached copy.</p>
       <div className="gone-notice__actions">
-        <button type="button" className="btn-secondary btn-secondary--small" onClick={() => void remove()}>
+        <button type="button" className="panel-btn panel-btn--small" onClick={() => void remove()}>
           Remove from cache
         </button>
         {pin && (

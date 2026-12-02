@@ -2,12 +2,12 @@
    is the macOS accent color; the others are the family's nine hues. Each palette defines the colors; the tints
    mixed from `--accent` follow. */
 :root[data-scheme][data-accent="system"] { --accent: var(--accent-system); --accent-text: var(--accent-system-text); }
-:root[data-scheme][data-accent="orange"] { --accent: var(--accent-orange); --accent-text: var(--accent-orange-text); }
-:root[data-scheme][data-accent="gold"] { --accent: var(--accent-gold); --accent-text: var(--accent-gold-text); }
-:root[data-scheme][data-accent="red"] { --accent: var(--accent-red); --accent-text: var(--accent-red-text); }
-:root[data-scheme][data-accent="magenta"] { --accent: var(--accent-magenta); --accent-text: var(--accent-magenta-text); }
-:root[data-scheme][data-accent="purple"] { --accent: var(--accent-purple); --accent-text: var(--accent-purple-text); }
-:root[data-scheme][data-accent="indigo"] { --accent: var(--accent-indigo); --accent-text: var(--accent-indigo-text); }
-:root[data-scheme][data-accent="blue"] { --accent: var(--accent-blue); --accent-text: var(--accent-blue-text); }
-:root[data-scheme][data-accent="teal"] { --accent: var(--accent-teal); --accent-text: var(--accent-teal-text); }
-:root[data-scheme][data-accent="graphite"] { --accent: var(--accent-graphite); --accent-text: var(--accent-graphite-text); }
+:root[data-scheme][data-accent="orange"] { --accent: var(--accent-hue-orange); --accent-text: var(--accent-hue-orange-text); }
+:root[data-scheme][data-accent="gold"] { --accent: var(--accent-hue-gold); --accent-text: var(--accent-hue-gold-text); }
+:root[data-scheme][data-accent="red"] { --accent: var(--accent-hue-red); --accent-text: var(--accent-hue-red-text); }
+:root[data-scheme][data-accent="magenta"] { --accent: var(--accent-hue-magenta); --accent-text: var(--accent-hue-magenta-text); }
+:root[data-scheme][data-accent="purple"] { --accent: var(--accent-hue-purple); --accent-text: var(--accent-hue-purple-text); }
+:root[data-scheme][data-accent="indigo"] { --accent: var(--accent-hue-indigo); --accent-text: var(--accent-hue-indigo-text); }
+:root[data-scheme][data-accent="blue"] { --accent: var(--accent-hue-blue); --accent-text: var(--accent-hue-blue-text); }
+:root[data-scheme][data-accent="teal"] { --accent: var(--accent-hue-teal); --accent-text: var(--accent-hue-teal-text); }
+:root[data-scheme][data-accent="graphite"] { --accent: var(--accent-hue-graphite); --accent-text: var(--accent-hue-graphite-text); }
