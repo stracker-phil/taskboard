@@ -70,14 +70,27 @@ describe("BehaviorPage", () => {
       expect(mocked.behaviourSet).toHaveBeenCalledWith(behaviour({ seenAfterSeconds: 0 }));
     });
 
-    it.each(["11", "-1", "1.5"])("does not send %s and shows the saved delay again", async (typed) => {
+    it.each(["11", "-1", "1.5"])("does not send %s and keeps it in the field with the allowed range under it", async (typed) => {
       const field = await renderPage();
 
       await userEvent.clear(field);
       await userEvent.type(field, `${typed}{Enter}`);
 
       expect(mocked.behaviourSet).not.toHaveBeenCalled();
+      expect(field).toHaveValue(Number(typed));
+      expect(screen.getByRole("alert")).toHaveTextContent("Enter a whole number from 0 to 10.");
+    });
+
+    it("restores the saved delay and drops the message on Escape", async () => {
+      const field = await renderPage();
+      await userEvent.clear(field);
+      await userEvent.type(field, "11{Enter}");
+
+      await userEvent.keyboard("{Escape}");
+
       expect(field).toHaveValue(2);
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(mocked.behaviourSet).not.toHaveBeenCalled();
     });
 
     it("offers Today, 2 days, 1 week and Until removed with the saved one pressed", async () => {

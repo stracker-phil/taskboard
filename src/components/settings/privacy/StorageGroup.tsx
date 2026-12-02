@@ -2,12 +2,11 @@ import { useState } from "react";
 import { api } from "../../../api";
 import { useSyncOverview } from "../../../queries/sync";
 import { fail } from "../../../state/store";
-import { Group, Row } from "../controls";
 import { useBusyAction } from "../useBusyAction";
 import { megabytes } from "../../../lib/size";
-import { ShowDataFolder } from "./ShowDataFolder";
+import { showDataFolder } from "./showDataFolder";
 import { toast } from "../../Toasts";
-import { ConfirmSheet } from "@burrow/ui";
+import { ConfirmSheet, DataFolderRow, Group, Row } from "@burrow/ui";
 
 const KEPT = "Spaces, filter lists, views, bookmarks and what you've read";
 
@@ -35,9 +34,7 @@ export function StorageGroup() {
           Refetch from Jira
         </button>
       </Row>
-      <Row label="Data folder" anchor="data-folder" description={`Your setup lives here: ${KEPT}.`}>
-        <ShowDataFolder />
-      </Row>
+      <DataFolderRow anchor="data-folder" description={`Your setup lives here: ${KEPT}.`} onShow={showDataFolder} />
       {confirming && (
         <ConfirmSheet
           title="Refetch from Jira?"

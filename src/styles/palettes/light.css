@@ -244,9 +244,7 @@
   --settings-bg: #ffffff;
   --settings-chrome: #f5f5f5;
   --settings-fill-quiet: rgba(0, 0, 0, 0.035);
-  --settings-fill: rgba(0, 0, 0, 0.055);
   --fill-pressed: rgba(0, 0, 0, 0.1);
-  --settings-line: rgba(0, 0, 0, 0.12);
   --settings-hairline: rgba(38, 38, 38, 0.06);
 
   /* text: primary, titles, secondary (68%) and tertiary (52%) */
@@ -263,6 +261,4 @@
   --field-line: rgba(0, 0, 0, 0.16);
   --knob: #ffffff;
   --focus-ring-color: color-mix(in srgb, var(--accent) 45%, transparent);
-  /* accent fills of an inactive window turn gray */
-  --settings-blurred-fill: rgba(38, 38, 38, 0.2);
 }

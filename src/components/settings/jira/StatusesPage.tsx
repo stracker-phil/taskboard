@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { type AppStatusRow, api, type Style } from "../../../api";
 import { APP_STATUS_STYLES_KEY, useAppStatusStyles } from "../../../queries/views";
 import { fail } from "../../../state/store";
-import { Group } from "../controls";
+import { Group } from "@burrow/ui";
 import { StatusStyleGroups, type StyledStatus } from "../StatusStyleGroups";
 
 /** Every status of the tracked projects by the style it shows in every Space that doesn't choose its own. */

@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { api, type StatusStyleRow, type Style } from "../../../api";
 import { STATUS_STYLES_KEY, useStatusStyles } from "../../../queries/views";
 import { fail } from "../../../state/store";
-import { Group } from "../controls";
+import { Group } from "@burrow/ui";
 import { StatusStyleGroups, type StyledStatus } from "../StatusStyleGroups";
 
 /** A Space's statuses by the style they show here, with their issue counts. */

@@ -6,8 +6,7 @@ import { TEAM_MATRIX_KEY, useTeamMatrix } from "../../../queries/views";
 import { fail } from "../../../state/store";
 import { Avatar } from "../../issue/Avatar";
 import { SpaceTile } from "../../SpaceTile";
-import { Group } from "../controls";
-import { SearchField } from "../SearchField";
+import { Group, SettingsFilter } from "@burrow/ui";
 import { type MatrixCell, type MatrixColumn, type MatrixRow, SettingsMatrix } from "../SettingsMatrix";
 
 /** Every person with activity in a tracked Space against every Space: who is on which team. Rows keep their order
@@ -63,7 +62,9 @@ export function TeamPage() {
           <span className="settings-empty">People appear after the first sync.</span>
         </div>
       ) : (
-        <SearchField label="Search people" value={search} onChange={setSearch} />
+        <div className="settings-row settings-list-search">
+          <SettingsFilter label="Search people" placeholder="Search people" value={search} onChange={setSearch} />
+        </div>
       )}
       {needle && people.length === 0 && (
         <div className="settings-row">

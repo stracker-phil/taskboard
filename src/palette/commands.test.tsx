@@ -1,5 +1,4 @@
 import { render } from "@testing-library/react";
-import { Settings as SettingsIcon } from "lucide-react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type MenuEntry, registerPageCommands, setBindingOverrides, shownToasts } from "@burrow/ui";
 
@@ -8,7 +7,7 @@ vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await impo
 import { api, type MenuCommand } from "../api";
 import { BUS_TWINS } from "../commands";
 import type { Command } from "../commands/registry";
-import { registerSettingsPage } from "../registry/settingsPages";
+import { SETTINGS_PAGES } from "../components/settings/pages";
 import { resetStore } from "../state/store";
 import { collectCommands, snapshotPage } from "./commands";
 import { menuCommand } from "../test/palette";
@@ -171,27 +170,24 @@ describe("collectCommands", () => {
   });
 
   describe("Settings pages", () => {
-    registerSettingsPage({
-      id: "palette-test",
-      group: "Jira",
-      label: "Palette demo",
-      icon: SettingsIcon,
-      Body: () => null,
-      keywords: ["demo words"],
-      rows: [
-        { id: "site", title: "Site" },
-        { id: "token", title: "Token" },
-      ],
+    const settingsOf = () => collectAll([]).filter((c) => c.section === "Settings");
+
+    it("lists every page as “Settings: title”", () => {
+      expect(settingsOf().map((c) => c.label)).toEqual(SETTINGS_PAGES.map((page) => `Settings: ${page.title}`));
     });
 
-    it("lists a page as “Settings: label” with its keywords and row titles as detail", () => {
-      expect(byLabel(collectAll([]), "Settings: Palette demo")).toMatchObject({ section: "Settings", detail: "demo words, Site, Token" });
+    it("finds a page by its keywords and the titles of its rows", () => {
+      expect(byLabel(settingsOf(), "Settings: Connection")?.detail).toMatch(/^account, login, .*API token/);
+    });
+
+    it("leaves the Shortcuts page's rows out of its detail, they are the commands the palette lists itself", () => {
+      expect(byLabel(settingsOf(), "Settings: Shortcuts")?.detail).toBe("keys, keyboard");
     });
 
     it("opens the page through the Rust command for it", () => {
-      byLabel(collectAll([]), "Settings: Palette demo")!.run();
+      byLabel(settingsOf(), "Settings: Connection")!.run();
 
-      expect(mocked.runCommand).toHaveBeenCalledWith("app:settings:palette-test");
+      expect(mocked.runCommand).toHaveBeenCalledWith("app:settings:connection");
     });
   });
 

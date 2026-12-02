@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { saveSync, useIssueTypes, useSettings } from "../../../queries/settings";
 import { ValuePicker } from "../../../shell/toolbar/ValuePicker";
 import { fail } from "../../../state/store";
-import { Group, Row } from "../controls";
+import { Group, Row } from "@burrow/ui";
 
 /** Sync → Issue types: types Taskboard doesn't copy at all, whatever the scope. */
 export function IssueTypesGroup() {

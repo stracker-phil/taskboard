@@ -143,8 +143,9 @@ describe("SpaceFields", () => {
 
       await userEvent.click(screen.getByRole("radio", { name: "rocket" }));
 
-      expect(await screen.findByText("Use one letter or digit")).toBeInTheDocument();
-      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(await screen.findByRole("alert")).toHaveTextContent("Use one letter or digit");
+      expect(screen.getAllByRole("alert")).toHaveLength(1);
+      expect(screen.queryByText(/Could not change/)).not.toBeInTheDocument();
     });
   });
 
@@ -179,7 +180,42 @@ describe("SpaceFields", () => {
 
     await userEvent.click(screen.getByRole("radio", { name: "Teal" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Could not change Website relaunch: Database is locked");
+    expect(await screen.findByText("Could not change Website relaunch: Database is locked")).toBeInTheDocument();
+  });
+
+  describe("a value Rust refuses in a text field", () => {
+    it("stays in the Name field with Rust's message under it", async () => {
+      mocked.spaceUpdate.mockRejectedValue({
+        kind: "invalid_input",
+        message: "Invalid input",
+        field: { path: "name", message: "Use at most 40 characters" },
+      });
+      await renderFields(space());
+
+      await userEvent.type(await screen.findByLabelText("Name"), "Public site");
+      await userEvent.tab();
+
+      expect(await screen.findByText("Use at most 40 characters")).toBeInTheDocument();
+      expect(screen.getByLabelText("Name")).toHaveValue("Public site");
+    });
+
+    it("goes back to the saved Client on Escape", async () => {
+      mocked.spaceUpdate.mockRejectedValue({
+        kind: "invalid_input",
+        message: "Invalid input",
+        field: { path: "client", message: "Use at most 40 characters" },
+      });
+      await renderFields(space({ client: "Northwind" }));
+      await userEvent.type(await screen.findByLabelText("Client"), " Group");
+      await userEvent.tab();
+      await screen.findByText("Use at most 40 characters");
+
+      await userEvent.click(screen.getByLabelText("Client"));
+      await userEvent.keyboard("{Escape}");
+
+      expect(screen.getByLabelText("Client")).toHaveValue("Northwind");
+      expect(screen.queryByText("Use at most 40 characters")).not.toBeInTheDocument();
+    });
   });
 
   it("shows only Client when clientOnly is set", async () => {

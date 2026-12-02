@@ -4,7 +4,7 @@ import { formatLocalTime } from "../../../lib/time";
 import { useLocalDays } from "../../../queries/localDays";
 import { describeSyncState, useSyncOverview } from "../../../queries/sync";
 import { fail } from "../../../state/store";
-import { Group, Row } from "../controls";
+import { Group, Row } from "@burrow/ui";
 
 const issues = (n: number) => (n === 1 ? "1 issue" : `${n} issues`);
 

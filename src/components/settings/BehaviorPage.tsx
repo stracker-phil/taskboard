@@ -1,8 +1,7 @@
 import { api, type Behaviour as BehaviourSettings, type IssueOpening, type PinDuration } from "../../api";
 import { useSettings } from "../../queries/settings";
 import { attempt } from "../../state/requests";
-import { Group, Segmented } from "./controls";
-import { NumberField } from "./fields";
+import { Group, NumberField, SegmentedRow } from "@burrow/ui";
 import { MeModeGroup } from "./MeModeGroup";
 
 const PIN_DURATIONS = ["today", "twoDays", "week", "untilUnpinned"] as const satisfies readonly PinDuration[];
@@ -28,7 +27,7 @@ function Behaviour() {
         value={settings.behaviour.seenAfterSeconds}
         onCommit={(seenAfterSeconds) => save({ seenAfterSeconds })}
       />
-      <Segmented
+      <SegmentedRow
         label="Open issues in"
         anchor="open-in"
         description="What a click on an issue opens; each List or Table view can choose its own (Columns)."
@@ -37,7 +36,7 @@ function Behaviour() {
         value={settings.behaviour.openIssuesIn}
         onChange={(openIssuesIn) => save({ openIssuesIn })}
       />
-      <Segmented
+      <SegmentedRow
         label="Bookmark for"
         anchor="bookmark-for"
         description="What a new bookmark starts with; the bookmark popover can change it."

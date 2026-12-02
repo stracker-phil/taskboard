@@ -7,9 +7,9 @@ vi.mock("../../../api", async (orig) => ({ ...(await orig<object>()), api: (awai
 
 import { api, type DiagnosticRow, type Diagnostics } from "../../../api";
 import { createQueryClient } from "../../../queries/queryClient";
-import { settingsPages } from "../../../registry/settingsPages";
 import { resetStore } from "../../../state/store";
 import { Toasts } from "../../Toasts";
+import { SETTINGS_PAGES } from "../pages";
 import { StatusPage } from "./StatusPage";
 
 const mocked = vi.mocked(api, true);
@@ -132,7 +132,7 @@ describe("StatusPage", () => {
 
       await userEvent.click(await screen.findByRole("button", { name: "Installed" }));
 
-      expect(mocked.copyText).toHaveBeenCalledWith("/usr/local/bin/taskboard");
+      expect(navigator.clipboard.writeText).toHaveBeenCalledWith("/usr/local/bin/taskboard");
       expect(await screen.findByText("Copied Command-line tool")).toBeInTheDocument();
     });
 
@@ -142,7 +142,7 @@ describe("StatusPage", () => {
 
       await userEvent.click(await screen.findByRole("button", { name: value }));
 
-      expect(mocked.copyText).toHaveBeenCalledWith(value);
+      expect(navigator.clipboard.writeText).toHaveBeenCalledWith(value);
       expect(await screen.findByText("Copied Jira data")).toBeInTheDocument();
     });
 
@@ -154,7 +154,17 @@ describe("StatusPage", () => {
       await userEvent.click(await screen.findByRole("button", { name: "Compact" }));
 
       expect(mocked.runCommand).toHaveBeenCalledWith("cache:compact");
-      expect(mocked.copyText).not.toHaveBeenCalled();
+      expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
+    });
+
+    it("shows an error toast when the clipboard refuses the text", async () => {
+      vi.mocked(navigator.clipboard.writeText).mockRejectedValueOnce(new Error("denied"));
+      renderPage({ groups: [{ title: "Jira", rows: [row({ label: "Jira data", value: "12 MB", tone: "info" })] }] });
+
+      await userEvent.click(await screen.findByRole("button", { name: "12 MB" }));
+
+      expect(await screen.findByText("Could not copy")).toBeInTheDocument();
+      expect(screen.queryByText("Copied Jira data")).not.toBeInTheDocument();
     });
   });
 
@@ -215,8 +225,8 @@ describe("StatusPage", () => {
 
 describe("Status settings page", () => {
   it("is registered as Status in the System group", () => {
-    const page = settingsPages().find((p) => p.id === "status");
+    const page = SETTINGS_PAGES.find((p) => p.id === "status");
 
-    expect(page).toMatchObject({ label: "Status", group: "System" });
+    expect(page).toMatchObject({ title: "Status", group: "System" });
   });
 });

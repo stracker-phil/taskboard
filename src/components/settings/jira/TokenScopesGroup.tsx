@@ -1,6 +1,6 @@
 import type { CapabilityRow, TokenKind } from "../../../api";
 import { useCapabilities, useSettings } from "../../../queries/settings";
-import { Group, Row } from "../controls";
+import { Group, Row } from "@burrow/ui";
 
 interface ScopeNeed {
   scope: string;

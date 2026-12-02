@@ -198,12 +198,13 @@ src/
                              mentions, EditableTitle, AddWebLink, dragging onto groups
   meMode/                    how a Me rule reads
   pins/ palette/             Bookmarks; the command palette (prefixes, ranking, the menus' and the page's commands)
-  commands/ registry/        in-window keys (the scopes and commands on @burrow/ui's page commands and keys);
-                             Settings page registry
+  commands/                  in-window keys (the scopes and commands on @burrow/ui's page commands and keys)
   components/ (issue/: rings, pills, chips, avatars; look/: tiles and the look editor)
                              Toasts.tsx, ErrorBoundary.tsx: thin wrappers of @burrow/ui's (sheets, popovers, tooltips,
                              confirmations, menus, pop-up buttons, segmented controls and the appearance (`useAppearance`) come
                              from @burrow/ui directly)
+  components/settings/       the Settings pages on @burrow/ui's Settings kit (`SettingsWindow`, blocks, commit fields,
+                             `ShortcutsPage`, `AboutPage`, `DiagnosticsGroups`); pages.tsx the page list (`SETTINGS_PAGES`)
   windows/<name>/ lib/ styles/ test/
 docs/                        this folder; adr/ holds the decision records; plan/ (gitignored) the steps
 scripts/*.sh scripts/dev/    release, install, stop, signing, clean build; the dev loop

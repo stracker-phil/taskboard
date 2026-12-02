@@ -29,10 +29,11 @@ beforeEach(() => {
 });
 
 describe("AboutPage", () => {
-  it("shows the app name and version in the Version row", async () => {
+  it("shows the app name as the header and the version alone in the Version row", async () => {
     renderPage();
 
-    expect(await screen.findByText("Taskboard 4.5.6")).toBeInTheDocument();
+    expect(await screen.findByText("4.5.6")).toBeInTheDocument();
+    expect(screen.getByText("Taskboard")).toBeInTheDocument();
     expect(screen.getByText("Version")).toBeInTheDocument();
   });
 

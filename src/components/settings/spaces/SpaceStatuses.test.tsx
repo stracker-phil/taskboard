@@ -123,7 +123,7 @@ describe("SpaceStatuses", () => {
     it("keeps only the statuses whose name contains the text, ignoring case", async () => {
       await renderStatuses([IN_PROGRESS, IN_REVIEW, DONE]);
 
-      await userEvent.type(await screen.findByRole("textbox", { name: "Search statuses" }), "REVIEW");
+      await userEvent.type(await screen.findByRole("searchbox", { name: "Search statuses" }), "REVIEW");
 
       expect(screen.getByText("Code Review")).toBeInTheDocument();
       expect(screen.queryByText("In Progress")).not.toBeInTheDocument();
@@ -133,7 +133,7 @@ describe("SpaceStatuses", () => {
     it("says no status matches when nothing does", async () => {
       await renderStatuses([IN_PROGRESS]);
 
-      await userEvent.type(await screen.findByRole("textbox", { name: "Search statuses" }), "zzz");
+      await userEvent.type(await screen.findByRole("searchbox", { name: "Search statuses" }), "zzz");
 
       expect(screen.getByText("No status matches “zzz”.")).toBeInTheDocument();
       expect(screen.queryByText("In Progress")).not.toBeInTheDocument();
@@ -142,7 +142,7 @@ describe("SpaceStatuses", () => {
     it("has no search field without statuses", async () => {
       await renderStatuses([]);
 
-      expect(screen.queryByRole("textbox", { name: "Search statuses" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("searchbox", { name: "Search statuses" })).not.toBeInTheDocument();
     });
   });
 

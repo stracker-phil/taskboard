@@ -1,11 +1,8 @@
-import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { toAppError, type SyncSettings } from "../../../api";
+import type { SyncSettings } from "../../../api";
 import { SETTINGS_KEYS, saveSync, useSettings } from "../../../queries/settings";
-import { fail } from "../../../state/store";
-import { Group } from "../controls";
-import { NumberField } from "../fields";
-import { fieldErrorOf, type FieldErrors } from "../useBusyAction";
+import { Group, NumberField } from "@burrow/ui";
+import { refusalOf } from "../useBusyAction";
 
 type IntervalField = "focusedMinutes" | "backgroundMinutes" | "keepDoneDays";
 
@@ -16,39 +13,27 @@ const FIELDS: { field: IntervalField; label: string; anchor: string; suffix: str
   { field: "keepDoneDays", label: "Keep done issues", anchor: "keep-done", suffix: "days", min: 7, max: 365 },
 ];
 
-/** Sync → Intervals: how often Taskboard asks Jira for changes, and how long done issues stay. */
+/** Sync → Intervals: how often Taskboard asks Jira for changes, and how long done issues stay. A value Rust
+ *  refuses stays in its field with Rust's reason. */
 export function IntervalsGroup() {
   const client = useQueryClient();
   const { data: settings } = useSettings();
-  const [errors, setErrors] = useState<FieldErrors>({});
   if (!settings) return null;
   const { sync } = settings;
 
-  const save = (patch: Partial<SyncSettings>) => {
+  const save = (patch: Partial<SyncSettings>) =>
     saveSync(client, patch).then(
       () => {
-        setErrors({});
         void client.invalidateQueries({ queryKey: SETTINGS_KEYS.scope });
+        return null;
       },
-      (e: unknown) => {
-        const err = toAppError(e);
-        const fields = fieldErrorOf(err);
-        if (fields) setErrors(fields);
-        else fail(err, "Could not save the sync settings");
-      },
+      (e: unknown) => refusalOf(e, "Could not save the sync settings"),
     );
-  };
 
   return (
     <Group title="Intervals" anchor="intervals" description="How often Taskboard asks Jira for changes.">
       {FIELDS.map(({ field, ...props }) => (
-        <NumberField
-          key={field}
-          {...props}
-          value={sync[field]}
-          error={errors[`sync.${field}`] ?? errors[field]}
-          onCommit={(value) => save({ [field]: value })}
-        />
+        <NumberField key={field} {...props} value={sync[field]} onCommit={(value) => save({ [field]: value })} />
       ))}
     </Group>
   );

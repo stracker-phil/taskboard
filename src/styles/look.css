@@ -14,6 +14,7 @@
 .look-editor__option:hover { background: var(--hover-bg); color: var(--text); }
 .look-editor__option[aria-checked="true"] { background: var(--accent-soft-bg); color: var(--accent-text); }
 .look-editor__glyph { display: flex; flex-direction: column; gap: 6px; color: var(--text-muted); font-size: 12px; }
+.look-editor__glyph .settings-field { align-items: flex-start; }
 .look-editor__glyph .input { width: 64px; font-size: 18px; text-align: center; }
 .look-editor__colors { display: flex; flex-wrap: wrap; gap: 6px; }
 .look-swatch { width: 18px; height: 18px; padding: 0; border: none; border-radius: 50%; }

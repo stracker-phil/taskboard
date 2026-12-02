@@ -13,15 +13,17 @@ export function SpaceSheet() {
   if (!space) return null;
   return (
     <Modal onClose={() => close(null)} labelledBy="space-sheet-title" className="space-sheet">
-      <div className="settings-pane">
-        <header>
-          <h2 id="space-sheet-title">Space Settings</h2>
+      <div className="settings__pane">
+        <header className="space-sheet__head">
+          <h2 id="space-sheet-title" className="settings__title">
+            Space Settings
+          </h2>
           <span className="space-sheet__spacer" />
           <button type="button" className="btn btn--primary" onClick={() => close(null)}>
             Done
           </button>
         </header>
-        <div className="settings-body scroller">
+        <div className="settings__body scroller">
           <SpaceSettings space={space} />
         </div>
       </div>

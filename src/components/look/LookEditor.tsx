@@ -1,7 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
-import { SegmentedControl } from "@burrow/ui";
-import { BufferedInput } from "../settings/fields";
+import { DraftField, SegmentedControl } from "@burrow/ui";
 import { LIST_ICONS, lineIcon } from "./icons";
 import { type Look, Tile } from "./Tile";
 
@@ -64,8 +63,7 @@ export function LookEditor({ look, fallback, colorOptional = false, onChange }: 
       ) : (
         <label className="look-editor__glyph">
           <span>One letter, digit or emoji (⌃⌘Space opens the emoji picker)</span>
-          <BufferedInput
-            className="input"
+          <DraftField
             aria-label="Letter or emoji"
             value={look.icon && !lineIcon(look.icon) ? look.icon : ""}
             onCommit={(text) => onChange({ ...look, icon: firstGlyph(text) })}

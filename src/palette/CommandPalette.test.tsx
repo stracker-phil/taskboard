@@ -2,7 +2,6 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { type MenuEntry, Modal, registerPageCommands } from "@burrow/ui";
-import { Settings as SettingsIcon } from "lucide-react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
@@ -11,7 +10,6 @@ import { api, type IssueHit, type ListNode, type MenuCommand, type Nav, type Pal
 import { installCommands, useCommandKeys } from "../commands";
 import { createQueryClient } from "../queries/queryClient";
 import { NAV_KEY, SIDEBAR_KEY } from "../queries/sidebar";
-import { registerSettingsPage } from "../registry/settingsPages";
 import { resetStore, useStore } from "../state/store";
 import { connectionView } from "../test/jira";
 import { nav } from "../test/nav";
@@ -101,8 +99,6 @@ async function search(text: string) {
 
 const FILE_MENU = [menuCommand(), menuCommand({ label: "Full sync", command: "sync:full" })];
 const items = (count: number, menu = "Go"): MenuCommand[] => Array.from({ length: count }, (_, i) => menuCommand({ menu, label: `Item ${i + 1}`, command: `bus:${i + 1}` }));
-
-registerSettingsPage({ id: "zebra", group: "Jira", label: "Zebra stripes", icon: SettingsIcon, Body: () => null, rows: [{ id: "site", title: "Site address" }] });
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -499,7 +495,7 @@ describe("CommandPalette", () => {
 
       await search(">");
 
-      expect(within(screen.getByRole("region", { name: "Settings" })).getByRole("option", { name: /Settings: Zebra stripes/ })).toBeInTheDocument();
+      expect(within(screen.getByRole("region", { name: "Settings" })).getByRole("option", { name: /Settings: Connection/ })).toBeInTheDocument();
     });
 
     it("shows one ranked list of all matches under “Commands” once there is a query", async () => {
@@ -547,19 +543,19 @@ describe("CommandPalette", () => {
 
     it("runs a Settings page through the command bus", async () => {
       await renderPalette();
-      await search(">zebra");
+      await search(">settings: connection");
 
-      await userEvent.click(screen.getByRole("option", { name: /Settings: Zebra stripes/ }));
+      await userEvent.click(screen.getByRole("option", { name: /Settings: Connection/ }));
 
-      expect(mocked.runCommand).toHaveBeenCalledWith("app:settings:zebra");
+      expect(mocked.runCommand).toHaveBeenCalledWith("app:settings:connection");
     });
 
     it("finds a Settings page by the title of one of its rows", async () => {
       await renderPalette();
 
-      await search(">site address");
+      await search(">api token");
 
-      expect(screen.getByRole("option", { name: /Settings: Zebra stripes/ })).toBeInTheDocument();
+      expect(screen.getByRole("option", { name: /Settings: Connection/ })).toBeInTheDocument();
     });
 
     it("says so when no command matches", async () => {

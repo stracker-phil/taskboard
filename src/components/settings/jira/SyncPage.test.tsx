@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { shownToasts } from "@burrow/ui";
 
 vi.mock("../../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../../test/apiMock")).createApiMock() }));
 
@@ -143,10 +144,10 @@ describe("SyncPage", () => {
     });
 
     it.each([
-      ["While Taskboard is in front", "0", 5],
-      ["In the background", "4", 15],
-      ["Keep done issues", "400", 90],
-    ])("does not save %s when set to %s, which is out of bounds", async (label, typed, saved) => {
+      ["While Taskboard is in front", "0", "1 to 60"],
+      ["In the background", "4", "5 to 120"],
+      ["Keep done issues", "400", "7 to 365"],
+    ])("does not save %s when set to %s, which is out of bounds, and keeps it with the range under it", async (label, typed, range) => {
       await renderPage();
 
       await userEvent.clear(screen.getByLabelText(label));
@@ -154,7 +155,49 @@ describe("SyncPage", () => {
       await userEvent.tab();
 
       expect(mocked.syncSave).not.toHaveBeenCalled();
-      expect(screen.getByLabelText(label)).toHaveValue(saved);
+      expect(screen.getByLabelText(label)).toHaveValue(Number(typed));
+      expect(screen.getByRole("alert")).toHaveTextContent(`Enter a whole number from ${range}.`);
+    });
+
+    it("brings the saved value back on Escape after a refused one", async () => {
+      await renderPage();
+      await userEvent.clear(screen.getByLabelText("In the background"));
+      await userEvent.type(screen.getByLabelText("In the background"), "4");
+      await userEvent.tab();
+
+      await userEvent.click(screen.getByLabelText("In the background"));
+      await userEvent.keyboard("{Escape}");
+
+      expect(screen.getByLabelText("In the background")).toHaveValue(15);
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("keeps a value Rust refuses in the field", async () => {
+      mocked.syncSave.mockRejectedValueOnce({
+        kind: "invalid_input",
+        message: "sync.focusedMinutes: too small",
+        field: { path: "sync.focusedMinutes", message: "Use 1 to 60 minutes" },
+      });
+      await renderPage();
+
+      await userEvent.clear(screen.getByLabelText("While Taskboard is in front"));
+      await userEvent.type(screen.getByLabelText("While Taskboard is in front"), "10");
+      await userEvent.tab();
+
+      await screen.findByText("Use 1 to 60 minutes");
+      expect(screen.getByLabelText("While Taskboard is in front")).toHaveValue(10);
+    });
+
+    it("toasts a failure that names no field and marks the field as not saved", async () => {
+      mocked.syncSave.mockRejectedValueOnce({ kind: "io", message: "Disk full", code: null });
+      await renderPage();
+
+      await userEvent.clear(screen.getByLabelText("In the background"));
+      await userEvent.type(screen.getByLabelText("In the background"), "20");
+      await userEvent.tab();
+
+      expect(await screen.findByText("Could not save the sync settings")).toBeInTheDocument();
+      await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not save the sync settings: Disk full"));
     });
 
     it("shows Rust's field error under the interval it names", async () => {

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { api, type ProjectRow } from "../../../api";
 import { SETTINGS_KEYS, useConnection, useProjects } from "../../../queries/settings";
 import { fail } from "../../../state/store";
-import { Group, Row, SwitchInput } from "../controls";
+import { Group, Row, SettingsFilter, SwitchInput } from "@burrow/ui";
 import { useBusyAction } from "../useBusyAction";
 
 /** The Jira projects, each with a Track switch. */
@@ -53,15 +53,8 @@ export function ProjectsPage() {
         </div>
       ) : (
         <>
-          <div className="settings-row">
-            <input
-              className="input settings-filter"
-              type="search"
-              aria-label="Filter projects"
-              placeholder="Filter by name or key"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
+          <div className="settings-row settings-list-search">
+            <SettingsFilter label="Filter projects" placeholder="Filter by name or key" value={query} onChange={setQuery} />
           </div>
           {shown.length === 0 && (
             <div className="settings-row">

@@ -27,7 +27,7 @@ async function renderPage(rows: FieldChoiceRow[]) {
     </QueryClientProvider>,
   );
   if (rows.length === 0) await screen.findByText("Custom fields appear after the first sync.");
-  else await screen.findByRole("textbox", { name: "Search fields by name or id" });
+  else await screen.findByRole("searchbox", { name: "Search fields by name or id" });
 }
 
 const rowNames = () => screen.getAllByRole("rowheader").map((h) => h.textContent);
@@ -42,7 +42,7 @@ describe("CustomFieldsPage", () => {
     await renderPage([]);
 
     expect(await screen.findByText("Custom fields appear after the first sync.")).toBeInTheDocument();
-    expect(screen.queryByRole("textbox", { name: "Search fields by name or id" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("searchbox", { name: "Search fields by name or id" })).not.toBeInTheDocument();
   });
 
   it("shows each field with its Jira type and a box per place, ticked as the app has it", async () => {
@@ -105,7 +105,7 @@ describe("CustomFieldsPage", () => {
       await renderPage([REVIEWER, POINTS, SPRINT]);
       await screen.findByRole("checkbox", { name: "Reviewer in the list" });
 
-      await userEvent.type(screen.getByRole("textbox", { name: "Search fields by name or id" }), "STORY");
+      await userEvent.type(screen.getByRole("searchbox", { name: "Search fields by name or id" }), "STORY");
 
       expect(rowNames()).toEqual(["Story pointsnumber"]);
     });
@@ -114,7 +114,7 @@ describe("CustomFieldsPage", () => {
       await renderPage([REVIEWER, POINTS, SPRINT]);
       await screen.findByRole("checkbox", { name: "Reviewer in the list" });
 
-      await userEvent.type(screen.getByRole("textbox", { name: "Search fields by name or id" }), "10071");
+      await userEvent.type(screen.getByRole("searchbox", { name: "Search fields by name or id" }), "10071");
 
       expect(rowNames()).toEqual(["Revieweruser"]);
     });
@@ -122,7 +122,7 @@ describe("CustomFieldsPage", () => {
     it("still saves the right field from the narrowed rows", async () => {
       mocked.fieldChoiceSet.mockResolvedValue([REVIEWER, POINTS, SPRINT]);
       await renderPage([REVIEWER, POINTS, SPRINT]);
-      await userEvent.type(await screen.findByRole("textbox", { name: "Search fields by name or id" }), "release");
+      await userEvent.type(await screen.findByRole("searchbox", { name: "Search fields by name or id" }), "release");
 
       await userEvent.click(screen.getByRole("checkbox", { name: "Release train in the list" }));
 
@@ -132,7 +132,7 @@ describe("CustomFieldsPage", () => {
     it("says no field matches when nothing does", async () => {
       await renderPage([REVIEWER, POINTS]);
 
-      await userEvent.type(await screen.findByRole("textbox", { name: "Search fields by name or id" }), "zzz");
+      await userEvent.type(await screen.findByRole("searchbox", { name: "Search fields by name or id" }), "zzz");
 
       expect(screen.getByText("No field matches “zzz”.")).toBeInTheDocument();
       expect(screen.queryByRole("table")).not.toBeInTheDocument();

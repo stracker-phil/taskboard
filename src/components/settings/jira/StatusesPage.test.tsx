@@ -30,7 +30,7 @@ async function renderPage(rows: AppStatusRow[]) {
     </QueryClientProvider>,
   );
   if (rows.length === 0) await screen.findByText("Statuses appear after the first sync.");
-  else await screen.findByRole("textbox", { name: "Search statuses" });
+  else await screen.findByRole("searchbox", { name: "Search statuses" });
 }
 
 async function openStyleMenu(status: string) {
@@ -50,7 +50,7 @@ describe("StatusesPage", () => {
     await renderPage([]);
 
     expect(await screen.findByText("Statuses appear after the first sync.")).toBeInTheDocument();
-    expect(screen.queryByRole("textbox", { name: "Search statuses" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("searchbox", { name: "Search statuses" })).not.toBeInTheDocument();
   });
 
   it("puts each status in the section of its chosen style, or of its detected style without a choice", async () => {
@@ -139,7 +139,7 @@ describe("StatusesPage", () => {
     it("keeps only the statuses whose name contains the text, ignoring case", async () => {
       await renderPage([IN_PROGRESS, IN_REVIEW, WAITING]);
 
-      await userEvent.type(await screen.findByRole("textbox", { name: "Search statuses" }), "QA");
+      await userEvent.type(await screen.findByRole("searchbox", { name: "Search statuses" }), "QA");
 
       expect(screen.getByText("Waiting for QA")).toBeInTheDocument();
       expect(screen.queryByText("In Review")).not.toBeInTheDocument();
@@ -150,7 +150,7 @@ describe("StatusesPage", () => {
     it("says no status matches when nothing does", async () => {
       await renderPage([IN_PROGRESS]);
 
-      await userEvent.type(await screen.findByRole("textbox", { name: "Search statuses" }), "zzz");
+      await userEvent.type(await screen.findByRole("searchbox", { name: "Search statuses" }), "zzz");
 
       expect(screen.getByText("No status matches “zzz”.")).toBeInTheDocument();
       expect(screen.queryByText("In Progress")).not.toBeInTheDocument();

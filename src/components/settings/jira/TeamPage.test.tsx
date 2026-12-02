@@ -25,7 +25,7 @@ async function renderPage(matrix: TeamMatrix = teamMatrix()) {
     </QueryClientProvider>,
   );
   if (matrix.people.length === 0) await screen.findByText("People appear after the first sync.");
-  else await screen.findByRole("textbox", { name: "Search people" });
+  else await screen.findByRole("searchbox", { name: "Search people" });
 }
 
 const box = (name: string) => screen.findByRole("checkbox", { name });
@@ -67,7 +67,7 @@ describe("TeamPage", () => {
       await renderPage({ spaces: [], people: [] });
 
       expect(await screen.findByText("People appear after the first sync.")).toBeInTheDocument();
-      expect(screen.queryByRole("textbox", { name: "Search people" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("searchbox", { name: "Search people" })).not.toBeInTheDocument();
     });
   });
 
@@ -125,7 +125,7 @@ describe("TeamPage", () => {
       await renderPage();
       await box("Alex Morgan on the Website relaunch team");
 
-      await userEvent.type(screen.getByRole("textbox", { name: "Search people" }), "sAM");
+      await userEvent.type(screen.getByRole("searchbox", { name: "Search people" }), "sAM");
 
       expect(names()).toEqual([expect.stringContaining("Sam Lee")]);
     });
@@ -134,7 +134,7 @@ describe("TeamPage", () => {
       await renderPage();
       await box("Alex Morgan on the Website relaunch team");
 
-      await userEvent.type(screen.getByRole("textbox", { name: "Search people" }), "zed");
+      await userEvent.type(screen.getByRole("searchbox", { name: "Search people" }), "zed");
 
       expect(screen.getByText("Nobody matches “zed”.")).toBeInTheDocument();
       expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();

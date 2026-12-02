@@ -2,18 +2,40 @@ import { useCallback, useEffect, useState } from "react";
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { api } from "../../api";
 import { useCommandKeys } from "../../commands";
-import { SettingsWindow, type SettingsRequest } from "../../components/settings/SettingsWindow";
-import { ConfirmHost, MenuHost, TooltipHost, trackWindowFocus, useAppearance } from "@burrow/ui";
+import { SETTINGS_PAGES } from "../../components/settings/pages";
+import { OpenSettingsPage } from "../../components/settings/openSettingsPage";
+import {
+  ConfirmHost,
+  MenuHost,
+  resolveSettingsTarget,
+  SettingsWindow,
+  TooltipHost,
+  trackWindowFocus,
+  useAppearance,
+  type SettingsReveal,
+} from "@burrow/ui";
 import { Toasts } from "../../components/Toasts";
 import { useErrorToasts } from "../../lib/useErrorToasts";
 import { queryClient as defaultClient } from "../../queries/queryClient";
 import { useSettings } from "../../queries/settings";
 import { useEvents } from "../../queries/useEvents";
 
-/** The page or row Rust opened the window at (`?page=`); later ones arrive as `open_settings`. */
-function initialRequest(): SettingsRequest {
-  return { id: new URLSearchParams(window.location.search).get("page") ?? undefined };
+/** What the window shows: a page id or `<page>/<detail>`, and the row to reveal there (a new object per ask). */
+interface Shown {
+  page: string;
+  reveal?: SettingsReveal;
 }
+
+/** The page, detail or row an id names; `space:<projectId>` (links made before detail pages) is the Space's
+ *  detail page. */
+function shownFor(id: string | undefined): Shown {
+  const address = id?.startsWith("space:") ? `spaces/${id.slice("space:".length)}` : id;
+  const target = resolveSettingsTarget(SETTINGS_PAGES, address);
+  return { page: target?.page ?? "", reveal: target?.row ? { row: target.row } : undefined };
+}
+
+/** The page or row Rust opened the window at (`?page=`); later ones arrive as `open_settings`. */
+const initialShown = () => shownFor(new URLSearchParams(window.location.search).get("page") ?? undefined);
 
 /** Shows the pages and rows Rust asks for. */
 function useOpenSettings(open: (id: string) => void) {
@@ -24,9 +46,11 @@ function useOpenSettings(open: (id: string) => void) {
 }
 
 function SettingsRoot() {
-  const [request, setRequest] = useState(initialRequest);
-  const open = useCallback((id: string) => setRequest({ id }), []);
-  useOpenSettings(open);
+  const [shown, setShown] = useState(initialShown);
+  const openId = useCallback((id: string) => setShown(shownFor(id)), []);
+  // Keeps the reveal: the window matches a picked search hit against the reveal it was picked under.
+  const openPage = useCallback((page: string) => setShown((before) => ({ ...before, page })), []);
+  useOpenSettings(openId);
   useCommandKeys();
   useEvents();
   const { data: settings } = useSettings();
@@ -36,7 +60,9 @@ function SettingsRoot() {
 
   return (
     <>
-      <SettingsWindow request={request} onOpen={open} />
+      <OpenSettingsPage value={openPage}>
+        <SettingsWindow pages={SETTINGS_PAGES} page={shown.page} onPageChange={openPage} reveal={shown.reveal} />
+      </OpenSettingsPage>
       <Toasts />
       <TooltipHost />
       <MenuHost />

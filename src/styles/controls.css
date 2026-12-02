@@ -1,8 +1,5 @@
 /* Taskboard's additions to @burrow/ui's controls.css (`.btn`, `.icon-btn`, `.link-btn`, `.input`, `.switch`). */
 
-/* An inactive window's default button loses the accent in Settings, as in macOS. */
-:root.window-blurred .settings-pane .btn--primary:not(:disabled) { background: var(--control); color: var(--text); }
-
 /* Accent swatches (AccentPicker): 16px dots in the palette's accent colors; the picked one gets a ring in its color,
    drawn as a shadow so nothing moves. "Same as the app" is a ring in the app's accent. */
 .accent-picker { display: flex; align-items: center; gap: 8px; }

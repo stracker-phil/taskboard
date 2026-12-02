@@ -1,7 +1,7 @@
 import type { MenuCommand } from "../api";
 import { BUS_TWINS } from "../commands";
-import { bindingOf, chordLabel, getPageCommand, listPageCommands, type MenuEntry, type MenuItem, type PageCommand } from "@burrow/ui";
-import { settingsPages, type SettingsPage } from "../registry/settingsPages";
+import { bindingOf, chordLabel, getPageCommand, listPageCommands, type MenuEntry, type MenuItem, type PageCommand, type SettingsPage } from "@burrow/ui";
+import { SETTINGS_PAGES } from "../components/settings/pages";
 import { runBusCommand } from "../state/requests";
 import { paletteMenus } from "./menus";
 
@@ -72,13 +72,13 @@ function flatten(menu: { section: string; title: string }, entries: MenuEntry[],
 
 /** The rows a page is found by in the palette: not the Shortcuts page's, which are the commands the palette lists
  *  itself. */
-const paletteRows = (page: SettingsPage) => (page.id === "shortcuts" ? [] : (page.rows ?? []).filter((row) => row.title !== page.label));
+const paletteRows = (page: SettingsPage) => (page.id === "shortcuts" ? [] : (page.rows ?? []).filter((row) => row.title !== page.title));
 
 /** Each Settings page opens at its own place; its rows are searched too ("token" finds Connection). */
 function settingsCommands(): PaletteCommand[] {
-  return settingsPages().map((page) => ({
+  return SETTINGS_PAGES.map((page) => ({
     id: `settings:${page.id}`,
-    label: `Settings: ${page.label}`,
+    label: `Settings: ${page.title}`,
     section: SETTINGS_SECTION,
     detail: [...(page.keywords ?? []), ...paletteRows(page).map((row) => row.title)].join(", ") || undefined,
     run: () => runBusCommand(`app:settings:${page.id}`, "Could not open Settings"),

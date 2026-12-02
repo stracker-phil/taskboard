@@ -1,5 +1,5 @@
 import type { Notifications, NotifyEvent } from "../../../api";
-import { Group } from "../controls";
+import { Group } from "@burrow/ui";
 import { type MatrixRow, SettingsMatrix } from "../SettingsMatrix";
 import { useSaveNotifications } from "./useSaveNotifications";
 

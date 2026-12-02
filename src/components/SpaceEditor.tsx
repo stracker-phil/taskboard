@@ -2,49 +2,42 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useOverlay } from "@burrow/ui";
-import { api, toAppError, type SpaceNode, type SpaceUpdate } from "../api";
+import { Row, TextField, useOverlay } from "@burrow/ui";
+import { api, type SpaceNode, type SpaceUpdate } from "../api";
 import { SIDEBAR_KEY } from "../queries/sidebar";
-import { fail } from "../state/store";
-import { Row } from "./settings/controls";
-import { FieldError, TextField } from "./settings/fields";
-import { fieldErrorOf, type FieldErrors } from "./settings/useBusyAction";
+import { FieldError } from "./settings/form";
+import { refusalOf } from "./settings/useBusyAction";
 import { LookEditor } from "./look/LookEditor";
 import type { Look } from "./look/Tile";
 import { spaceUpdateOf } from "./spaceUpdates";
 
-/** Saves one field with the others as they are; Rust's field errors show under their field. */
+/** Saves one field with the others as they are; a save answers with Rust's refusal, if any. */
 function useSpaceUpdate(space: SpaceNode) {
   const client = useQueryClient();
-  const [errors, setErrors] = useState<FieldErrors>({});
+  const [lookError, setLookError] = useState<string | null>(null);
   const projectName = space.projectName;
   const current = spaceUpdateOf(space);
 
-  const save = (field: keyof SpaceUpdate, value: string | null) => {
-    setErrors((all) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== field)));
-    saveUpdate({ ...current, [field]: value?.trim() || null });
-  };
-  const saveLook = (look: Look) => {
-    setErrors((all) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== "icon" && key !== "color")));
-    saveUpdate({ ...current, icon: look.icon, color: look.color });
-  };
-  const saveUpdate = (update: SpaceUpdate) => {
+  const saveUpdate = (update: SpaceUpdate) =>
     api.spaceUpdate(space.projectId, update).then(
-      () => void client.invalidateQueries({ queryKey: SIDEBAR_KEY }),
-      (e: unknown) => {
-        const fieldError = fieldErrorOf(toAppError(e));
-        if (fieldError) setErrors((all) => ({ ...all, ...fieldError }));
-        else fail(e, `Could not change ${space.name}`);
+      () => {
+        void client.invalidateQueries({ queryKey: SIDEBAR_KEY });
+        return null;
       },
+      (e: unknown) => refusalOf(e, `Could not change ${space.name}`),
     );
+  const save = (field: keyof SpaceUpdate, value: string | null) => saveUpdate({ ...current, [field]: value?.trim() || null });
+  const saveLook = (look: Look) => {
+    setLookError(null);
+    void saveUpdate({ ...current, icon: look.icon, color: look.color }).then(setLookError);
   };
-  return { current, projectName, errors, save, saveLook };
+  return { current, projectName, lookError, save, saveLook };
 }
 
 /** The fields of a Space, or only its client label; each saves on its own (text on blur or ↩, the icon and color
  *  on click). */
 export function SpaceFields({ space, clientOnly = false }: { space: SpaceNode; clientOnly?: boolean }) {
-  const { current, projectName, errors, save, saveLook } = useSpaceUpdate(space);
+  const { current, projectName, lookError, save, saveLook } = useSpaceUpdate(space);
   return (
     <div className="space-fields">
       {!clientOnly && (
@@ -53,7 +46,6 @@ export function SpaceFields({ space, clientOnly = false }: { space: SpaceNode; c
           description="Empty uses the Jira project's name."
           placeholder={projectName ?? space.name}
           value={current.name ?? ""}
-          error={errors.name}
           onCommit={(v) => save("name", v)}
         />
       )}
@@ -61,7 +53,7 @@ export function SpaceFields({ space, clientOnly = false }: { space: SpaceNode; c
         <Row label="Icon and color">
           <div className="settings-field">
             <LookEditor look={{ icon: current.icon, color: current.color ?? "1" }} fallback={space.name.charAt(0)} onChange={saveLook} />
-            <FieldError id={`space-${space.projectId}-icon-error`} message={errors.icon ?? errors.color} />
+            <FieldError id={`space-${space.projectId}-icon-error`} message={lookError} />
           </div>
         </Row>
       )}
@@ -70,7 +62,6 @@ export function SpaceFields({ space, clientOnly = false }: { space: SpaceNode; c
         description="Empty marks the Space as internal."
         placeholder="Internal"
         value={current.client ?? ""}
-        error={errors.client}
         onCommit={(v) => save("client", v)}
       />
     </div>

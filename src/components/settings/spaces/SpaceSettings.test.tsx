@@ -13,7 +13,6 @@ import { fieldSetting, space, spaceConfig } from "../../../test/spaces";
 import { teamCell, teamMatrix } from "../../../test/team";
 import { MenuHost } from "@burrow/ui";
 import { Toasts } from "../../Toasts";
-import { ScrollTarget } from "../controls";
 import { SpaceSettings } from "./SpaceSettings";
 
 const mocked = vi.mocked(api, true);
@@ -23,32 +22,28 @@ const layouts = (patch: Partial<SpaceLayouts> = {}): SpaceLayouts => ({ layouts:
 const tabButton = (name: string) => within(screen.getByRole("group", { name: "Space settings" })).getByRole("button", { name });
 
 async function renderSettings(config: SpaceConfig = spaceConfig(), tab?: string) {
-  const onBack = vi.fn();
   mocked.spaceConfig.mockResolvedValue(config);
   render(
     <QueryClientProvider client={createQueryClient()}>
-      <SpaceSettings space={space()} onBack={onBack} />
+      <SpaceSettings space={space()} />
       <Toasts />
       <MenuHost />
     </QueryClientProvider>,
   );
   await screen.findByRole("region", { name: "Layouts" });
   if (tab) await userEvent.click(tabButton(tab));
-  return onBack;
 }
 
 const client = createQueryClient();
-const atTarget = (target: string | undefined) => (
+const atSection = (section: string | undefined) => (
   <QueryClientProvider client={client}>
-    <ScrollTarget.Provider value={target ? { id: target } : undefined}>
-      <SpaceSettings space={space()} />
-    </ScrollTarget.Provider>
+    <SpaceSettings space={space()} section={section} />
   </QueryClientProvider>
 );
-function renderAtTarget(target: string | undefined) {
+function renderAtSection(section: string | undefined) {
   mocked.spaceConfig.mockResolvedValue(spaceConfig());
   client.clear();
-  return render(atTarget(target));
+  return render(atSection(section));
 }
 
 const GROUPS = ["General", "Layouts", "Team", "Statuses", "Custom fields"];
@@ -126,27 +121,27 @@ describe("SpaceSettings", () => {
         ["team", "Team", "Team"],
         ["statuses", "Statuses", "Statuses"],
         ["fields", "Custom Fields", "Custom fields"],
-      ])("opens the %s section on its tab", async (target, tab, group) => {
-        renderAtTarget(target);
+      ])("opens the %s section on its tab", async (section, tab, group) => {
+        renderAtSection(section);
 
         expect(await screen.findByRole("region", { name: group })).toBeInTheDocument();
         expect(tabButton(tab)).toHaveAttribute("aria-pressed", "true");
         expectOnlyGroups([group]);
       });
 
-      it.each(["layouts", "unknown"])("opens General for the %s section", async (target) => {
-        renderAtTarget(target);
+      it.each(["layouts", "unknown"])("opens General for the %s section", async (section) => {
+        renderAtSection(section);
 
         expect(await screen.findByRole("region", { name: "Layouts" })).toBeInTheDocument();
         expect(tabButton("General")).toHaveAttribute("aria-pressed", "true");
         expectOnlyGroups(["General", "Layouts"]);
       });
 
-      it("follows a new target", async () => {
-        const { rerender } = renderAtTarget("team");
+      it("follows a new section", async () => {
+        const { rerender } = renderAtSection("team");
         await screen.findByRole("region", { name: "Team" });
 
-        rerender(atTarget("fields"));
+        rerender(atSection("fields"));
 
         expect(await screen.findByRole("region", { name: "Custom fields" })).toBeInTheDocument();
         expect(tabButton("Custom Fields")).toHaveAttribute("aria-pressed", "true");
@@ -162,26 +157,6 @@ describe("SpaceSettings", () => {
     await userEvent.click(within(dialog).getByRole("radio", { name: "Teal" }));
 
     expect(mocked.spaceUpdate).toHaveBeenCalledWith("10001", expect.objectContaining({ color: "4" }));
-  });
-
-  it("goes back when the Spaces button is clicked", async () => {
-    const onBack = await renderSettings();
-
-    await userEvent.click(screen.getByRole("button", { name: "Spaces" }));
-
-    expect(onBack).toHaveBeenCalled();
-  });
-
-  it("has no Spaces button without onBack", async () => {
-    mocked.spaceConfig.mockResolvedValue(spaceConfig());
-    render(
-      <QueryClientProvider client={createQueryClient()}>
-        <SpaceSettings space={space()} />
-      </QueryClientProvider>,
-    );
-    await screen.findByRole("region", { name: "Layouts" });
-
-    expect(screen.queryByRole("button", { name: "Spaces" })).not.toBeInTheDocument();
   });
 
   describe("accent color", () => {

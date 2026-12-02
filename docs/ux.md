@@ -933,35 +933,44 @@ or a view, Stop tracking, Refetch from Jira. The question names what goes and wh
 
 ## Settings
 
-A window of its own (about 880 × 720, at least 760 × 560) in Daybook's System Settings layout and code (there is
-no separate Settings design; owner, 2026-10-28). Its colors are the `--settings-*` tokens of the same palette.
+A window of its own (about 880 × 720, at least 760 × 560) in the family's System Settings layout: @burrow/ui's
+Settings kit (`SettingsWindow` and the page blocks, ADR 0017's layout); Burrow's look and wording win where they
+differ from Taskboard's earlier own. The surfaces come from the palette's `--settings-*` tokens
+(`--settings-nav-bg` and `--settings-group-fill` are set to `--settings-chrome` and `--settings-fill-quiet` in
+`styles/settings.css`).
 
-- **Page list** on `--settings-chrome` (190px): a drag strip for the window buttons and a search field that
-  stay put, then rows under small group headings; the current page filled with the accent, gray while another
-  window is in front. Only the
-  list scrolls. ⌘F focuses the search.
+- **Page list** (190px): a drag strip for the window buttons and a search field that stay put, then rows under
+  small group headings; the current page filled with the accent, gray while another window is in front. Only the
+  list scrolls. ⌘F focuses the search (`settings.search` runs `focusSettingsSearch`).
 - **Search** ([ADR 0071](adr/0071-the-settings-search-finds-every-row.md)): typing replaces the page list with one
-  list of matching pages and rows, ranked like the palette (@burrow/ui's `ranked`); a row hit shows two lines, the page as
-  listed and the row's title. ↩ or a click opens the page scrolled to the row and washes it once in the accent
-  (`--motion-highlight`), again on every pick. Each page lists its rows in `pages.tsx` (`rows`: the `anchor` of a
-  `Group` or `Row`, its title as shown, `keywords`, `under`); `components/settings/searchIndex.test.tsx` fails when
-  an anchor and its entry drift apart. Rows that show data have no anchor.
+  list of matching pages and rows, ranked like the palette; a row hit shows two lines, the page as listed and the
+  row's title. ↩ or a click opens the page scrolled to the row and washes it once in the accent
+  (`--motion-highlight`), again on every pick; Esc clears the search. Each page lists its rows in
+  `components/settings/pages.tsx` (`SETTINGS_PAGES`, `rows`: the `anchor` of a `Group` or `Row`, its title as shown,
+  `keywords`, `under`); `components/settings/searchIndex.test.tsx` runs @burrow/ui's `settingsIndexProblems` on
+  every page and fails when an anchor and its entry drift apart. Rows that show data have no anchor.
 - **No headline repeats the one above it**: a group that would repeat its page's title has no heading.
-- **Page** on `--settings-bg`: the title in the strip beside the window buttons, then groups 24px apart. A
-  change applies at once (fields on blur or ↩); only small forms whose fields belong together (the Jira site,
-  the scope query) save with their own Save button. Esc (unless a field or a sheet takes it), ⌘W and the
-  close button hide the window; it reopens on the page it showed. While another window is in front, switches,
-  primary buttons and the page list turn gray (`window-blurred`), as macOS does.
-- **Group** (`Group` in `components/settings/controls.tsx`): a 13px semibold heading over its inset group
-  (`--settings-fill-quiet`, 12px radius). **Row** (`Row`): label and an optional description on the left, the
-  control on the right, hairlines between rows.
-- **Controls** are Daybook's: `TextField`, `NumberField` (commit on blur or ↩, numbers only within their
-  bounds) and `DraftField` (a form's field) in `components/settings/fields.tsx`, with Rust's message for the
-  field (`invalid_input` with `field`) in red under it; `Segmented` and `ControlRow` (a form's buttons and its
-  result line) in `controls.tsx`. A destructive action (`.btn--danger`) asks first in a sheet
-  (@burrow/ui's `ConfirmSheet`, an `alertdialog` over `--scrim`). Other failures are error toasts.
-- Pages register in `registry/settingsPages.ts`, in groups: **Jira** (what Taskboard reads, and how), then
-  **Workspace** (how the owner works with it), then **System** (the app itself).
+- **Page**: the title in the strip beside the window buttons, then groups 24px apart. A change applies at once
+  (fields on blur or ↩); only small forms whose fields belong together (the Jira site, the scope query) save with
+  their own Save button. Esc (unless a field, the search or a sheet takes it), ⌘W and the close button hide the
+  window; it reopens on the page it showed. While another window is in front, switches, primary buttons and the
+  page list's current row turn gray (`window-blurred`), as macOS does.
+- **Blocks** are @burrow/ui's: `Group` (a 13px semibold heading over its inset group, 12px radius), `Row` (label
+  and an optional description on the left, the control on the right, hairlines between rows), `Switch`,
+  `SegmentedRow`, `SettingsFilter` (the filter at the top of a long list; Esc clears it first). A row with an open
+  pop-up rises above the rows after it, so a picker's list is never covered.
+- **Fields** are @burrow/ui's commit fields (`TextField`, `NumberField`, `DraftField`): they save on blur or ↩ through
+  `onCommit`, which answers with nothing or the reason it refuses (Rust's message for the field, through
+  `refusalOf` in `components/settings/useBusyAction.ts`; another failure is also a toast). A refused value stays
+  in the field with its reason in red under it; Esc brings the saved value back; numbers outside their bounds never
+  reach Rust. Taskboard's own: the form parts in `components/settings/form.tsx` (`FormField`, a field that reports
+  every keystroke for a Save button; `ControlRow`, a form's buttons and its result line; `FieldError`) and the date
+  field of Connection → Token. A destructive action (`.btn--danger`) asks first in a sheet (@burrow/ui's
+  `ConfirmSheet`, an `alertdialog` over `--scrim`). Other failures are error toasts.
+- A page one level down (a Space) is a detail page, addressed `<page>/<detail>`, with the window's Back control in
+  the strip.
+- Pages in groups: **Jira** (what Taskboard reads, and how), then **Workspace** (how the owner works with it), then
+  **System** (the app itself).
   - **Connection** (Jira; `components/settings/jira/`): *Jira site* (site URL, email, the API token as a password
     field that never shows a saved token, Classic or Scoped token kind, the cloud ID for Scoped; Save and
     Test Connection, with "Connected as …" or the error below), *Token* (the expiry date and how soon it
@@ -972,9 +981,10 @@ no separate Settings design; owner, 2026-10-28). Its colors are the `--settings-
     monospaced, selectable), so all scopes live on this one page. The list comes from Rust (`jira_capabilities`),
     named by the requests the gateway sends.
   - **Privacy & Data** (`components/settings/privacy/`): *Jira data* (`StorageGroup`): "Nothing from Jira is written to
-    disk", "Jira data in memory" with its size and Refetch from Jira (confirmed in a sheet), and Show Data Folder.
-  - **Projects**: Refresh after a successful test, "N of M tracked", a filter field (every word in the name or
-    key, ignoring case) and a Track switch per project.
+    disk", "Jira data in memory" with its size and Refetch from Jira (confirmed in a sheet), and Data with Show Data
+    Folder (@burrow/ui's `DataFolderRow`).
+  - **Projects**: Refresh after a successful test, "N of M tracked", a filter field (`SettingsFilter`; every word in
+    the name or key, ignoring case) and a Track switch per project.
   - **Sync**: *Scope* (the effective JQL in a monospaced field; Validate, Save, Reset to Default), *Issue types*
     (Leave out: a `ValuePicker` of the cached issues' types plus those left out, "None" while empty; every tick
     saves; the left-out types vanish from lists, counts, search and the Filter's type values), *Intervals*
@@ -982,10 +992,11 @@ no separate Settings design; owner, 2026-10-28). Its colors are the `--settings-
     Sync Now, one row per tracked project with its key, last full sync and "N issues · M open"; while an emptied
     cache refills, the last rows stay).
   - **Spaces** (Workspace; `SpacesPage`): the tracked Spaces in sidebar order, each a row with its tile, name, key and
-    client and Move Up / Move Down buttons; clicking the row opens that Space's own page (`spaces/SpaceSettings`,
-    ClickUp's Space settings; also `app:settings:space:<projectId>`), with "‹ Spaces" back to the list. The
+    client and Move Up / Move Down buttons; clicking the row opens that Space's own page, the detail page `spaces/<projectId>` (`SpaceDetail` in
+    `jira/SpacesPage.tsx` around `spaces/SpaceSettings`, ClickUp's Space settings; `spaces/<projectId>/<tab>` opens a
+    tab, and the older `app:settings:space:<projectId>` still leads there), with the window's Back to the list. The
     sidebar menu's Space Settings… shows the same page in a sheet over the main window (`shell/SpaceSheet.tsx`,
-    640 wide, scrolling inside, in the Settings window's look, without "‹ Spaces"; Done or esc closes it); both edit
+    640 wide, scrolling inside, in the Settings window's look, without Back; Done or esc closes it); both edit
     the same settings. Under the header a segmented control picks one tab (General, Team, Statuses, Custom
     Fields; a link to a section opens its tab), and only that tab's groups show, fading in. *General*: its fields (`SpaceFields` in `components/SpaceEditor.tsx`): Name
     (empty uses the project's), Icon and color (the look editor; a Space always has a color) and Client (empty means internal), then the Space's own accent color (`SpaceAccent`, used while the Space is
@@ -1000,7 +1011,7 @@ no separate Settings design; owner, 2026-10-28). Its colors are the `--settings-
     *Team* (`spaces/SpaceTeam`): how many people are on the Space's team and how many have activity there, with
     Edit Team… (`app:settings:team`), then the team read-only: avatar and name by name, "(you)" on the connected
     account, as long as the team (its own tab, so the page scrolls).
-    Each field saves on its own with Rust's field error under it. The header's tile opens `LookPopover`.
+    Each field saves on its own; a value Rust refuses stays with its reason under it. The header's tile opens `LookPopover`.
     "Track projects under Projects to get Spaces." when none is tracked. The sidebar's "Client label…" item
     opens `SpacePopover` (300px, 12px radius, `--shadow-popover`, at the top left of the content panel) with the
     Client field; Esc, Done or a click outside close it.
@@ -1036,19 +1047,27 @@ no separate Settings design; owner, 2026-10-28). Its colors are the `--settings-
     `SettingsMatrix`, under the headings About you (Mentions me, Assigns me, Unassigns me, Adds me to a people field;
     they always pass the filters) and On these issues (New comment, Moved to Done, Reopened, Other status change,
     Due date or priority changed, Issue created). Rows never move; a tick flips only its box.
-  - **Appearance** (System): Mode (Automatic, Light or Dark) and the accent color (`AccentPicker`, [ADR 0073](adr/0073-the-accent-follows-the-family-system-or-nine-hues.md):
-    System, then orange, gold, red, magenta, purple, indigo, blue, teal, graphite; selection, links
-    and focus; a Space can choose its own). **Shortcuts**: every command and its key, rebindable.
-  - **Status** (`components/settings/status/`, Daybook's Status page): `diagnostics_get` reports groups of
+  - **Appearance** (System): Mode (@burrow/ui's `AppearanceRow`: Automatic, Light or Dark) and the accent color
+    (`AccentRow`, [ADR 0073](adr/0073-the-accent-follows-the-family-system-or-nine-hues.md): System, then orange,
+    gold, red, magenta, purple, indigo, blue, teal, graphite from the palette's `--accent-hue-*`; selection, links
+    and focus; a Space can choose its own, with Taskboard's `AccentPicker`, whose first swatch follows the app).
+  - **Shortcuts** (@burrow/ui's `ShortcutsPage`, `components/settings/ShortcutsPage.tsx`): every page command and its
+    key, rebindable, grouped by scope under the scope's label (In the Taskboard window, In issue lists and the Issue
+    view, In the notifications inbox, In the Settings window), then In the menu with the app menu's fixed keys
+    (`MENU_KEYS`) as key caps; a filter field on top. A key another command holds is taken after the Reassign
+    question, a menu key is refused on the row ("⌘R belongs to Refresh in the menu."), Reset shows only off the
+    default; a banner above the page names keys two commands share.
+  - **Status** (`components/settings/status/`, @burrow/ui's `DiagnosticsGroups`): `diagnostics_get` reports groups of
     rows, each a value and maybe a bus command as a button: *Jira* (site, account, API token and its expiry),
     *Sync* (state, tracked projects, last full sync, cached issues, "Jira data": in memory, with its size), *This Mac* (version, data and log folders
     with Show, the command-line tool's path) and, last because it is long, *Changes Sent to Jira* (the newest 50,
     refused ones in red, with Export…). Only ok, warning and error values carry an icon; info values have none.
-    Every value is a button that copies it (`lib/clipboard.ts` `copyWithToast`, "Copied Data folder"; a path
-    copies in full, `DiagnosticRow.copy_text`): on hover or focus a clipboard icon takes the tone icon's place, or
+    Every value is a button that copies it (`StatusValue`, "Copied Data folder"; a path copies in full,
+    `DiagnosticRow.copy_text`): on hover or focus a clipboard icon takes the tone icon's place, or
     appears left of an info value, so it shows whenever a click would copy. It reads again when the window comes
     to the front and after a sync.
-  - **About** (System): version, Show Data Folder, Open Log Folder.
+  - **About** (System, @burrow/ui's `AboutPage`): the name, then Version, Data (`DataFolderRow`) and Logs
+    (`LogFolderRow`).
 
 ## Keys
 

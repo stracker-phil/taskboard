@@ -3,8 +3,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { api, type AppError } from "../../../api";
 import { SETTINGS_KEYS, useScope, useSettings } from "../../../queries/settings";
 import { fail } from "../../../state/store";
-import { ControlRow, Group, Row } from "../controls";
-import { FieldError } from "../fields";
+import { Group, Row } from "@burrow/ui";
+import { ControlRow, FieldError } from "../form";
 import { useBusyAction, type ActionResult } from "../useBusyAction";
 
 /** Sync → Scope: the JQL that decides which issues Taskboard mirrors; the default follows the tracked projects. */
@@ -53,7 +53,7 @@ export function ScopeGroup() {
       <Row label="Query" anchor="scope-query" htmlFor={id} description={hint} stacked>
         <textarea
           id={id}
-          className="input textarea mono"
+          className="input textarea input--mono"
           rows={4}
           spellCheck={false}
           placeholder="Track a project on the Connection page, or type a query."

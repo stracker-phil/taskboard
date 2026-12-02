@@ -3,7 +3,7 @@ import { api, type Involvement, type Notifications, type NotifyScope } from "../
 import { useNotificationIssueTypes, usePeopleFields } from "../../../queries/settings";
 import { ValuePicker } from "../../../shell/toolbar/ValuePicker";
 import { attempt } from "../../../state/requests";
-import { Group, Row } from "../controls";
+import { Group, Row } from "@burrow/ui";
 import { typesSummary } from "./typesSummary";
 import { useSaveNotifications } from "./useSaveNotifications";
 

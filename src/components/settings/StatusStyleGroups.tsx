@@ -1,11 +1,10 @@
 import { ChevronsUpDown } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 import type { Style } from "../../api";
-import { openMenu, useListGlide } from "@burrow/ui";
+import { openMenu, SettingsFilter, useListGlide } from "@burrow/ui";
 import { StatusPill } from "../issue/StatusPill";
 import { StatusSquare } from "../issue/StatusSquare";
 import { STYLE_NAMES, STYLE_ORDER } from "../issue/styleNames";
-import { SearchField } from "./SearchField";
 
 export interface StyledStatus {
   id: string;
@@ -46,7 +45,9 @@ export function StatusStyleGroups({ statuses, choose }: { statuses: StyledStatus
 
   return (
     <>
-      <SearchField label="Search statuses" value={search} onChange={setSearch} />
+      <div className="settings-row settings-list-search">
+        <SettingsFilter label="Search statuses" placeholder="Search statuses" value={search} onChange={setSearch} />
+      </div>
       {needle && shown.length === 0 && (
         <div className="settings-row">
           <span className="settings-empty">No status matches “{search.trim()}”.</span>

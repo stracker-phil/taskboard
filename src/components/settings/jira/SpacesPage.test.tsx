@@ -10,23 +10,32 @@ import { createQueryClient } from "../../../queries/queryClient";
 import { resetStore } from "../../../state/store";
 import { lumenSpace, sidebarTree, space } from "../../../test/spaces";
 import { Toasts } from "../../Toasts";
-import { ScrollTarget } from "../controls";
-import { SpacesPage } from "./SpacesPage";
+import { OpenSettingsPage } from "../openSettingsPage";
+import { SpaceDetail, SpacesPage } from "./SpacesPage";
 
 const mocked = vi.mocked(api, true);
 
-async function renderPage(spaces: SpaceNode[], target?: string) {
+async function renderPage(spaces: SpaceNode[], open: (page: string) => void = vi.fn()) {
   mocked.sidebarTree.mockResolvedValue(sidebarTree(spaces));
   render(
     <QueryClientProvider client={createQueryClient()}>
-      <ScrollTarget.Provider value={target ? { id: target } : undefined}>
+      <OpenSettingsPage value={open}>
         <SpacesPage />
-      </ScrollTarget.Provider>
+      </OpenSettingsPage>
       <Toasts />
     </QueryClientProvider>,
   );
   if (spaces.length === 0) await screen.findByText("Track projects under Projects to get Spaces.");
-  else if (!target) await screen.findByRole("button", { name: `${spaces[0].name} settings` });
+  else await screen.findByRole("button", { name: `${spaces[0].name} settings` });
+}
+
+async function renderDetail(spaces: SpaceNode[], id: string) {
+  mocked.sidebarTree.mockResolvedValue(sidebarTree(spaces));
+  render(
+    <QueryClientProvider client={createQueryClient()}>
+      <SpaceDetail id={id} />
+    </QueryClientProvider>,
+  );
 }
 
 const NORTHWIND = () => space({ client: "Northwind" });
@@ -54,26 +63,26 @@ describe("SpacesPage", () => {
     expect(screen.queryByText("Track projects under Projects to get Spaces.")).not.toBeInTheDocument();
   });
 
-  describe("opening a Space", () => {
-    it("opens the Space's settings when its row is clicked, and returns to the list with Spaces", async () => {
-      await renderPage([NORTHWIND(), lumenSpace()]);
+  it("asks to open the Space's detail page when its row is clicked", async () => {
+    const open = vi.fn();
+    await renderPage([NORTHWIND(), lumenSpace()], open);
 
-      await userEvent.click(await screen.findByRole("button", { name: "Lumen iOS app settings" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Lumen iOS app settings" }));
+
+    expect(open).toHaveBeenCalledWith("spaces/10002");
+  });
+
+  describe("SpaceDetail", () => {
+    it("shows the settings of the tracked Space it names", async () => {
+      await renderDetail([space(), lumenSpace()], "10002");
 
       expect(await screen.findByRole("heading", { name: "Lumen iOS app" })).toBeInTheDocument();
       expect(await screen.findByRole("region", { name: "Layouts" })).toBeInTheDocument();
       expect(mocked.spaceConfig).toHaveBeenCalledWith("10002");
-      expect(screen.queryByRole("button", { name: "Website relaunch settings" })).not.toBeInTheDocument();
-
-      await userEvent.click(screen.getByRole("button", { name: "Spaces" }));
-
-      expect(await screen.findByRole("button", { name: "Website relaunch settings" })).toBeInTheDocument();
-      expect(screen.queryByRole("region", { name: "Layouts" })).not.toBeInTheDocument();
     });
 
-    it("saves a changed client for the opened Space", async () => {
-      await renderPage([space(), lumenSpace()]);
-      await userEvent.click(await screen.findByRole("button", { name: "Lumen iOS app settings" }));
+    it("saves a changed client for the Space it names", async () => {
+      await renderDetail([space(), lumenSpace()], "10002");
 
       await userEvent.type(await screen.findByLabelText("Client"), "Contoso");
       await userEvent.tab();
@@ -81,17 +90,18 @@ describe("SpacesPage", () => {
       expect(mocked.spaceUpdate).toHaveBeenCalledWith("10002", { name: null, icon: null, color: "1", client: "Contoso" });
     });
 
-    it("opens the Space named by a space:<projectId> target directly", async () => {
-      await renderPage([space(), lumenSpace()], "space:10002");
+    it("opens on the tab named after the project id", async () => {
+      await renderDetail([space(), lumenSpace()], "10002/team");
 
-      expect(await screen.findByRole("heading", { name: "Lumen iOS app" })).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Website relaunch settings" })).not.toBeInTheDocument();
+      expect(await screen.findByRole("region", { name: "Team" })).toBeInTheDocument();
+      expect(screen.queryByRole("region", { name: "Layouts" })).not.toBeInTheDocument();
     });
 
-    it("stays on the list for a target naming no tracked Space", async () => {
-      await renderPage([space()], "space:99999");
+    it("says so for a project id that is not a tracked Space", async () => {
+      await renderDetail([space()], "99999");
 
-      expect(await screen.findByRole("button", { name: "Website relaunch settings" })).toBeInTheDocument();
+      expect(await screen.findByText("This Space is not tracked.")).toBeInTheDocument();
+      expect(screen.queryByRole("region", { name: "Layouts" })).not.toBeInTheDocument();
     });
   });
 

@@ -3,7 +3,7 @@ import { useConnection } from "../../../queries/settings";
 import { useTeamMatrix } from "../../../queries/views";
 import { attempt } from "../../../state/requests";
 import { Avatar } from "../../issue/Avatar";
-import { Group, Row } from "../controls";
+import { Group, Row } from "@burrow/ui";
 
 /** The Space's team, read-only; Settings → Team edits it alongside every other Space. */
 export function SpaceTeam({ projectId }: { projectId: string }) {

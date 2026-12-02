@@ -7,8 +7,7 @@
 .space-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--panel-bg), 0 0 0 4px var(--settings-text-tertiary); }
 .space-swatch:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--panel-bg), 0 0 0 4px var(--focus-ring-color); }
 
-/* Settings → Spaces: a disclosure row per Space; its fields open below it, indented past the tile. */
-.space-settings-item + .space-settings-item { border-top: 1px solid var(--settings-hairline); }
+/* Settings → Spaces: a row per Space that opens its page. */
 .space-settings-toggle {
   display: flex;
   flex: 1;
@@ -44,17 +43,16 @@
 }
 .space-popover h2 { margin: 0; font-size: 14px; font-weight: 700; color: var(--text); }
 .space-popover .settings-row { gap: 12px; min-height: 0; padding: 8px 0; }
-.space-popover .settings-row-desc { display: none; }
+.space-popover .settings-row__description { display: none; }
 .space-popover .input { height: 28px; border-radius: 8px; }
-.space-popover .settings-input .input { width: 160px; }
+.space-popover .settings-field__input { width: 160px; }
 .space-popover-actions { display: flex; justify-content: flex-end; margin-top: 6px; }
 .space-popover-actions .btn { height: 28px; min-width: 70px; border-radius: 8px; }
 
-/* One Space's settings page: a way back to the list, then the Space's tile and name. */
+/* One Space's settings page: the Space's tile and name. */
 .space-settings-head { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; }
-.space-settings-back { gap: 2px; padding-left: 6px; }
 .space-settings-head__tile { display: flex; flex: none; padding: 0; border: none; border-radius: 6px; background: none; }
 .space-settings-head__name { margin: 0; font-size: 15px; font-weight: 600; }
 /* A Space's settings in tabs; the chosen tab's groups fade in. */
 .space-settings-tabs { display: flex; justify-content: center; margin: 0 0 16px; }
-.space-settings-tab { animation: fade-in var(--motion-base) var(--ease-out); }
+.space-settings-tab { display: flex; flex-direction: column; gap: var(--settings-group-gap); animation: fade-in var(--motion-base) var(--ease-out); }

@@ -1,29 +1,42 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ConfirmHost } from "@burrow/ui";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ConfirmHost, registerPageCommands } from "@burrow/ui";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api } from "../../api";
-import { registerPageCommands } from "@burrow/ui";
 import type { Command } from "../../commands/registry";
-import { Toasts } from "../Toasts";
 import { createQueryClient } from "../../queries/queryClient";
 import { resetStore } from "../../state/store";
-import { ShortcutsPage } from "./ShortcutsPage";
+import { ShortcutsPage, shortcutRows } from "./ShortcutsPage";
 
 const mocked = vi.mocked(api, true);
 
-const command = (id: string, title: string, scope: string, defaultBinding?: string): Command => ({ id, title, scope, defaultBinding, run: () => {} });
+const command = (id: string, title: string, scope: string, defaultBinding?: string, extra: Partial<Command> = {}): Command => ({
+  id,
+  title,
+  scope,
+  defaultBinding,
+  run: () => {},
+  ...extra,
+});
+
+const commands = [
+  command("search.open", "Open Search", "main", "Mod+K"),
+  command("sidebar.toggle", "Toggle sidebar", "main", "Mod+\\"),
+  command("issue.copy", "Copy Link", "main"),
+  command("issue.next", "Next Issue", "issues", "J"),
+  command("inbox.next", "Next Notification", "inbox"),
+  command("settings.close", "Close Settings", "settings", "Escape"),
+];
 
 async function renderPage() {
   render(
     <QueryClientProvider client={createQueryClient()}>
       <ShortcutsPage />
       <ConfirmHost />
-      <Toasts />
     </QueryClientProvider>,
   );
   await screen.findByText("Open Search");
@@ -31,29 +44,59 @@ async function renderPage() {
 
 const field = (title: string) => screen.getByRole("button", { name: `Record shortcut for ${title}` });
 
+async function record(title: string, keys: string) {
+  await userEvent.click(field(title));
+  await userEvent.keyboard(keys);
+}
+
+let unregister: () => void = () => {};
+
 beforeEach(() => {
   vi.clearAllMocks();
   resetStore();
   mocked.getKeybindings.mockResolvedValue({});
-  registerPageCommands([
-    command("search.open", "Open Search", "main", "Mod+K"),
-    command("sidebar.toggle", "Toggle sidebar", "main", "Mod+B"),
-    command("issue.copy", "Copy Link", "main"),
-    command("issue.next", "Next Issue", "issues", "J"),
-    command("inbox.next", "Next Notification", "inbox"),
-  ]);
+  unregister();
+  unregister = registerPageCommands(commands);
 });
 
+afterEach(() => unregister());
+
 describe("ShortcutsPage", () => {
-  describe("listing", () => {
-    it("lists each command with its scope label and its key", async () => {
+  describe("grouping", () => {
+    it("titles a group for each scope in use, in the order main, issues, inbox, settings, then the menu", async () => {
       await renderPage();
 
-      expect(field("Open Search")).toHaveTextContent("⌘K");
-      expect(field("Toggle sidebar")).toHaveTextContent("⌘B");
-      expect(field("Copy Link")).toHaveTextContent("unbound");
-      expect(screen.getAllByText("Taskboard window").length).toBeGreaterThan(0);
-      expect(screen.getByText("Notifications")).toBeInTheDocument();
+      expect(screen.getAllByRole("region").map((region) => region.getAttribute("aria-label"))).toEqual([
+        "In the Taskboard window",
+        "In issue lists and the Issue view",
+        "In the notifications inbox",
+        "In the Settings window",
+        "In the menu",
+      ]);
+    });
+
+    it("lists each command in the group of its scope", async () => {
+      await renderPage();
+
+      const issues = screen.getByRole("region", { name: "In issue lists and the Issue view" });
+      expect(within(issues).getByRole("button", { name: "Record shortcut for Next Issue" })).toHaveTextContent("J");
+      expect(within(issues).queryByText("Open Search")).not.toBeInTheDocument();
+    });
+
+    it("leaves out a scope without commands", async () => {
+      unregister();
+      unregister = registerPageCommands(commands.filter((c) => c.scope !== "inbox"));
+      await renderPage();
+
+      expect(screen.queryByRole("region", { name: "In the notifications inbox" })).not.toBeInTheDocument();
+    });
+
+    it("gives a command that stands in for another no row of its own", async () => {
+      unregister();
+      unregister = registerPageCommands([...commands, command("issue.copy.alt", "Copy Link Alternative", "main", undefined, { fallbackFor: "issue.copy" })]);
+      await renderPage();
+
+      expect(screen.queryByText("Copy Link Alternative")).not.toBeInTheDocument();
     });
 
     it("shows a saved override instead of the default", async () => {
@@ -62,68 +105,44 @@ describe("ShortcutsPage", () => {
 
       expect(await screen.findByRole("button", { name: "Record shortcut for Open Search" })).toHaveTextContent("⇧⌘P");
     });
+  });
 
-    it("lists the app menu's fixed keys", async () => {
-      await renderPage();
-
-      const menu = screen.getByRole("region", { name: "In the menu" });
-      expect(within(menu).getByText("Settings")).toBeInTheDocument();
-      expect(within(menu).getByText("⌘,")).toBeInTheDocument();
-      expect(within(menu).getByText("Refresh")).toBeInTheDocument();
-      expect(within(menu).getByText("⌘R")).toBeInTheDocument();
-      expect(within(menu).getByText("Full Sync")).toBeInTheDocument();
-      expect(within(menu).getByText("⇧⌘R")).toBeInTheDocument();
-    });
-
+  describe("the menu's fixed keys", () => {
     it.each([
+      ["Settings", "⌘,"],
+      ["Toggle Sidebar", "⌘\\"],
+      ["Refresh", "⌘R"],
+      ["Full Sync", "⇧⌘R"],
       ["Close Tab or Window", "⌘W"],
       ["New Tab", "⇧⌘T"],
       ["Previous Tab", "⇧⌘["],
       ["Next Tab", "⇧⌘]"],
       ["Reopen Closed Tab", "⌥⌘T"],
-    ])("lists the menu's tab key %s as %s", async (title, key) => {
+      ["Quit Taskboard", "⌘Q"],
+    ])("lists %s as the key caps %s without a recorder", async (title, key) => {
       await renderPage();
 
       const menu = screen.getByRole("region", { name: "In the menu" });
-      expect(within(menu).getByText(title)).toBeInTheDocument();
-      expect(within(menu).getByText(key)).toBeInTheDocument();
+      const row = within(menu).getByText(title).closest("[data-anchor]") as HTMLElement;
+      expect(within(row).getByRole("img", { name: key })).toBeInTheDocument();
+      expect(within(row).queryByRole("button")).not.toBeInTheDocument();
     });
   });
 
-  describe("search", () => {
-    it("filters by title", async () => {
-      await renderPage();
+  describe("shortcutRows", () => {
+    it("names every command by its id and every menu key by its title", () => {
+      const rows = shortcutRows(commands);
 
-      await userEvent.type(screen.getByRole("textbox", { name: "Search shortcuts" }), "sidebar");
-
-      expect(screen.getByText("Toggle sidebar")).toBeInTheDocument();
-      expect(screen.queryByText("Open Search")).not.toBeInTheDocument();
-    });
-
-    it("filters by command id", async () => {
-      await renderPage();
-
-      await userEvent.type(screen.getByRole("textbox", { name: "Search shortcuts" }), "issue.copy");
-
-      expect(screen.getByText("Copy Link")).toBeInTheDocument();
-      expect(screen.queryByText("Open Search")).not.toBeInTheDocument();
-    });
-
-    it("says so when nothing matches", async () => {
-      await renderPage();
-
-      await userEvent.type(screen.getByRole("textbox", { name: "Search shortcuts" }), "zzz");
-
-      expect(screen.getByText("No matching commands.")).toBeInTheDocument();
+      expect(rows).toContainEqual({ id: "search.open", title: "Open Search" });
+      expect(rows).toContainEqual({ id: "menu-key:Refresh", title: "Refresh" });
     });
   });
 
-  describe("editing", () => {
+  describe("saving", () => {
     it("saves a recorded key as the command's override", async () => {
       await renderPage();
 
-      await userEvent.click(field("Copy Link"));
-      await userEvent.keyboard("{Meta>}{Shift>}l{/Shift}{/Meta}");
+      await record("Copy Link", "{Meta>}{Shift>}l{/Shift}{/Meta}");
 
       expect(mocked.setKeybindings).toHaveBeenCalledWith({ "issue.copy": "Mod+Shift+L" });
     });
@@ -133,8 +152,7 @@ describe("ShortcutsPage", () => {
       await renderPage();
       await screen.findByText("⌘J");
 
-      await userEvent.click(field("Copy Link"));
-      await userEvent.keyboard("{Meta>}l{/Meta}");
+      await record("Copy Link", "{Meta>}l{/Meta}");
 
       expect(mocked.setKeybindings).toHaveBeenCalledWith({ "sidebar.toggle": "Mod+J", "issue.copy": "Mod+L" });
     });
@@ -147,37 +165,19 @@ describe("ShortcutsPage", () => {
       expect(mocked.setKeybindings).toHaveBeenCalledWith({ "search.open": null });
     });
 
-    it("offers no remove button for an unbound command", async () => {
+    it("saves without an override when the default key is recorded", async () => {
+      mocked.getKeybindings.mockResolvedValue({ "search.open": "Mod+J", "issue.copy": "Mod+H" });
       await renderPage();
+      await screen.findByText("⌘J");
 
-      expect(screen.queryByRole("button", { name: "Remove shortcut for Copy Link" })).not.toBeInTheDocument();
-    });
+      await record("Open Search", "{Meta>}k{/Meta}");
 
-    it("shows Reset only for an overridden command and saves without its override", async () => {
-      mocked.getKeybindings.mockResolvedValue({ "search.open": "Mod+Shift+P", "sidebar.toggle": "Mod+J" });
-      await renderPage();
-      await screen.findByRole("button", { name: "Reset Open Search" });
-
-      expect(screen.queryByRole("button", { name: "Reset Copy Link" })).not.toBeInTheDocument();
-      await userEvent.click(screen.getByRole("button", { name: "Reset Open Search" }));
-
-      expect(mocked.setKeybindings).toHaveBeenCalledWith({ "sidebar.toggle": "Mod+J" });
-    });
-
-    it("shows no Reset button without overrides", async () => {
-      await renderPage();
-
-      expect(screen.queryByRole("button", { name: /^Reset/ })).not.toBeInTheDocument();
+      expect(mocked.setKeybindings).toHaveBeenCalledWith({ "issue.copy": "Mod+H" });
     });
   });
 
   describe("taking a key another command holds", () => {
-    const record = async (title: string, keys: string) => {
-      await userEvent.click(field(title));
-      await userEvent.keyboard(keys);
-    };
-
-    it("asks before taking the key and saves once, with both changes, after Reassign", async () => {
+    it("asks first and, after Reassign, saves once with the holder cleared", async () => {
       mocked.getKeybindings.mockResolvedValue({ "sidebar.toggle": "Mod+J" });
       await renderPage();
       await screen.findByText("⌘J");
@@ -186,7 +186,6 @@ describe("ShortcutsPage", () => {
 
       const sheet = await screen.findByRole("alertdialog");
       expect(within(sheet).getByRole("heading")).toHaveTextContent("⌘K is used by “Open Search”");
-      expect(sheet).toHaveTextContent("Reassign it to “Copy Link”? “Open Search” will have no shortcut.");
       expect(mocked.setKeybindings).not.toHaveBeenCalled();
 
       await userEvent.click(within(sheet).getByRole("button", { name: "Reassign" }));
@@ -195,23 +194,18 @@ describe("ShortcutsPage", () => {
       expect(mocked.setKeybindings).toHaveBeenCalledWith({ "sidebar.toggle": "Mod+J", "search.open": null, "issue.copy": "Mod+K" });
     });
 
-    it("asks about a key held in the parent scope", async () => {
+    it.each([
+      ["a parent scope", "Next Issue", "{Meta>}k{/Meta}", "⌘K is used by “Open Search”"],
+      ["a child scope", "Copy Link", "j", "J is used by “Next Issue”"],
+    ])("asks about a key held in %s", async (_scope, title, keys, question) => {
       await renderPage();
 
-      await record("Next Issue", "{Meta>}b{/Meta}");
+      await record(title, keys);
 
-      expect(await screen.findByRole("alertdialog")).toHaveTextContent("⌘B is used by “Toggle sidebar”");
+      expect(await screen.findByRole("alertdialog")).toHaveTextContent(question);
     });
 
-    it("asks about a key held in a child scope", async () => {
-      await renderPage();
-
-      await record("Copy Link", "j");
-
-      expect(await screen.findByRole("alertdialog")).toHaveTextContent("J is used by “Next Issue”");
-    });
-
-    it("saves at once a key a sibling scope holds, since the two never apply together", async () => {
+    it("saves at once a key a sibling scope holds", async () => {
       await renderPage();
 
       await record("Next Notification", "j");
@@ -226,137 +220,40 @@ describe("ShortcutsPage", () => {
 
       await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
 
-      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
       expect(mocked.setKeybindings).not.toHaveBeenCalled();
       expect(field("Open Search")).toHaveTextContent("⌘K");
-      expect(field("Copy Link")).toHaveTextContent("unbound");
-    });
-
-    it("saves nothing when the sheet is dismissed with Escape", async () => {
-      await renderPage();
-      await record("Copy Link", "{Meta>}k{/Meta}");
-      await screen.findByRole("alertdialog");
-
-      await userEvent.keyboard("{Escape}");
-
-      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-      expect(mocked.setKeybindings).not.toHaveBeenCalled();
-    });
-
-    it("saves at once, without asking, when no command holds the key", async () => {
-      await renderPage();
-
-      await record("Copy Link", "{Meta>}l{/Meta}");
-
-      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-      expect(mocked.setKeybindings).toHaveBeenCalledWith({ "issue.copy": "Mod+L" });
-    });
-
-    it("asks when Reset would restore a default another command holds now", async () => {
-      mocked.getKeybindings.mockResolvedValue({ "search.open": "Mod+J", "issue.copy": "Mod+K" });
-      await renderPage();
-      await screen.findByRole("button", { name: "Reset Open Search" });
-
-      await userEvent.click(screen.getByRole("button", { name: "Reset Open Search" }));
-
-      const sheet = await screen.findByRole("alertdialog");
-      expect(sheet).toHaveTextContent("⌘K is used by “Copy Link”");
-      await userEvent.click(within(sheet).getByRole("button", { name: "Reassign" }));
-      expect(mocked.setKeybindings).toHaveBeenCalledWith({ "issue.copy": null });
+      expect(field("Copy Link")).toHaveTextContent("None");
     });
   });
 
   describe("taking a key that belongs to the menu", () => {
-    it("refuses with a toast and saves nothing", async () => {
+    it("refuses on the row and saves nothing", async () => {
       await renderPage();
 
-      await userEvent.click(field("Copy Link"));
-      await userEvent.keyboard("{Meta>}r{/Meta}");
+      await record("Copy Link", "{Meta>}r{/Meta}");
 
       expect(await screen.findByText("⌘R belongs to Refresh in the menu.")).toBeInTheDocument();
       expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
       expect(mocked.setKeybindings).not.toHaveBeenCalled();
     });
-  });
 
-  describe("Reset and the default key", () => {
-    it("shows Reset while a command's key differs from its default", async () => {
-      mocked.getKeybindings.mockResolvedValue({ "search.open": "Mod+J" });
+    it("lets a command take back its own default that the menu holds too", async () => {
+      mocked.getKeybindings.mockResolvedValue({ "sidebar.toggle": "Mod+J" });
       await renderPage();
 
-      expect(await screen.findByRole("button", { name: "Reset Open Search" })).toBeInTheDocument();
-    });
+      await userEvent.click(await screen.findByRole("button", { name: "Reset Toggle sidebar" }));
 
-    it("shows no Reset for a stored override equal to the default", async () => {
-      mocked.getKeybindings.mockResolvedValue({ "search.open": "Mod+K" });
-      await renderPage();
-      await screen.findByRole("button", { name: "Remove shortcut for Open Search" });
-
-      expect(screen.queryByRole("button", { name: "Reset Open Search" })).not.toBeInTheDocument();
-    });
-
-    it("saves without an override when the default key is recorded", async () => {
-      mocked.getKeybindings.mockResolvedValue({ "search.open": "Mod+J", "sidebar.toggle": "Mod+H" });
-      await renderPage();
-      await screen.findByText("⌘J");
-
-      await userEvent.click(field("Open Search"));
-      await userEvent.keyboard("{Meta>}k{/Meta}");
-
-      expect(mocked.setKeybindings).toHaveBeenCalledWith({ "sidebar.toggle": "Mod+H" });
-    });
-  });
-
-  describe("fixed slots for Reset and Remove", () => {
-    const slots = (title: string) => Array.from(field(title).closest(".shortcut-control")!.children).slice(0, 2);
-    const isPlaceholder = (slot: Element) => slot.getAttribute("aria-hidden") === "true" && slot.tagName !== "BUTTON";
-
-    it("puts a placeholder before Remove while nothing is overridden", async () => {
-      await renderPage();
-
-      const [first, second] = slots("Open Search");
-      expect(isPlaceholder(first)).toBe(true);
-      expect(second).toHaveAccessibleName("Remove shortcut for Open Search");
-    });
-
-    it("keeps Remove in the second slot when Reset shows in the first", async () => {
-      mocked.getKeybindings.mockResolvedValue({ "search.open": "Mod+Shift+P" });
-      await renderPage();
-      await screen.findByRole("button", { name: "Reset Open Search" });
-
-      const [first, second] = slots("Open Search");
-      expect(first).toHaveAccessibleName("Reset Open Search");
-      expect(second).toHaveAccessibleName("Remove shortcut for Open Search");
-    });
-
-    it("shows Reset in the first slot and a placeholder in the second once the shortcut is removed", async () => {
-      mocked.getKeybindings.mockResolvedValue({ "search.open": null });
-      await renderPage();
-      await screen.findByRole("button", { name: "Reset Open Search" });
-
-      const [first, second] = slots("Open Search");
-      expect(first).toHaveAccessibleName("Reset Open Search");
-      expect(isPlaceholder(second)).toBe(true);
-    });
-
-    it("holds two placeholders for an unbound command", async () => {
-      await renderPage();
-
-      expect(slots("Copy Link").map(isPlaceholder)).toEqual([true, true]);
+      expect(screen.queryByText(/belongs to Toggle Sidebar in the menu/)).not.toBeInTheDocument();
+      expect(mocked.setKeybindings).toHaveBeenCalledWith({});
     });
   });
 
   describe("conflicts", () => {
-    it("shows the alert after the window's shortcuts and before the menu's", async () => {
+    it("names both commands that share a key in an alert", async () => {
       mocked.getKeybindings.mockResolvedValue({ "issue.copy": "Mod+K" });
       await renderPage();
 
-      const alert = await screen.findByRole("alert");
-
-      const windowGroup = screen.getByRole("region", { name: "In the Taskboard window" });
-      const menuGroup = screen.getByRole("region", { name: "In the menu" });
-      expect(windowGroup.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect(alert.compareDocumentPosition(menuGroup) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(await screen.findByRole("alert")).toHaveTextContent("⌘K is used by both “Open Search” and “Copy Link”.");
     });
 
     it("shows no alert while every key is unique", async () => {
@@ -371,13 +268,6 @@ describe("ShortcutsPage", () => {
       await screen.findByRole("button", { name: "Reset Next Notification" });
 
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    });
-
-    it("names both commands that share a key", async () => {
-      mocked.getKeybindings.mockResolvedValue({ "issue.copy": "Mod+K" });
-      await renderPage();
-
-      expect(await screen.findByRole("alert")).toHaveTextContent("⌘K is used by both “Open Search” and “Copy Link”.");
     });
   });
 });

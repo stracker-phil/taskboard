@@ -1,7 +1,7 @@
 import { api, type CapabilityRow } from "../../../api";
 import { useCapabilities, useChangePermissions, useSettings } from "../../../queries/settings";
 import { attempt } from "../../../state/requests";
-import { Group, Row, Switch, SwitchInput } from "../controls";
+import { Group, Row, Switch, SwitchInput } from "@burrow/ui";
 
 /** Changes to Jira on or off, then each kind of change on its own, each with the token scope it needs. The list
  *  comes from the gateway's own requests (`jira::capability`), so it is what the app does. */

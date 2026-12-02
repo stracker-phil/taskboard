@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { installPageKeys, parseBinding, registerPageCommands, registerPageScope, setBindingOverrides, setPageCommandErrorHandler } from "@burrow/ui";
+import { focusSettingsSearch, installPageKeys, parseBinding, registerPageCommands, registerPageScope, setBindingOverrides, setPageCommandErrorHandler } from "@burrow/ui";
 import { api, toAppError } from "../api";
 import { toast } from "../components/Toasts";
 import { runBusCommand } from "../state/requests";
@@ -24,10 +24,10 @@ const inboxOpen = () => useInboxState.getState().open;
  *  them; the open palette takes every key of the window. `issues` and `inbox` never apply at once, so they
  *  may share keys. */
 export function registerCoreScopes() {
-  registerPageScope({ id: "main", label: "Taskboard window", isActive: () => currentWindow === "main" && !useStore.getState().paletteOpen });
-  registerPageScope({ id: "issues", parent: "main", label: "Taskboard window", isActive: () => !inboxOpen() });
-  registerPageScope({ id: "inbox", parent: "main", label: "Notifications", isActive: inboxOpen });
-  registerPageScope({ id: "settings", label: "Settings window", isActive: () => currentWindow === "settings" });
+  registerPageScope({ id: "main", label: "In the Taskboard window", isActive: () => currentWindow === "main" && !useStore.getState().paletteOpen });
+  registerPageScope({ id: "issues", parent: "main", label: "In issue lists and the Issue view", isActive: () => !inboxOpen() });
+  registerPageScope({ id: "inbox", parent: "main", label: "In the notifications inbox", isActive: inboxOpen });
+  registerPageScope({ id: "settings", label: "In the Settings window", isActive: () => currentWindow === "settings" });
 }
 
 /** The Rust bus command a page command runs, by command id, which a menu item runs too; the palette lists the
@@ -56,7 +56,7 @@ const APP_COMMANDS: Command[] = [
   ...ACTIVITY_KEY_COMMANDS,
   ...INBOX_KEY_COMMANDS,
   { id: "settings.close", title: "Close Settings", scope: "settings", defaultBinding: "Escape", skipInText: true, run: () => runBusCommand("window:close", "Could not close the window") },
-  { id: "settings.search", title: "Search Settings", scope: "settings", defaultBinding: "Mod+F", run: () => document.querySelector<HTMLInputElement>(".settings-nav-search")?.focus() },
+  { id: "settings.search", title: "Search Settings", scope: "settings", defaultBinding: "Mod+F", run: () => void focusSettingsSearch() },
 ];
 
 /** A ⌘, ⌃ or ⌥ key also works above a sheet or popover; a bare key never changes what is behind one, and Escape

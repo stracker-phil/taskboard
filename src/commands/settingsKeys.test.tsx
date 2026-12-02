@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Modal, useOverlay } from "@burrow/ui";
+import { Modal, SettingsWindow, useOverlay, type SettingsPage } from "@burrow/ui";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,11 +11,12 @@ import { installCommands, useCommandKeys } from ".";
 
 const mocked = vi.mocked(api, true);
 
+const PAGES: SettingsPage[] = [{ id: "general", title: "General", component: () => null }];
+
 function Keys() {
   useCommandKeys();
   return (
     <>
-      <input className="input settings-nav-search" aria-label="Search Settings" />
       <input aria-label="Field" />
       <button type="button">Other</button>
     </>
@@ -86,12 +87,12 @@ describe("Settings window keys", () => {
       expect(mocked.runCommand).not.toHaveBeenCalled();
     });
 
-    it("focuses the search field on ⌘F", async () => {
-      await renderKeys();
+    it("focuses the search field of the Settings window on ⌘F", async () => {
+      await renderKeys(<SettingsWindow pages={PAGES} page="general" onPageChange={() => {}} />);
 
       await userEvent.keyboard("{Meta>}f{/Meta}");
 
-      expect(screen.getByRole("textbox", { name: "Search Settings" })).toHaveFocus();
+      expect(screen.getByRole("searchbox", { name: "Search Settings" })).toHaveFocus();
     });
   });
 
@@ -106,14 +107,6 @@ describe("Settings window keys", () => {
       await userEvent.keyboard("{Escape}");
 
       expect(mocked.runCommand).not.toHaveBeenCalled();
-    });
-
-    it("leaves ⌘F alone", async () => {
-      await renderKeys();
-
-      await userEvent.keyboard("{Meta>}f{/Meta}");
-
-      expect(screen.getByRole("textbox", { name: "Search Settings" })).not.toHaveFocus();
     });
   });
 });

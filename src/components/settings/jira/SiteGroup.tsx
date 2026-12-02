@@ -3,8 +3,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { api, type AppError, type ConnectionView, type TokenKind } from "../../../api";
 import { SETTINGS_KEYS } from "../../../queries/settings";
 import { fail } from "../../../state/store";
-import { ControlRow, Group, Row, Segmented } from "../controls";
-import { DraftField } from "../fields";
+import { Group, Row, SegmentedRow } from "@burrow/ui";
+import { ControlRow, FormField } from "../form";
 import { fieldErrorOf, useBusyAction, type FieldErrors, type ActionResult } from "../useBusyAction";
 
 const TOKEN_PAGE = "https://id.atlassian.com/manage-profile/security/api-tokens";
@@ -89,7 +89,7 @@ export function SiteGroup({ view }: { view: ConnectionView }) {
   const cloudIdEditable = askCloudId || !saved.cloudId;
   return (
     <Group title="Jira site" anchor="site">
-      <DraftField
+      <FormField
         label="Site URL"
         anchor="site-url"
         wide
@@ -99,7 +99,7 @@ export function SiteGroup({ view }: { view: ConnectionView }) {
         error={errors.siteUrl}
         onChange={(siteUrl) => edit({ siteUrl })}
       />
-      <DraftField
+      <FormField
         label="Email"
         anchor="email"
         type="email"
@@ -110,7 +110,7 @@ export function SiteGroup({ view }: { view: ConnectionView }) {
         error={errors.email}
         onChange={(email) => edit({ email })}
       />
-      <DraftField
+      <FormField
         label="API token"
         anchor="api-token"
         type="password"
@@ -125,7 +125,7 @@ export function SiteGroup({ view }: { view: ConnectionView }) {
           setResult(null);
         }}
       />
-      <Segmented
+      <SegmentedRow
         label="Token kind"
         anchor="token-kind"
         description={KIND_HINTS[draft.tokenKind]}
@@ -135,7 +135,7 @@ export function SiteGroup({ view }: { view: ConnectionView }) {
       />
       {draft.tokenKind === "scoped" &&
         (cloudIdEditable ? (
-          <DraftField
+          <FormField
             label="Cloud ID"
             anchor="cloud-id"
             mono

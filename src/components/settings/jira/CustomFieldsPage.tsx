@@ -3,8 +3,7 @@ import { useState } from "react";
 import { api } from "../../../api";
 import { FIELD_CHOICES_KEY, useFieldChoices } from "../../../queries/views";
 import { fail } from "../../../state/store";
-import { Group } from "../controls";
-import { SearchField } from "../SearchField";
+import { Group, SettingsFilter } from "@burrow/ui";
 import { type MatrixRow, SettingsMatrix } from "../SettingsMatrix";
 
 const COLUMNS = [
@@ -51,7 +50,9 @@ export function CustomFieldsPage() {
           <span className="settings-empty">Custom fields appear after the first sync.</span>
         </div>
       ) : (
-        <SearchField label="Search fields by name or id" value={search} onChange={setSearch} />
+        <div className="settings-row settings-list-search">
+          <SettingsFilter label="Search fields by name or id" placeholder="Search fields by name or id" value={search} onChange={setSearch} />
+        </div>
       )}
       {needle && shown.length === 0 && (
         <div className="settings-row">

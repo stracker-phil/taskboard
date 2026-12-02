@@ -5,8 +5,8 @@
   height: min(760px, 100%); gap: 0; padding: 0; overflow: hidden;
   background: var(--settings-bg); color: var(--settings-text);
 }
-.space-sheet .settings-pane { min-height: 0; border-radius: inherit; }
-.space-sheet .settings-pane > header { height: 52px; padding: 8px 16px 0 20px; }
+.space-sheet .settings__pane { min-height: 0; border-radius: inherit; }
+.space-sheet__head { display: flex; flex: none; align-items: center; height: 52px; padding: 8px 16px 0 20px; }
 .space-sheet__spacer { flex: 1; }
 /* Over the panel, clear of the status bar's 32px. */
 .toasts { bottom: 48px; transition: bottom var(--motion-base) var(--ease-out); }

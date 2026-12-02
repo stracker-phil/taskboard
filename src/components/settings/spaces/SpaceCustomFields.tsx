@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { api, type FieldSetting, type SpaceConfig } from "../../../api";
 import { SPACE_CONFIG_KEY } from "../../../queries/views";
 import { attempt } from "../../../state/requests";
-import { Group } from "../controls";
+import { Group } from "@burrow/ui";
 import { type MatrixRow, SettingsMatrix } from "../SettingsMatrix";
 
 const COLUMNS = [

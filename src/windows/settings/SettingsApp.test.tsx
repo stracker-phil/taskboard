@@ -1,16 +1,15 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Puzzle } from "lucide-react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api } from "../../api";
 import { createQueryClient } from "../../queries/queryClient";
-import { registerSettingsPage } from "../../registry/settingsPages";
 import { resetStore } from "../../state/store";
 import { emitEvent } from "../../test/apiMock";
 import { settings } from "../../test/settings";
+import { sidebarTree, space, spaceConfig } from "../../test/spaces";
 import { SettingsApp } from "./SettingsApp";
 
 const mocked = vi.mocked(api, true);
@@ -152,7 +151,7 @@ describe("SettingsApp", () => {
       await userEvent.click(screen.getByRole("button", { name: "Jira data, Privacy & Data" }));
 
       expect(screen.getByRole("heading", { name: "Privacy & Data", level: 2 })).toBeInTheDocument();
-      await waitFor(() => expect(screen.getByRole("region", { name: "Jira data" })).toHaveClass("found"));
+      await waitFor(() => expect(screen.getByRole("region", { name: "Jira data" })).toHaveAttribute("data-found"));
     });
 
     it("opens the first hit when Enter is pressed", async () => {
@@ -161,7 +160,7 @@ describe("SettingsApp", () => {
       await search("Which issues{Enter}");
 
       expect(screen.getByRole("heading", { name: "Notifications", level: 2 })).toBeInTheDocument();
-      await waitFor(() => expect(screen.getByRole("region", { name: "Which issues" })).toHaveClass("found"));
+      await waitFor(() => expect(screen.getByRole("region", { name: "Which issues" })).toHaveAttribute("data-found"));
     });
 
     it("opens no hit on Enter while an input method is composing text", async () => {
@@ -212,7 +211,8 @@ describe("SettingsApp", () => {
       await renderSettings();
 
       expect(await screen.findByText("Count an issue as read after")).toBeInTheDocument();
-      expect(screen.queryByText("Version 4.5.6")).not.toBeInTheDocument();
+      expect(screen.queryByText("Version")).not.toBeInTheDocument();
+      expect(screen.queryByText("4.5.6")).not.toBeInTheDocument();
     });
   });
 
@@ -224,7 +224,8 @@ describe("SettingsApp", () => {
     it("shows the app version", async () => {
       await renderSettings();
 
-      expect(await screen.findByText("Taskboard 4.5.6")).toBeInTheDocument();
+      expect(await screen.findByText("4.5.6")).toBeInTheDocument();
+      expect(screen.getByText("Version")).toBeInTheDocument();
     });
 
     it("opens the log folder from its button", async () => {
@@ -269,60 +270,135 @@ describe("SettingsApp", () => {
   });
 
   describe("page selection", () => {
-    beforeEach(() => {
-      registerSettingsPage({ id: "extras", group: "System", label: "Demo Extras", icon: Puzzle, order: 5, Body: () => <p>Extras body</p> });
-    });
+    const heading = (name: string) => screen.getByRole("heading", { name, level: 2 });
 
     it("shows the page chosen in the page list", async () => {
       await renderSettings();
 
-      await userEvent.click(screen.getByRole("button", { name: /Demo Extras/ }));
+      await userEvent.click(screen.getByRole("button", { name: /Behavior/ }));
 
-      expect(screen.getByRole("heading", { name: "Demo Extras" })).toBeInTheDocument();
-      expect(screen.getByText("Extras body")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: /Demo Extras/ })).toHaveAttribute("aria-current", "page");
+      expect(heading("Behavior")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Behavior/ })).toHaveAttribute("aria-current", "page");
+      expect(screen.getByRole("button", { name: /Connection/ })).not.toHaveAttribute("aria-current");
     });
 
     it("opens at the page named in the window address", async () => {
-      window.history.replaceState({}, "", "/?page=extras");
+      window.history.replaceState({}, "", "/?page=fields");
 
       await renderSettings();
 
-      expect(screen.getByRole("heading", { name: "Demo Extras" })).toBeInTheDocument();
+      expect(heading("Custom fields")).toBeInTheDocument();
+    });
+
+    it("opens at the page of a row named in the window address and marks the row as found", async () => {
+      window.history.replaceState({}, "", "/?page=cache");
+
+      await renderSettings();
+
+      expect(heading("Privacy & Data")).toBeInTheDocument();
+      await waitFor(() => expect(screen.getByRole("region", { name: "Jira data" })).toHaveAttribute("data-found"));
+    });
+
+    it.each(["nowhere", ""])("opens the first page for the unknown address “%s”", async (address) => {
+      window.history.replaceState({}, "", `/?page=${address}`);
+
+      await renderSettings();
+
+      expect(heading("Connection")).toBeInTheDocument();
     });
 
     it("shows Behavior on the open_settings event with behavior", async () => {
-      window.history.replaceState({}, "", "/?page=extras");
+      window.history.replaceState({}, "", "/?page=about");
       await renderSettings();
 
       act(() => emitEvent(api, "open_settings", "behavior"));
 
-      expect(screen.getByRole("heading", { name: "Behavior", level: 2 })).toBeInTheDocument();
-      expect(screen.queryByText("Extras body")).not.toBeInTheDocument();
+      expect(heading("Behavior")).toBeInTheDocument();
+      expect(screen.queryByText("4.5.6")).not.toBeInTheDocument();
     });
 
     it("opens the page of a row on the open_settings event and marks the row as found", async () => {
-      window.history.replaceState({}, "", "/?page=extras");
+      window.history.replaceState({}, "", "/?page=about");
       await renderSettings();
 
       act(() => emitEvent(api, "open_settings", "cache"));
 
-      expect(screen.getByRole("heading", { name: "Privacy & Data", level: 2 })).toBeInTheDocument();
-      await waitFor(() => expect(screen.getByRole("region", { name: "Jira data" })).toHaveClass("found"));
+      expect(heading("Privacy & Data")).toBeInTheDocument();
+      await waitFor(() => expect(screen.getByRole("region", { name: "Jira data" })).toHaveAttribute("data-found"));
     });
 
     it.each([
       ["cache", "Privacy & Data"],
       ["scopes", "Connection"],
       ["reads", "Connection"],
-    ])("shows the page of the %s section on the open_settings event: %s", async (section, heading) => {
-      window.history.replaceState({}, "", "/?page=extras");
+    ])("shows the page of the %s section on the open_settings event: %s", async (section, title) => {
+      window.history.replaceState({}, "", "/?page=about");
       await renderSettings();
 
       act(() => emitEvent(api, "open_settings", section));
 
-      expect(screen.getByRole("heading", { name: heading, level: 2 })).toBeInTheDocument();
-      expect(screen.queryByText("Extras body")).not.toBeInTheDocument();
+      expect(heading(title)).toBeInTheDocument();
+      expect(screen.queryByText("4.5.6")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("a Space's settings", () => {
+    beforeEach(() => {
+      mocked.sidebarTree.mockResolvedValue(sidebarTree([space()]));
+      mocked.spaceConfig.mockResolvedValue(spaceConfig());
+    });
+
+    it.each(["space:10001", "spaces/10001"])("opens the Space's detail page for the address %s", async (address) => {
+      window.history.replaceState({}, "", `/?page=${encodeURIComponent(address)}`);
+
+      await renderSettings();
+
+      expect(await screen.findByRole("region", { name: "Layouts" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Space Settings", level: 2 })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Website relaunch", level: 3 })).toBeInTheDocument();
+      expect(within(screen.getByRole("navigation", { name: "Settings pages" })).getByRole("button", { name: /Spaces/ })).toHaveAttribute("aria-current", "page");
+    });
+
+    it("opens the Space's detail page on the open_settings event", async () => {
+      await renderSettings();
+
+      act(() => emitEvent(api, "open_settings", "space:10001"));
+
+      expect(await screen.findByRole("heading", { name: "Space Settings", level: 2 })).toBeInTheDocument();
+      expect(await screen.findByRole("region", { name: "Layouts" })).toBeInTheDocument();
+    });
+
+    it("opens the tab an address names", async () => {
+      window.history.replaceState({}, "", "/?page=spaces%2F10001%2Fteam");
+
+      await renderSettings();
+
+      expect(await screen.findByRole("region", { name: "Team" })).toBeInTheDocument();
+      expect(screen.queryByRole("region", { name: "Layouts" })).not.toBeInTheDocument();
+    });
+
+    it("says so for a Space that is not tracked", async () => {
+      window.history.replaceState({}, "", "/?page=spaces%2F99999");
+
+      await renderSettings();
+
+      expect(await screen.findByText("This Space is not tracked.")).toBeInTheDocument();
+    });
+
+    it("opens a Space's detail from its row in the list and returns with Back to Spaces", async () => {
+      window.history.replaceState({}, "", "/?page=spaces");
+      await renderSettings();
+
+      await userEvent.click(await screen.findByRole("button", { name: "Website relaunch settings" }));
+
+      expect(await screen.findByRole("region", { name: "Layouts" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Space Settings", level: 2 })).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole("button", { name: "Back to Spaces" }));
+
+      expect(screen.getByRole("heading", { name: "Spaces", level: 2 })).toBeInTheDocument();
+      expect(await screen.findByRole("button", { name: "Website relaunch settings" })).toBeInTheDocument();
+      expect(screen.queryByRole("region", { name: "Layouts" })).not.toBeInTheDocument();
     });
   });
 });

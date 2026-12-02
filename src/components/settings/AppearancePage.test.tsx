@@ -74,6 +74,33 @@ describe("AppearancePage", () => {
       expect(await within(group).findByRole("radio", { name: "Gold", checked: true })).toBeInTheDocument();
     });
 
+    it("offers the system accent first, then the nine hues", async () => {
+      await renderPage();
+      const group = screen.getByRole("radiogroup", { name: "Accent color" });
+
+      expect(within(group).getAllByRole("radio").map((r) => r.getAttribute("aria-label"))).toEqual([
+        "System",
+        "Orange",
+        "Gold",
+        "Red",
+        "Magenta",
+        "Purple",
+        "Indigo",
+        "Blue",
+        "Teal",
+        "Graphite",
+      ]);
+    });
+
+    it("sends the system accent to Rust when its swatch is clicked", async () => {
+      await renderPage();
+      const group = screen.getByRole("radiogroup", { name: "Accent color" });
+
+      await userEvent.click(within(group).getByRole("radio", { name: "System" }));
+
+      expect(mocked.accentSet).toHaveBeenCalledWith("system");
+    });
+
     it("sends the clicked accent to Rust", async () => {
       await renderPage();
       const group = screen.getByRole("radiogroup", { name: "Accent color" });

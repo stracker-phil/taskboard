@@ -234,6 +234,25 @@ describe("ConnectionPage", () => {
       await userEvent.tab();
 
       expect(await screen.findByText("Use a date like 2027-01-31")).toBeInTheDocument();
+      expect(screen.getByLabelText("Expires on")).toHaveValue("2027-01-31");
+    });
+
+    it("brings the saved date back on Escape after a refused one", async () => {
+      mocked.connectionSave.mockRejectedValueOnce({
+        kind: "invalid_input",
+        message: "tokenExpires: bad",
+        field: { path: "tokenExpires", message: "Use a date like 2027-01-31" },
+      });
+      await renderPage();
+      await userEvent.type(screen.getByLabelText("Expires on"), "2020-01-01");
+      await userEvent.tab();
+      await screen.findByText("Use a date like 2027-01-31");
+
+      await userEvent.click(screen.getByLabelText("Expires on"));
+      await userEvent.keyboard("{Escape}");
+
+      expect(screen.getByLabelText("Expires on")).toHaveValue("");
+      expect(screen.queryByText("Use a date like 2027-01-31")).not.toBeInTheDocument();
     });
   });
 

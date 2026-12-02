@@ -1,14 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useContext, useState } from "react";
-import { ChevronLeft, ChevronsUpDown } from "lucide-react";
+import { useState } from "react";
+import { ChevronsUpDown } from "lucide-react";
 import { api, type GroupBy, type Layout, type SpaceConfig, type SpaceLayouts, type SpaceNode } from "../../../api";
 import { SPACE_CONFIG_KEY, useSpaceConfig } from "../../../queries/views";
 import { GROUP_NAMES } from "../../../shell/toolbar/groupMenu";
 import { fail } from "../../../state/store";
 import { SpaceFields } from "../../SpaceEditor";
-import { openMenu, SegmentedControl } from "@burrow/ui";
+import { Group, openMenu, Row, SegmentedControl, SegmentedRow, SwitchInput } from "@burrow/ui";
 import { SpaceLookButton } from "../../SpaceLookButton";
-import { Group, Row, ScrollTarget, Segmented, SwitchInput } from "../controls";
 import { useSettings } from "../../../queries/settings";
 import { attempt } from "../../../state/requests";
 import { AccentPicker } from "../AccentPicker";
@@ -23,33 +22,26 @@ const TABS = ["general", "team", "statuses", "fields"] as const;
 type Tab = (typeof TABS)[number];
 const TAB_NAMES: Record<Tab, string> = { general: "General", team: "Team", statuses: "Statuses", fields: "Custom Fields" };
 
-/** The tab holding the section a link or the settings search asked for. */
+/** The tab holding the section an address asked for (`spaces/<projectId>/<tab>`). */
 const tabOf = (section: string | undefined): Tab => TABS.find((tab) => tab === section) ?? "general";
 
-/** One Space's settings page: in Settings → Spaces with a way back to the list, or alone in the main window's
- *  sheet (the sidebar's Space Settings…), without one. */
-export function SpaceSettings({ space, onBack }: { space: SpaceNode; onBack?: () => void }) {
+/** One Space's settings page: the detail page of Settings → Spaces (the window's Back returns to the list), or
+ *  the main window's sheet (the sidebar's Space Settings…). */
+export function SpaceSettings({ space, section }: { space: SpaceNode; section?: string }) {
   const { data: config } = useSpaceConfig(space.projectId);
   const [editingLook, setEditingLook] = useState(false);
-  const target = useContext(ScrollTarget)?.id;
-  const [tab, setTab] = useState(() => tabOf(target));
-  const [shownTarget, setShownTarget] = useState(target);
-  if (target !== shownTarget) {
-    setShownTarget(target);
-    setTab(tabOf(target));
+  const [tab, setTab] = useState(() => tabOf(section));
+  const [shownSection, setShownSection] = useState(section);
+  if (section !== shownSection) {
+    setShownSection(section);
+    setTab(tabOf(section));
   }
   return (
     <>
       <div className="space-settings-head">
-        {onBack && (
-          <button type="button" className="btn space-settings-back" onClick={onBack}>
-            <ChevronLeft size={14} aria-hidden="true" />
-            Spaces
-          </button>
-        )}
         <SpaceLookButton space={space} size={22} className="space-settings-head__tile" open={editingLook} onOpenChange={setEditingLook} />
         <h3 className="space-settings-head__name">{space.name}</h3>
-        <span className="mono settings-row-desc">{space.key}</span>
+        <span className="mono settings-row__description">{space.key}</span>
       </div>
       <div className="space-settings-tabs">
         <SegmentedControl label="Space settings" options={TABS} labels={TAB_NAMES} value={tab} onChange={setTab} />
@@ -124,7 +116,7 @@ function LayoutsGroup({ config }: { config: SpaceConfig }) {
           </Row>
         );
       })}
-      <Segmented
+      <SegmentedRow
         label="Default layout"
         description="What a new view in this Space starts as"
         options={current.layouts}
