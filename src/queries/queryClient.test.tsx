@@ -8,7 +8,9 @@ vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await impo
 
 import { api } from "../api";
 import { resetStore } from "../state/store";
+import { useIssue } from "./issues";
 import { createQueryClient } from "./queryClient";
+import { useSidebar } from "./sidebar";
 import { useViewBoard, useViewRows } from "./views";
 
 const mocked = vi.mocked(api, true);
@@ -43,12 +45,40 @@ describe("createQueryClient", () => {
     await waitFor(() => expect(toasts()).toContain("Could not load this view: Disk full"));
   });
 
-  it("shows no toast when a query without a failure message fails", async () => {
+  it("shows a generic error toast with the reason when a plain query fails", async () => {
     mocked.filterOptions.mockRejectedValue(DISK_FULL);
 
-    const { result } = renderHook(() => useQuery({ queryKey: ["plain"], queryFn: () => api.filterOptions(1) }), { wrapper });
+    renderHook(() => useQuery({ queryKey: ["plain"], queryFn: () => api.filterOptions(1) }), { wrapper });
+
+    await waitFor(() => expect(toasts()).toContain("Could not load: Disk full"));
+  });
+
+  it("shows no toast when a quiet query fails", async () => {
+    mocked.filterOptions.mockRejectedValue(DISK_FULL);
+
+    const { result } = renderHook(
+      () => useQuery({ queryKey: ["quiet"], queryFn: () => api.filterOptions(1), meta: { quiet: true } }),
+      { wrapper },
+    );
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(toasts()).toEqual([]);
+  });
+
+  it("shows no toast when an issue fails to load, since the issue view shows it missing itself", async () => {
+    mocked.issueGet.mockRejectedValue(DISK_FULL);
+
+    const { result } = renderHook(() => useIssue("10001"), { wrapper });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(toasts()).toEqual([]);
+  });
+
+  it("shows an error toast with the reason when the sidebar fails to load", async () => {
+    mocked.sidebarTree.mockRejectedValue(DISK_FULL);
+
+    renderHook(() => useSidebar(), { wrapper });
+
+    await waitFor(() => expect(toasts()).toContain("Could not load the sidebar: Disk full"));
   });
 });

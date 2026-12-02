@@ -6,5 +6,5 @@ const NO_MODES: Modes = { meEverywhere: false, bookmarksBar: false };
 
 /** The app-wide modes; off until Rust answers. */
 export function useModes(): Modes {
-  return useQuery({ queryKey: MODES_KEY, queryFn: api.modesGet }).data ?? NO_MODES;
+  return useQuery({ queryKey: MODES_KEY, queryFn: api.modesGet, meta: { failure: "Could not load the modes" } }).data ?? NO_MODES;
 }

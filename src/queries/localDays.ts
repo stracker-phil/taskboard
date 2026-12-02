@@ -9,6 +9,7 @@ export function useLocalDays(): LocalDays | undefined {
   const { data } = useQuery({
     queryKey: LOCAL_DAYS_KEY,
     queryFn: api.localDays,
+    meta: { failure: "Could not load the day boundaries" },
     staleTime: Infinity,
     refetchInterval: (query) => {
       const tomorrow = query.state.data?.tomorrow;

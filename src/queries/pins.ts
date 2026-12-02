@@ -6,7 +6,7 @@ import { VIEW_ROWS_KEY } from "./views";
 
 export const PINS_KEY = ["pins"] as const;
 
-export const usePins = () => useQuery({ queryKey: PINS_KEY, queryFn: api.pinsList });
+export const usePins = () => useQuery({ queryKey: PINS_KEY, queryFn: api.pinsList, meta: { failure: "Could not load the pins" } });
 
 function targetOf(pinned: Pinned): { kind: PinKind; id: string } {
   if (pinned.kind === "list") return { kind: "filterList", id: String(pinned.id) };

@@ -29,6 +29,8 @@ export function useEmptyReason(listId: number, viewId: number, narrowing: Narrow
     queryKey: [...MATCH_COUNT_KEY, listId, filter.conditions, withMe],
     queryFn: () => api.listMatchCount(listId, filter, withMe),
     enabled: countable,
+    // Only a hint: without the count the empty view names the view instead.
+    meta: { quiet: true },
   });
   const { data: people } = useViewPeople(listId, viewId, me.person ? narrowing : undefined);
   const viewFiltered = viewOwn.length > 0;

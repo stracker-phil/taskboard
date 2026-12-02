@@ -21,6 +21,7 @@ const RESULTS_GC_MS = 15_000;
 const MENU_COMMANDS_KEY = ["menuCommands"];
 const SAVED_SEARCHES_KEY = ["savedSearches"];
 const RECENT_SEARCHES_KEY = ["recentSearches"];
+const SEARCHES_FAILURE = "Could not load the searches";
 
 /** `value` once it has stopped changing for `DEBOUNCE_MS`. */
 function useSettled(value: string): string {
@@ -96,15 +97,17 @@ function Palette({ initialText }: { initialText: string }) {
     enabled: searches(settled.prefix, settled.query),
     placeholderData: keepPreviousData,
     gcTime: RESULTS_GC_MS,
+    // Asked per keystroke: a failure keeps the last rows and holds back Return, not a toast per letter.
+    meta: { quiet: true },
   });
   // The previous text's results show until this text's arrive; Return waits for them.
   const loading = searches(prefix, query) && (settledText !== text || isFetching || isPlaceholderData);
-  const { data: menu } = useQuery({ queryKey: MENU_COMMANDS_KEY, queryFn: api.menuCommands });
+  const { data: menu } = useQuery({ queryKey: MENU_COMMANDS_KEY, queryFn: api.menuCommands, meta: { failure: "Could not load the menu commands" } });
   const commands = useMemo(() => collectCommands(menu ?? [], page), [menu, page]);
   // Lists change elsewhere (⌘S, the sidebar), so every opening asks again; the empty palette waits for both
   // answers and shows its sections at once, so "Narrow to" never moves down under the pointer.
-  const savedQuery = useQuery({ queryKey: SAVED_SEARCHES_KEY, queryFn: api.savedSearches, refetchOnMount: "always" });
-  const recentQuery = useQuery({ queryKey: RECENT_SEARCHES_KEY, queryFn: api.recentSearches, refetchOnMount: "always" });
+  const savedQuery = useQuery({ queryKey: SAVED_SEARCHES_KEY, queryFn: api.savedSearches, refetchOnMount: "always", meta: { failure: SEARCHES_FAILURE } });
+  const recentQuery = useQuery({ queryKey: RECENT_SEARCHES_KEY, queryFn: api.recentSearches, refetchOnMount: "always", meta: { failure: SEARCHES_FAILURE } });
   const searchesShown = savedQuery.isFetchedAfterMount && recentQuery.isFetchedAfterMount;
   const saved = savedQuery.data ?? [];
   const recent = recentQuery.data ?? [];

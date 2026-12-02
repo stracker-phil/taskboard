@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { api, type EventName, type EventPayloads, type IssuesChanged } from "../api";
-import { invalidate, refetchHidden } from "./queryClient";
+import { catchUpOnShow, invalidate } from "@burrow/ui/query";
 import { SETTINGS_KEYS } from "./settings";
 import { NAV_KEY, SIDEBAR_KEY, VIEWS_KEY } from "./sidebar";
 import { LOCAL_DAYS_KEY } from "./localDays";
@@ -13,8 +13,6 @@ import { PINS_KEY } from "./pins";
 import { COLUMNS_KEY, FIELD_CHOICES_KEY, FILTER_OPTIONS_KEY, LIST_CONDITIONS_KEY, MATCH_COUNT_KEY, SPACE_CONFIG_KEY, STATUS_STYLES_KEY, TEAM_KEY, VIEW_ROWS_KEY } from "./views";
 
 const issueKeys = ({ ids }: IssuesChanged): QueryKey[] => ids.map(issueKey);
-/** One issue's key (`issueKey`), not `ISSUE_KEY` for all of them. */
-const isOneIssue = (key: QueryKey) => key[0] === ISSUE_KEY[0] && key.length === 2;
 
 /** Everything an issue in the cache can show up in; a cache reset (`all`) also empties the project list. */
 const ANY_ISSUE: QueryKey[] = [SETTINGS_KEYS.projects, SETTINGS_KEYS.scope, SYNC_KEY, SIDEBAR_KEY, VIEW_ROWS_KEY, MATCH_COUNT_KEY, COLUMNS_KEY, FIELD_CHOICES_KEY, STATUS_STYLES_KEY, LIST_CONDITIONS_KEY, FILTER_OPTIONS_KEY, ISSUE_KEY, PINS_KEY, TEAM_KEY, INBOX_KEY, INBOX_COUNT_KEY];
@@ -44,26 +42,21 @@ export const INVALIDATIONS: { [E in EventName]?: Invalidation<E> } = {
   keybindings_changed: [SETTINGS_KEYS.keybindings],
 };
 
-/** Subscribes to every event of `INVALIDATIONS` while mounted; `nav_changed` carries the new place itself. */
+/** Subscribes to every event of `INVALIDATIONS` while mounted and reads what went stale while the window was
+ *  hidden once it shows; `nav_changed` carries the new place itself. */
 export function useEvents() {
   const client = useQueryClient();
   useEffect(() => {
     const unlisten = Object.entries(INVALIDATIONS).map(([event, invalidation]) =>
       api.listen(event as EventName, (payload) => {
         const keys = typeof invalidation === "function" ? (invalidation as (p: unknown) => QueryKey[])(payload) : invalidation;
-        // A sync names hundreds of issues at once: one pass over the cache finds the few that are open.
-        const [issues, others] = [keys.filter(isOneIssue), keys.filter((key) => !isOneIssue(key))];
-        for (const queryKey of others) invalidate(client, { queryKey });
-        if (issues.length === 0) return;
-        const ids = new Set(issues.map((key) => key[1]));
-        invalidate(client, { predicate: ({ queryKey }) => queryKey[0] === ISSUE_KEY[0] && ids.has(queryKey[1]) });
+        invalidate(client, keys);
       }),
     );
     unlisten.push(api.listen("nav_changed", (nav) => client.setQueryData(NAV_KEY, nav)));
-    const onVisibility = () => refetchHidden(client);
-    document.addEventListener("visibilitychange", onVisibility);
+    const stopCatchingUp = catchUpOnShow(client);
     return () => {
-      document.removeEventListener("visibilitychange", onVisibility);
+      stopCatchingUp();
       unlisten.forEach((p) => void p.then((fn) => fn()).catch(() => {}));
     };
   }, [client]);

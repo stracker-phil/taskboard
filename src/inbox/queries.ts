@@ -11,13 +11,13 @@ const EMPTY: Inbox = { rows: [], unread: 0 };
 
 /** The bell's badge: how many issues are unread. */
 export function useInboxCount(): number {
-  return useQuery({ queryKey: INBOX_COUNT_KEY, queryFn: api.inboxCount }).data ?? 0;
+  return useQuery({ queryKey: INBOX_COUNT_KEY, queryFn: api.inboxCount, meta: { failure: "Could not load the inbox" } }).data ?? 0;
 }
 
 /** The open inbox's rows; Rust keeps the snapshot taken when it opened. */
 export function useInboxRows(): Inbox {
   const open = useInboxState((s) => s.open);
-  return useQuery({ queryKey: INBOX_KEY, queryFn: api.inboxRows, enabled: open }).data ?? EMPTY;
+  return useQuery({ queryKey: INBOX_KEY, queryFn: api.inboxRows, enabled: open, meta: { failure: "Could not load the inbox" } }).data ?? EMPTY;
 }
 
 /** Opens the inbox on a new snapshot, or closes it and forgets the snapshot. */

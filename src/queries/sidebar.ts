@@ -11,17 +11,19 @@ export const NAV_KEY = ["nav"] as const;
 export const VIEWS_KEY = ["views"] as const;
 export const viewsKey = (listId: number) => [...VIEWS_KEY, listId] as const;
 
+const SIDEBAR_META = { failure: "Could not load the sidebar" };
+
 /** Everything, Home and the Spaces with their filter lists and open counts. */
-export const useSidebar = () => useQuery({ queryKey: SIDEBAR_KEY, queryFn: api.sidebarTree });
+export const useSidebar = () => useQuery({ queryKey: SIDEBAR_KEY, queryFn: api.sidebarTree, meta: SIDEBAR_META });
 /** The tracked Spaces in sidebar order. */
-export const useSpaces = () => useQuery({ queryKey: SIDEBAR_KEY, queryFn: api.sidebarTree, select: (tree) => tree.spaces });
+export const useSpaces = () => useQuery({ queryKey: SIDEBAR_KEY, queryFn: api.sidebarTree, meta: SIDEBAR_META, select: (tree) => tree.spaces });
 
 /** Where the main window is and which Spaces are expanded. */
-export const useNav = () => useQuery({ queryKey: NAV_KEY, queryFn: api.navCurrent });
+export const useNav = () => useQuery({ queryKey: NAV_KEY, queryFn: api.navCurrent, meta: { failure: "Could not load the place" } });
 
 /** The view tabs of a level; nothing while there is no level. */
 export const useViews = (listId: number | null) =>
-  useQuery({ queryKey: viewsKey(listId ?? -1), queryFn: () => api.viewsOf(listId ?? -1), enabled: listId !== null });
+  useQuery({ queryKey: viewsKey(listId ?? -1), queryFn: () => api.viewsOf(listId ?? -1), enabled: listId !== null, meta: { failure: "Could not load the views" } });
 
 /** Opens a level (at `viewId`, or its last or default view) and takes Rust's new place into the cache. Going
  *  to the place already shown brings back its view: the Issue view and the peek close. */

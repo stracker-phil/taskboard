@@ -182,7 +182,8 @@ src-tauri/
 src/
   main.tsx modules.ts App.tsx
   api/index.ts types.gen.ts types.ts   the only IPC; generated and hand-written types
-  queries/                   TanStack Query hooks and the event → query-key map (ADR 0018)
+  queries/                   TanStack Query hooks and the event → query-key map (ADR 0018) on @burrow/ui's query
+                             helpers (`createQueryClient`, `invalidate`, `catchUpOnShow`)
   state/store.ts slices/     UI-only state (zustand); slices/narrowing.ts the views' drafts and text filters
   shell/                     the main window frame: sidebar (on @burrow/ui's Sidebar shell) and content panel;
                              statusBar/ the status bar (ADR 0060)

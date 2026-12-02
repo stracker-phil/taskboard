@@ -72,24 +72,52 @@ export const useViewBoard = (listId: number, viewId: number, narrowing: Narrowin
 
 /** Every column a view can show, for the column names. */
 export const useColumnsCatalogue = (listId: number) =>
-  useQuery({ queryKey: [...COLUMNS_KEY, listId], queryFn: () => api.columnsCatalogue(listId) });
+  useQuery({
+    queryKey: [...COLUMNS_KEY, listId],
+    queryFn: () => api.columnsCatalogue(listId),
+    meta: { failure: "Could not load the columns" },
+  });
 
+const STATUSES_FAILURE = "Could not load the statuses";
 export const useStatusStyles = (projectId: string) =>
-  useQuery({ queryKey: [...STATUS_STYLES_KEY, projectId], queryFn: () => api.statusStylesList(projectId) });
+  useQuery({
+    queryKey: [...STATUS_STYLES_KEY, projectId],
+    queryFn: () => api.statusStylesList(projectId),
+    meta: { failure: STATUSES_FAILURE },
+  });
 
 /** Under `STATUS_STYLES_KEY`, so the events that refresh a Space's statuses refresh these too. */
 export const APP_STATUS_STYLES_KEY = [...STATUS_STYLES_KEY, "app"] as const;
-export const useAppStatusStyles = () => useQuery({ queryKey: APP_STATUS_STYLES_KEY, queryFn: () => api.statusStylesAll() });
+export const useAppStatusStyles = () =>
+  useQuery({
+    queryKey: APP_STATUS_STYLES_KEY,
+    queryFn: () => api.statusStylesAll(),
+    meta: { failure: STATUSES_FAILURE },
+  });
 export const SPACE_CONFIG_KEY = ["spaceConfig"] as const;
 export const FIELD_CHOICES_KEY = ["fieldChoices"] as const;
-export const useFieldChoices = () => useQuery({ queryKey: FIELD_CHOICES_KEY, queryFn: () => api.fieldChoices() });
+export const useFieldChoices = () =>
+  useQuery({
+    queryKey: FIELD_CHOICES_KEY,
+    queryFn: () => api.fieldChoices(),
+    meta: { failure: "Could not load the fields" },
+  });
 export const useSpaceConfig = (projectId: string) =>
-  useQuery({ queryKey: [...SPACE_CONFIG_KEY, projectId], queryFn: () => api.spaceConfig(projectId) });
+  useQuery({
+    queryKey: [...SPACE_CONFIG_KEY, projectId],
+    queryFn: () => api.spaceConfig(projectId),
+    meta: { failure: "Could not load the Space" },
+  });
 
 /** Everyone with activity in a Space's issues, and who of them is switched off. */
 export const TEAM_KEY = ["team"] as const;
 export const TEAM_MATRIX_KEY = [...TEAM_KEY, "matrix"] as const;
-export const useTeamMatrix = () => useQuery({ queryKey: TEAM_MATRIX_KEY, queryFn: () => api.teamMatrix() });
+export const useTeamMatrix = () =>
+  useQuery({
+    queryKey: TEAM_MATRIX_KEY,
+    queryFn: () => api.teamMatrix(),
+    meta: { failure: "Could not load the team" },
+  });
 /** Whom the person chip offers for the view as it shows: me, then the assignees its filter leaves. Under
  *  `VIEW_ROWS_KEY`, so it refreshes with the rows. */
 export const useViewPeople = (listId: number, viewId: number, narrowing: Narrowing | undefined) =>
@@ -98,15 +126,29 @@ export const useViewPeople = (listId: number, viewId: number, narrowing: Narrowi
     queryFn: () => api.viewPeople(listId, viewId, narrowing as Narrowing),
     enabled: narrowing !== undefined,
     gcTime: VIEW_GC_MS,
+    meta: { failure: "Could not load the people" },
   });
-export const useMeUserFields = () => useQuery({ queryKey: [...TEAM_KEY, "meFields"], queryFn: api.meUserFields });
+export const useMeUserFields = () =>
+  useQuery({
+    queryKey: [...TEAM_KEY, "meFields"],
+    queryFn: api.meUserFields,
+    meta: { failure: "Could not load the people fields" },
+  });
 
 /** A level's locked and own conditions and the view's own ones, for the Filter popover. */
 export const LIST_CONDITIONS_KEY = ["listConditions"] as const;
 export const listConditionsKey = (listId: number, viewId: number) => [...LIST_CONDITIONS_KEY, listId, viewId] as const;
 export const useListConditions = (listId: number, viewId: number) =>
-  useQuery({ queryKey: listConditionsKey(listId, viewId), queryFn: () => api.listConditions(listId, viewId) });
+  useQuery({
+    queryKey: listConditionsKey(listId, viewId),
+    queryFn: () => api.listConditions(listId, viewId),
+    meta: { failure: "Could not load the filter" },
+  });
 
 export const FILTER_OPTIONS_KEY = ["filterOptions"] as const;
 export const useFilterOptions = (listId: number) =>
-  useQuery({ queryKey: [...FILTER_OPTIONS_KEY, listId], queryFn: () => api.filterOptions(listId) });
+  useQuery({
+    queryKey: [...FILTER_OPTIONS_KEY, listId],
+    queryFn: () => api.filterOptions(listId),
+    meta: { failure: "Could not load the filter choices" },
+  });

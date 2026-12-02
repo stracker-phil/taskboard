@@ -57,7 +57,7 @@ export const STATUS_GROUPS = [
 /** Settings → Status: what the connection, the sync and this Mac report, read again when the window comes back. */
 export function StatusPage() {
   const client = useQueryClient();
-  const { data, error } = useQuery({ queryKey: DIAGNOSTICS_KEY, queryFn: api.diagnosticsGet, refetchOnWindowFocus: "always" });
+  const { data, error } = useQuery({ queryKey: DIAGNOSTICS_KEY, queryFn: api.diagnosticsGet, refetchOnWindowFocus: "always", meta: { quiet: true } });
   const reload = () => void client.invalidateQueries({ queryKey: DIAGNOSTICS_KEY });
   if (error && !data) return <p className="settings-empty" role="alert">{String((error as { message?: string }).message ?? error)}</p>;
   return data?.groups.map((group) => (

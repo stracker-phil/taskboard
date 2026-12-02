@@ -6,7 +6,7 @@ import { formatLocalTime } from "../lib/time";
 export const SYNC_KEY = ["sync"] as const;
 
 /** The sync state and what the cache holds per tracked project; `sync_state` and `issues_changed` refresh it. */
-export const useSyncOverview = () => useQuery({ queryKey: SYNC_KEY, queryFn: api.syncOverview });
+export const useSyncOverview = () => useQuery({ queryKey: SYNC_KEY, queryFn: api.syncOverview, meta: { failure: "Could not load the sync status" } });
 
 /** The latest `sync_progress` per project id of the running full sync; empty once the sync stops. */
 export function useSyncProgress(): Record<string, SyncProgress> {
