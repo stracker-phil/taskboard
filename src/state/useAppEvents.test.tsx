@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { registerPageCommands, shownToasts, useOverlay } from "@burrow/ui";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { installPageKeys, registerPageCommands, shownToasts, useOverlay } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
@@ -261,25 +262,67 @@ describe("useAppEvents page_command", () => {
       expect(run).toHaveBeenCalled();
     });
 
-    it("skips a command that has no key", async () => {
+    it("runs a command that has no key, because a menu click is deliberate", async () => {
       const run = vi.fn();
       renderHook(() => usePageAction("toolbar.meOptions", run));
       await mountEvents();
 
       pageCommand("toolbar.meOptions");
 
-      expect(run).not.toHaveBeenCalled();
+      expect(run).toHaveBeenCalled();
     });
 
-    it("skips a bare-key command", async () => {
+    it("runs a bare-key command, because a menu click is deliberate", async () => {
       const run = vi.fn();
       registerPageCommands([{ id: "test.bare", title: "Bare", scope: "main", defaultBinding: "B", aboveOverlays: false, run }]);
       await mountEvents();
 
       pageCommand("test.bare");
 
+      expect(run).toHaveBeenCalled();
+    });
+
+    it("still skips a command whose condition does not allow it", async () => {
+      const run = vi.fn();
+      registerPageCommands([{ id: "test.bare", title: "Bare", scope: "main", when: () => false, aboveOverlays: false, run }]);
+      await mountEvents();
+
+      pageCommand("test.bare");
+
       expect(run).not.toHaveBeenCalled();
     });
+
+    describe("when its bare key is pressed", () => {
+      let removeKeys: () => void;
+      beforeEach(() => {
+        removeKeys = installPageKeys();
+      });
+      afterEach(() => removeKeys());
+
+      it("does not run the command, while the same command runs from the menu", async () => {
+        const run = vi.fn();
+        registerPageCommands([{ id: "test.bare", title: "Bare", scope: "main", defaultBinding: "B", aboveOverlays: false, run }]);
+        await mountEvents();
+
+        await userEvent.keyboard("b");
+        expect(run).not.toHaveBeenCalled();
+
+        pageCommand("test.bare");
+        expect(run).toHaveBeenCalled();
+      });
+    });
+  });
+
+  it("runs a bare-key command from its key while no overlay is open", async () => {
+    const run = vi.fn();
+    registerPageCommands([{ id: "test.bare", title: "Bare", scope: "main", defaultBinding: "B", aboveOverlays: false, run }]);
+    const removeKeys = installPageKeys();
+    await mountEvents();
+
+    await userEvent.keyboard("b");
+    removeKeys();
+
+    expect(run).toHaveBeenCalled();
   });
 
   it("ignores an id no command has", async () => {

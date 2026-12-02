@@ -37,6 +37,20 @@ describe("AboutPage", () => {
     expect(screen.getByText("Version")).toBeInTheDocument();
   });
 
+  it("shows the app icon as a decorative image above the app name", async () => {
+    const { container } = render(
+      <QueryClientProvider client={createQueryClient()}>
+        <AboutPage />
+      </QueryClientProvider>,
+    );
+    await screen.findByText("4.5.6");
+
+    const icon = container.querySelector("img");
+    expect(icon).toHaveAttribute("src", expect.stringContaining("128x128"));
+    expect(icon).toHaveAttribute("alt", "");
+    expect(icon!.compareDocumentPosition(screen.getByText("Taskboard")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("opens the data folder through the app:data command", async () => {
     renderPage();
 

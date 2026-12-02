@@ -1080,7 +1080,8 @@ differ from Taskboard's earlier own. The surfaces come from the palette's `--set
     `DiagnosticRow.copy_text`): on hover or focus a clipboard icon takes the tone icon's place, or
     appears left of an info value, so it shows whenever a click would copy. It reads again when the window comes
     to the front and after a sync.
-  - **About** (System, @burrow/ui's `AboutPage`): the name, then Version, Data (`DataFolderRow`) and Logs
+  - **About** (System, @burrow/ui's `AboutPage`): the app icon (`icon`, `src-tauri/icons/128x128.png`) and
+    the name, then Version, Data (`DataFolderRow`) and Logs
     (`LogFolderRow`).
 
 ## Keys
@@ -1089,7 +1090,8 @@ The app is fully keyboard controllable, and every action is also a menu item (ow
 actions are Rust commands ([ADR 0012](adr/0012-commands-live-in-rust.md)); what the page does is in the page's
 registry, @burrow/ui's page commands (`registerPageCommands`, scopes and the commands in `src/commands/`), and the
 menus reach it through the bus family `page:<id>`, which shows the main window and emits `page_command`
-(`state/useAppEvents.ts` calls `runPageCommand`, which runs it when its key would). Components offer
+(`state/useAppEvents.ts` calls `runPageCommand`, which runs it when its key would, except that an open
+sheet or popover doesn't hold it back: a menu or notification click is deliberate, so it passes `fromOverlay`). Components offer
 their actions while on screen with `usePageAction(id, run)` (`commands/pageActions.ts`), and their own menus
 to the palette with `usePaletteMenu(id, menu)` (`palette/menus.ts`). Settings → Shortcuts
 lists and rebinds the page's keys: a key another command holds is taken only after a Reassign sheet, a menu key

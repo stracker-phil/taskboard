@@ -34,7 +34,7 @@ async function handleLaunchEvent(event: LaunchEvent) {
 
 /** The main window's state from Rust: loads the window layout, handles launch requests in order (Rust holds
  *  them until `launchListen`), follows `toggle_sidebar` (the View menu and the `view:toggleSidebar` bus command)
- *  and runs the menus' page commands (`page_command`). */
+ *  and runs the page commands of the menus and notification clicks (`page_command`). */
 export function useAppEvents() {
   useEffect(() => {
     const { loadUiState, toggleSidebar } = useStore.getState();
@@ -53,8 +53,8 @@ export function useAppEvents() {
     const unlisten = [
       launches,
       api.listen("toggle_sidebar", toggleSidebar),
-      // A menu can't know the page's state: the command runs when its key would.
-      api.listen("page_command", (id) => void runPageCommand(id)),
+      // A menu or notification click is deliberate, so an open sheet or popover does not hold it back.
+      api.listen("page_command", (id) => void runPageCommand(id, { fromOverlay: true })),
     ];
     return () => {
       mounted = false;
