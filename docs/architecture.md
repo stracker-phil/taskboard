@@ -59,11 +59,14 @@ These rules hold everywhere in the code. Keep them when you change things.
   taskboard://… (deep link) → tauri-plugin-deep-link → links.rs → remote/ (docs/links.md)
 ```
 
-- **One instance.** The first process binds `taskboard.sock` in the config dir and holds `taskboard.lock`; a
+- **One instance.** The first process holds `taskboard.lock` and binds `taskboard.sock` in the config dir; a
   second `taskboard …` sends its request over the socket and exits ([ADR 0008](adr/0008-cli-asks-the-running-app.md)).
-  A launch that can't take the lock at all fails instead of running beside the owner (`instance.rs`
-  `forward_or_lock`). The socket serves at most `MAX_CONNECTIONS` (32) clients at once and drops the rest
-  (`ipc/server.rs`); a malformed message is logged by serde's error class only, never its text.
+  The mechanics are Burrow's `instance` and `ipc`: `instance.rs` `forward_or_lock` and `ask` put them in
+  Taskboard's words, `app.rs` binds with the lock before the app is built, and `remote::Remote` is the `Handler`.
+  A launch that can't take the lock at all fails instead of running beside the owner; one that finds the owner
+  starting or quitting waits up to `ipc::TIMEOUT` (5 s). The socket serves at most 32 clients at once and drops
+  the rest; a line that is no known message is answered with `IpcError::unknown_request()` and logged by serde's
+  error class only, never its text.
 - **Launch requests are pulled, not pushed.** Rust queues launch events and emits a bare `launch` event; the
   page calls `take_launch_events`, so it can't miss the request that started the app.
 - **The window** is declared `visible: false` and shown by Rust, so `--hidden` never flashes it. Closing it
@@ -119,8 +122,8 @@ src-tauri/
   src/app.rs handlers.rs     Tauri builder (the log plugins and navigation guard from Burrow); every registered
                              command (the install list)
   src/commands.rs launch.rs  settings, key bindings, UI state, links, logs; launch events pulled by the page
-  src/instance.rs ipc/       socket handoff to the running app, instance lock; ipc/: the wire types (protocol.rs),
-                             the sending side (client.rs) and the listening side (server.rs)
+  src/instance.rs ipc/       socket handoff to the running app, instance lock (Burrow's `instance` and `ipc`, in
+                             Taskboard's words); ipc/: the messages, `IpcError` and `TIMEOUT` (protocol.rs)
   src/cli/ remote/           the clap command line and its replies; the app's side of each request (remote/levels
                              names sidebar levels and views; remote/places lists and opens them;
                              remote/links follows a taskboard:// link that links.rs parsed)

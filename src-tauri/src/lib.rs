@@ -134,12 +134,13 @@ pub fn run() {
         }
     };
 
-    let _instance_lock = instance::forward_or_lock(&config_dir, &socket, &message);
+    let instance_lock = instance::forward_or_lock(&config_dir, &socket, &message);
     let state = AppState::open(&config_dir)
         .unwrap_or_else(|e| fail(&format!("Taskboard can't open its data: {e}")));
     app::start(
         state,
-        socket,
+        &socket,
+        instance_lock,
         message,
         log_level.unwrap_or_default(),
         hidden,

@@ -1,8 +1,10 @@
 //! The Tauri app: managed state, plugins, window and menu events, setup and the run loop.
 
-use std::path::{Path, PathBuf};
+use std::os::unix::net::UnixListener;
+use std::path::Path;
 use std::sync::Arc;
 
+use burrow_core::instance::InstanceLock;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, WindowEvent};
 use tauri_plugin_deep_link::DeepLinkExt;
 
@@ -13,21 +15,24 @@ use crate::events::{
     SYNC_PROGRESS_EVENT, SYNC_STATE_EVENT,
 };
 use crate::handlers::handlers;
-use crate::ipc::IpcMessage;
+use crate::ipc::{IpcMessage, TIMEOUT};
 use crate::issues::INLINE_IMAGE_SCHEME;
 use crate::notify::{self, FinishedJobs, Notifier};
 use crate::state::AppState;
 use crate::sync::schedule::{Focus, start_schedule};
 use crate::sync::{Job, SyncContext, SyncEngine, SyncEvent};
-use crate::{bus, ipc, menu, remote, window};
+use crate::{bus, menu, remote, window};
 
+/// `instance_lock` is held until the app ends; it lets the app take over the socket.
 pub fn start(
     state: AppState,
-    socket: PathBuf,
+    socket: &Path,
+    instance_lock: InstanceLock,
     initial: IpcMessage,
     log_level: LogLevel,
     hidden: bool,
 ) {
+    let listener = listen(socket, &instance_lock);
     tauri::Builder::default()
         .manage(state)
         .manage(commands_bus())
@@ -80,7 +85,10 @@ pub fn start(
             apply_dev_frame(app);
             #[cfg(debug_assertions)]
             crate::dev::start_fake_jira(app.handle().clone());
-            start_ipc(app.handle().clone(), &socket);
+            if let Some(listener) = listener {
+                let handler = remote::Remote(app.handle().clone());
+                tauri::async_runtime::spawn(burrow_core::ipc::serve(listener, handler, TIMEOUT));
+            }
             listen_for_links(app.handle());
             notify::show::install(app.handle());
             // The window starts invisible (tauri.conf.json), so a hidden start never flashes it.
@@ -342,16 +350,10 @@ fn apply_dev_frame(app: &tauri::App) {
     let _ = window.set_size(tauri::LogicalSize::new(w, h));
 }
 
+/// Bound before the app is built, so a client connecting meanwhile waits instead of finding no instance.
 /// Without the socket the app still runs, only without single-instance handoff.
-fn start_ipc(handle: AppHandle, socket: &Path) {
-    let listener = match ipc::bind(socket) {
-        Ok(listener) => listener,
-        Err(e) => {
-            log::warn!("Cannot listen on {}: {e}", socket.display());
-            return;
-        }
-    };
-    tauri::async_runtime::spawn(ipc::serve(listener, move |message| {
-        remote::handle(handle.clone(), message)
-    }));
+fn listen(socket: &Path, instance_lock: &InstanceLock) -> Option<UnixListener> {
+    burrow_core::ipc::bind(socket, instance_lock)
+        .inspect_err(|e| log::warn!("Cannot listen on {}: {e}", socket.display()))
+        .ok()
 }

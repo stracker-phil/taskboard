@@ -13,7 +13,7 @@ use tauri::{AppHandle, Manager};
 
 use crate::cli::reply::StatusReport;
 use crate::error::AppError;
-use crate::ipc::{HandlerResult, IpcMessage};
+use crate::ipc::{HandlerResult, IpcError, IpcMessage};
 use crate::state::AppState;
 use crate::sync::{Job, SyncEngine, overview};
 use crate::{launch, window};
@@ -40,6 +40,27 @@ fn quit_after_reply(app: AppHandle) {
         tokio::time::sleep(QUIT_DELAY).await;
         app.exit(0);
     });
+}
+
+/// The app's side of Burrow's socket: every message goes to `handle`.
+pub struct Remote(pub AppHandle);
+
+impl burrow_core::ipc::Handler for Remote {
+    type Message = IpcMessage;
+    type Result = serde_json::Value;
+    type Error = IpcError;
+
+    fn kind(message: &IpcMessage) -> &'static str {
+        message.kind()
+    }
+
+    fn handle(&self, message: IpcMessage) -> impl Future<Output = HandlerResult> + Send {
+        handle(self.0.clone(), message)
+    }
+
+    fn malformed(&self) -> IpcError {
+        IpcError::unknown_request()
+    }
 }
 
 /// Handles one message from another process and returns what its sender prints.

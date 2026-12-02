@@ -1,125 +1,210 @@
-use std::io::{self, BufRead, BufReader};
-use std::os::unix::fs::PermissionsExt;
-use std::os::unix::net::UnixListener;
-use std::path::Path;
-use std::time::Duration;
+use std::path::{Path, PathBuf};
 
+use burrow_core::instance::InstanceLock;
+use burrow_core::ipc::Handler;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::sync::mpsc;
 
 use super::*;
 use crate::error::{AppError, ErrorKind};
 use crate::test_support::temp_config_dir;
 use crate::views::Layout;
-use tokio::sync::mpsc;
 
-fn serve_into_channel(socket: &Path) -> mpsc::UnboundedReceiver<IpcMessage> {
-    let (tx, rx) = mpsc::unbounded_channel();
-    let listener = bind(socket).unwrap();
-    tokio::spawn(serve(listener, move |m| {
-        let _ = tx.send(m);
-        async { Ok(serde_json::Value::Null) }
-    }));
-    rx
+struct Answering {
+    seen: mpsc::UnboundedSender<IpcMessage>,
 }
 
-fn serve_answering(socket: &Path) {
-    let listener = bind(socket).unwrap();
-    tokio::spawn(serve(listener, |m| async move {
-        match m {
+impl Handler for Answering {
+    type Message = IpcMessage;
+    type Result = serde_json::Value;
+    type Error = IpcError;
+
+    fn kind(message: &IpcMessage) -> &'static str {
+        message.kind()
+    }
+
+    async fn handle(&self, message: IpcMessage) -> Result<serde_json::Value, IpcError> {
+        let _ = self.seen.send(message.clone());
+        match message {
             IpcMessage::Error { message } => Err(IpcError::new(
                 ErrorKind::InvalidInput,
                 format!("failed: {message}"),
             )),
             other => Ok(serde_json::json!({ "handled": other.kind() })),
         }
-    }));
+    }
+
+    fn malformed(&self) -> IpcError {
+        IpcError::unknown_request()
+    }
 }
 
-async fn ask(socket: &Path, message: IpcMessage) -> io::Result<Option<IpcReply>> {
+struct Served {
+    socket: PathBuf,
+    seen: mpsc::UnboundedReceiver<IpcMessage>,
+    _lock: InstanceLock,
+}
+
+fn serve_answering(dir: &Path) -> Served {
+    let socket = dir.join("tb.sock");
+    let lock = burrow_core::instance::lock(dir, "tb.lock")
+        .unwrap()
+        .unwrap();
+    let listener = burrow_core::ipc::bind(&socket, &lock).unwrap();
+    let (seen_tx, seen) = mpsc::unbounded_channel();
+    tokio::spawn(burrow_core::ipc::serve(
+        listener,
+        Answering { seen: seen_tx },
+        TIMEOUT,
+    ));
+    Served {
+        socket,
+        seen,
+        _lock: lock,
+    }
+}
+
+async fn ask(socket: &Path, message: IpcMessage) -> Result<serde_json::Value, IpcError> {
     let socket = socket.to_path_buf();
-    tokio::task::spawn_blocking(move || request(&socket, message))
-        .await
-        .unwrap()
-}
-
-async fn forward(socket: &Path, message: IpcMessage) -> Forward {
-    let socket = socket.to_path_buf();
-    tokio::task::spawn_blocking(move || try_forward(&socket, &message))
-        .await
-        .unwrap()
-        .unwrap()
-}
-
-/// Sends raw bytes and returns whatever the server answers before closing.
-async fn raw_exchange(socket: &Path, bytes: &[u8]) -> String {
-    let mut stream = tokio::net::UnixStream::connect(socket).await.unwrap();
-    let _ = stream.write_all(bytes).await;
-    let mut reply = String::new();
-    let _ = stream.read_to_string(&mut reply).await;
-    reply
-}
-
-fn activate() -> IpcMessage {
-    IpcMessage::Activate { hidden: false }
-}
-
-#[tokio::test]
-async fn successful_request_is_answered_with_the_handler_result_under_its_id() {
-    let dir = temp_config_dir();
-    let socket = dir.path().join("tb.sock");
-    serve_answering(&socket);
-
-    let reply = ask(&socket, activate()).await.unwrap().unwrap();
-
-    assert!(reply.ok);
-    assert_eq!(reply.result, serde_json::json!({ "handled": "Activate" }));
-    assert_eq!(reply.error, None);
-    assert!(!reply.id.is_empty());
-}
-
-#[tokio::test]
-async fn open_request_reaches_the_handler_with_its_key() {
-    let dir = temp_config_dir();
-    let socket = dir.path().join("tb.sock");
-    serve_answering(&socket);
-
-    let reply = ask(
-        &socket,
-        IpcMessage::Open {
-            key: "NW-12".into(),
-        },
-    )
+    tokio::task::spawn_blocking(move || {
+        burrow_core::ipc::request::<_, serde_json::Value, IpcError>(&socket, &message, TIMEOUT)
+    })
     .await
     .unwrap()
-    .unwrap();
+    .unwrap()
+    .expect("an instance is listening")
+}
 
-    assert_eq!(
-        reply.into_result(),
-        Ok(serde_json::json!({ "handled": "Open" }))
-    );
+/// Sends raw bytes and returns the reply line the server writes before closing, as JSON.
+async fn raw_reply(socket: &Path, bytes: &[u8]) -> serde_json::Value {
+    let mut stream = tokio::net::UnixStream::connect(socket).await.unwrap();
+    stream.write_all(bytes).await.unwrap();
+    let mut reply = String::new();
+    stream.read_to_string(&mut reply).await.unwrap();
+    serde_json::from_str(reply.trim()).unwrap()
 }
 
 #[tokio::test]
-async fn failing_request_is_answered_with_the_handler_error() {
+async fn a_request_returns_the_handler_result() {
     let dir = temp_config_dir();
-    let socket = dir.path().join("tb.sock");
-    serve_answering(&socket);
+    let served = serve_answering(dir.path());
 
-    let reply = ask(
-        &socket,
+    let result = ask(&served.socket, IpcMessage::Activate { hidden: false }).await;
+
+    assert_eq!(result, Ok(serde_json::json!({ "handled": "Activate" })));
+}
+
+#[tokio::test]
+async fn an_open_request_reaches_the_handler_with_its_key() {
+    let dir = temp_config_dir();
+    let mut served = serve_answering(dir.path());
+    let message = IpcMessage::Open {
+        key: "NW-12".into(),
+    };
+
+    let result = ask(&served.socket, message.clone()).await;
+
+    assert_eq!(result, Ok(serde_json::json!({ "handled": "Open" })));
+    assert_eq!(served.seen.recv().await, Some(message));
+}
+
+#[tokio::test]
+async fn a_sync_request_reaches_the_handler_with_its_flag() {
+    let dir = temp_config_dir();
+    let mut served = serve_answering(dir.path());
+    let message = IpcMessage::Sync { full: true };
+
+    ask(&served.socket, message.clone()).await.unwrap();
+
+    assert_eq!(served.seen.recv().await, Some(message));
+}
+
+#[tokio::test]
+async fn a_failing_request_returns_the_handler_error() {
+    let dir = temp_config_dir();
+    let served = serve_answering(dir.path());
+
+    let result = ask(
+        &served.socket,
         IpcMessage::Error {
             message: "x".into(),
         },
     )
-    .await
-    .unwrap()
-    .unwrap();
+    .await;
 
-    assert!(!reply.ok);
-    assert_eq!(reply.result, serde_json::Value::Null);
-    let expected = IpcError::new(ErrorKind::InvalidInput, "failed: x");
-    assert_eq!(reply.error, Some(expected.clone()));
-    assert_eq!(reply.into_result(), Err(expected));
+    assert_eq!(
+        result,
+        Err(IpcError::new(ErrorKind::InvalidInput, "failed: x"))
+    );
+}
+
+#[tokio::test]
+async fn a_failed_reply_carries_the_error_kind_and_message_on_the_wire() {
+    let dir = temp_config_dir();
+    let served = serve_answering(dir.path());
+
+    let reply = raw_reply(
+        &served.socket,
+        b"{\"id\":\"7\",\"message\":{\"type\":\"error\",\"message\":\"x\"}}\n",
+    )
+    .await;
+
+    assert_eq!(
+        reply,
+        serde_json::json!({
+            "id": "7",
+            "ok": false,
+            "result": null,
+            "error": { "kind": "invalid_input", "message": "failed: x" }
+        })
+    );
+}
+
+#[tokio::test]
+async fn a_malformed_line_gets_the_unknown_request_error_and_reaches_no_handler() {
+    let dir = temp_config_dir();
+    let mut served = serve_answering(dir.path());
+
+    let reply = raw_reply(&served.socket, b"{\"type\": nope\n").await;
+
+    assert_eq!(
+        reply,
+        serde_json::json!({
+            "id": "",
+            "ok": false,
+            "result": null,
+            "error": serde_json::to_value(IpcError::unknown_request()).unwrap()
+        })
+    );
+    assert_eq!(IpcError::unknown_request().kind, ErrorKind::InvalidInput);
+
+    ask(&served.socket, IpcMessage::Hide).await.unwrap();
+    assert_eq!(served.seen.recv().await, Some(IpcMessage::Hide));
+}
+
+#[tokio::test]
+async fn a_request_with_an_unknown_message_type_gets_the_unknown_request_error_under_its_id() {
+    let dir = temp_config_dir();
+    let mut served = serve_answering(dir.path());
+
+    let reply = raw_reply(
+        &served.socket,
+        b"{\"id\":\"7\",\"message\":{\"type\":\"teleport\"}}\n",
+    )
+    .await;
+
+    assert_eq!(
+        reply,
+        serde_json::json!({
+            "id": "7",
+            "ok": false,
+            "result": null,
+            "error": { "kind": "invalid_input", "message": IpcError::unknown_request().message }
+        })
+    );
+
+    ask(&served.socket, IpcMessage::Hide).await.unwrap();
+    assert_eq!(served.seen.recv().await, Some(IpcMessage::Hide));
 }
 
 #[test]
@@ -236,25 +321,6 @@ fn messages_have_their_wire_shape() {
 }
 
 #[test]
-fn replies_carry_the_error_kind_and_message_on_the_wire() {
-    let reply = IpcReply {
-        id: "7".into(),
-        ok: false,
-        result: serde_json::Value::Null,
-        error: Some(IpcError::new(ErrorKind::NotFound, "No such issue")),
-    };
-    assert_eq!(
-        serde_json::to_value(&reply).unwrap(),
-        serde_json::json!({
-            "id": "7",
-            "ok": false,
-            "result": null,
-            "error": { "kind": "not_found", "message": "No such issue" }
-        })
-    );
-}
-
-#[test]
 fn ipc_error_from_an_app_error_keeps_its_kind_and_display_text() {
     let cases = [
         (
@@ -279,172 +345,6 @@ fn ipc_error_from_an_app_error_keeps_its_kind_and_display_text() {
 }
 
 #[test]
-fn a_failed_reply_without_an_error_gets_a_generic_message() {
-    let reply = IpcReply {
-        id: "1".into(),
-        ok: false,
-        result: serde_json::Value::Null,
-        error: None,
-    };
-    assert_eq!(
-        reply.into_result(),
-        Err(IpcError::new(ErrorKind::Io, "The request failed"))
-    );
-}
-
-#[test]
-fn a_successful_reply_turns_into_its_result() {
-    let reply = IpcReply {
-        id: "1".into(),
-        ok: true,
-        result: serde_json::json!({ "ids": [1, 2] }),
-        error: None,
-    };
-    assert_eq!(
-        reply.into_result(),
-        Ok(serde_json::json!({ "ids": [1, 2] }))
-    );
-}
-
-#[tokio::test]
-async fn request_over_64_kib_gets_no_reply_and_returns_an_error() {
-    let dir = temp_config_dir();
-    let socket = dir.path().join("tb.sock");
-    let mut rx = serve_into_channel(&socket);
-
-    let huge = IpcMessage::Error {
-        message: "a".repeat(MAX_MESSAGE_BYTES as usize + 1),
-    };
-    assert!(ask(&socket, huge).await.is_err());
-
-    assert_eq!(forward(&socket, activate()).await, Forward::Delivered);
-    assert_eq!(rx.recv().await.unwrap(), activate());
-}
-
-#[tokio::test]
-async fn one_way_message_is_acknowledged_with_ok_and_reaches_the_handler() {
-    let dir = temp_config_dir();
-    let socket = dir.path().join("tb.sock");
-    let mut rx = serve_into_channel(&socket);
-
-    let line = format!("{}\n", serde_json::to_string(&activate()).unwrap());
-    assert_eq!(raw_exchange(&socket, line.as_bytes()).await, "ok\n");
-    assert_eq!(rx.recv().await.unwrap(), activate());
-
-    assert_eq!(forward(&socket, activate()).await, Forward::Delivered);
-    assert_eq!(rx.recv().await.unwrap(), activate());
-}
-
-#[tokio::test]
-async fn messages_round_trip_through_the_socket() {
-    let dir = temp_config_dir();
-    let socket = dir.path().join("tb.sock");
-    let mut rx = serve_into_channel(&socket);
-
-    for message in [
-        IpcMessage::Error {
-            message: "boom".into(),
-        },
-        IpcMessage::Open {
-            key: "NW-12".into(),
-        },
-        IpcMessage::Activate { hidden: true },
-        activate(),
-    ] {
-        assert_eq!(forward(&socket, message.clone()).await, Forward::Delivered);
-        assert_eq!(rx.recv().await.unwrap(), message);
-    }
-}
-
-#[tokio::test]
-async fn malformed_line_gets_no_ack_and_reaches_no_handler() {
-    let dir = temp_config_dir();
-    let socket = dir.path().join("tb.sock");
-    let mut rx = serve_into_channel(&socket);
-
-    assert_eq!(raw_exchange(&socket, b"{\"type\": nope\n").await, "");
-
-    assert_eq!(forward(&socket, activate()).await, Forward::Delivered);
-    assert_eq!(rx.recv().await.unwrap(), activate());
-}
-
-#[tokio::test]
-async fn line_over_64_kib_is_refused() {
-    let dir = temp_config_dir();
-    let socket = dir.path().join("tb.sock");
-    let mut rx = serve_into_channel(&socket);
-
-    let mut huge = br#"{"type":"error","message":""#.to_vec();
-    huge.extend(std::iter::repeat_n(b'a', 70 * 1024));
-    huge.extend_from_slice(b"\"}\n");
-    assert_eq!(raw_exchange(&socket, &huge).await, "");
-
-    assert_eq!(forward(&socket, activate()).await, Forward::Delivered);
-    assert_eq!(rx.recv().await.unwrap(), activate());
-}
-
-#[tokio::test]
-async fn two_clients_at_once_are_both_served() {
-    let dir = temp_config_dir();
-    let socket = dir.path().join("tb.sock");
-    let mut rx = serve_into_channel(&socket);
-
-    let first = IpcMessage::Error {
-        message: "first".into(),
-    };
-    let second = IpcMessage::Error {
-        message: "second".into(),
-    };
-    let (a, b) = tokio::join!(
-        forward(&socket, first.clone()),
-        forward(&socket, second.clone())
-    );
-    assert_eq!((a, b), (Forward::Delivered, Forward::Delivered));
-
-    let mut received = vec![rx.recv().await.unwrap(), rx.recv().await.unwrap()];
-    received.sort_by_key(|m| format!("{m:?}"));
-    assert_eq!(received, vec![first, second]);
-}
-
-#[tokio::test]
-async fn a_connection_past_the_cap_is_closed_at_once_and_service_resumes_when_others_leave() {
-    let dir = temp_config_dir();
-    let socket = dir.path().join("tb.sock");
-    serve_answering(&socket);
-
-    let mut idle = Vec::new();
-    for _ in 0..server::MAX_CONNECTIONS {
-        idle.push(tokio::net::UnixStream::connect(&socket).await.unwrap());
-    }
-
-    let mut extra = tokio::net::UnixStream::connect(&socket).await.unwrap();
-    let mut buf = [0u8; 16];
-    let read = tokio::time::timeout(Duration::from_secs(2), extra.read(&mut buf)).await;
-    assert!(
-        matches!(read, Ok(Ok(0))),
-        "expected EOF on the extra connection, got {read:?}"
-    );
-
-    drop(idle);
-    drop(extra);
-
-    let answered = tokio::time::timeout(Duration::from_secs(3), async {
-        loop {
-            if let Ok(Some(reply)) = ask(&socket, activate()).await {
-                return reply;
-            }
-            tokio::time::sleep(Duration::from_millis(20)).await;
-        }
-    })
-    .await
-    .expect("no reply after the idle connections were dropped");
-    assert_eq!(
-        answered.into_result(),
-        Ok(serde_json::json!({ "handled": "Activate" }))
-    );
-}
-
-#[test]
 fn activate_without_hidden_deserializes_as_not_hidden() {
     let message: IpcMessage = serde_json::from_str(r#"{"type":"activate"}"#).unwrap();
     assert_eq!(message, IpcMessage::Activate { hidden: false });
@@ -454,77 +354,4 @@ fn activate_without_hidden_deserializes_as_not_hidden() {
 fn sync_without_full_deserializes_as_not_full() {
     let message: IpcMessage = serde_json::from_str(r#"{"type":"sync"}"#).unwrap();
     assert_eq!(message, IpcMessage::Sync { full: false });
-}
-
-#[tokio::test]
-async fn a_sync_request_reaches_the_handler_with_its_flag() {
-    let dir = temp_config_dir();
-    let socket = dir.path().join("tb.sock");
-    let mut rx = serve_into_channel(&socket);
-
-    let message = IpcMessage::Sync { full: true };
-    assert_eq!(forward(&socket, message.clone()).await, Forward::Delivered);
-    assert_eq!(rx.recv().await.unwrap(), message);
-}
-
-#[test]
-fn forwarding_without_running_instance_reports_no_instance() {
-    let dir = temp_config_dir();
-    let forwarded = try_forward(&dir.path().join("none.sock"), &activate()).unwrap();
-    assert_eq!(forwarded, Forward::NoInstance);
-}
-
-#[test]
-fn request_without_a_socket_returns_none() {
-    let dir = temp_config_dir();
-    let reply = request(&dir.path().join("none.sock"), activate()).unwrap();
-    assert_eq!(reply, None);
-}
-
-#[test]
-fn stale_socket_file_means_no_instance_and_is_replaced_by_bind() {
-    let dir = temp_config_dir();
-    let socket = dir.path().join("tb.sock");
-    drop(UnixListener::bind(&socket).unwrap());
-    assert!(socket.exists());
-
-    assert_eq!(
-        try_forward(&socket, &activate()).unwrap(),
-        Forward::NoInstance
-    );
-    assert!(bind(&socket).is_ok());
-}
-
-#[test]
-fn bind_refuses_while_a_listener_is_alive() {
-    let dir = temp_config_dir();
-    let socket = dir.path().join("tb.sock");
-    let _alive = bind(&socket).unwrap();
-    let err = bind(&socket).unwrap_err();
-    assert_eq!(err.kind(), io::ErrorKind::AddrInUse);
-}
-
-#[test]
-fn instance_that_closes_without_ack_rejects_the_message() {
-    let dir = temp_config_dir();
-    let socket = dir.path().join("tb.sock");
-    let listener = UnixListener::bind(&socket).unwrap();
-    let server = std::thread::spawn(move || {
-        let (stream, _) = listener.accept().unwrap();
-        let mut line = String::new();
-        BufReader::new(stream).read_line(&mut line).unwrap();
-    });
-
-    let forwarded = try_forward(&socket, &activate()).unwrap();
-    server.join().unwrap();
-    assert_eq!(forwarded, Forward::Rejected);
-}
-
-#[test]
-fn socket_is_private_to_the_user() {
-    let dir = temp_config_dir();
-    let socket = dir.path().join("tb.sock");
-    let _listener = bind(&socket).unwrap();
-    let mode = std::fs::metadata(&socket).unwrap().permissions().mode() & 0o777;
-    assert_eq!(mode, 0o600);
 }

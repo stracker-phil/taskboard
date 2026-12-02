@@ -1,6 +1,7 @@
-//! The wire format: one JSON line per connection, a bare `IpcMessage` (one-way) or an
-//! `IpcRequest` answered with an `IpcReply`.
+//! Taskboard's side of the socket's wire format (Burrow's `ipc` frames it): the messages, the error a
+//! failed request sends back, and how long either side waits.
 
+use std::fmt;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -111,50 +112,6 @@ impl IpcMessage {
     }
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug)]
-pub struct IpcRequest {
-    pub id: String,
-    pub message: IpcMessage,
-}
-
-#[derive(Serialize, Deserialize, Clone, Debug)]
-#[cfg_attr(test, derive(PartialEq))]
-pub struct IpcReply {
-    pub id: String,
-    pub ok: bool,
-    pub result: serde_json::Value,
-    pub error: Option<IpcError>,
-}
-
-impl IpcReply {
-    pub(super) fn new(id: String, outcome: HandlerResult) -> Self {
-        match outcome {
-            Ok(result) => Self {
-                id,
-                ok: true,
-                result,
-                error: None,
-            },
-            Err(error) => Self {
-                id,
-                ok: false,
-                result: serde_json::Value::Null,
-                error: Some(error),
-            },
-        }
-    }
-
-    pub fn into_result(self) -> HandlerResult {
-        if self.ok {
-            Ok(self.result)
-        } else {
-            Err(self
-                .error
-                .unwrap_or_else(|| IpcError::new(ErrorKind::Io, "The request failed")))
-        }
-    }
-}
-
 /// Why a request failed, as its sender sees it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct IpcError {
@@ -169,6 +126,20 @@ impl IpcError {
             message: message.into(),
         }
     }
+
+    /// The answer to a line that is no message this build knows.
+    pub fn unknown_request() -> Self {
+        Self::new(
+            ErrorKind::InvalidInput,
+            "The running Taskboard does not know this request; it may be older than this command",
+        )
+    }
+}
+
+impl fmt::Display for IpcError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.message)
+    }
 }
 
 impl From<AppError> for IpcError {
@@ -180,16 +151,5 @@ impl From<AppError> for IpcError {
 /// What handling a message produced: a JSON result, or an error for the sender.
 pub type HandlerResult = Result<serde_json::Value, IpcError>;
 
-#[derive(Deserialize)]
-#[serde(untagged)]
-pub(super) enum Incoming {
-    Request(IpcRequest),
-    OneWay(IpcMessage),
-}
-
-/// The answer to a one-way message.
-pub(super) const ACK: &str = "ok";
-/// Longer lines get no answer.
-pub const MAX_MESSAGE_BYTES: u64 = 64 * 1024;
 /// How long either side waits for the other.
-pub(super) const CLIENT_TIMEOUT: Duration = Duration::from_secs(5);
+pub const TIMEOUT: Duration = Duration::from_secs(5);
