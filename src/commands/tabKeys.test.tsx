@@ -27,7 +27,7 @@ beforeEach(() => {
 });
 
 describe("tab keys", () => {
-  it("registers tab.select.1 to tab.select.9 on ⌘⇧1 to ⌘⇧9", () => {
+  it("registers tab.select.1 to tab.select.9 on ⇧⌘1 to ⇧⌘9", () => {
     const select = allCommands().filter((c) => c.id.startsWith("tab.select."));
 
     expect(select.map((c) => [c.id, c.defaultBinding])).toEqual(
@@ -35,7 +35,7 @@ describe("tab keys", () => {
     );
   });
 
-  it.each([1, 2, 9])("passes the zero-based index of ⌘⇧%i to the shown tab strip", async (n) => {
+  it.each([1, 2, 9])("passes the zero-based index of ⇧⌘%i to the shown tab strip", async (n) => {
     const handler = vi.fn();
     const release = onSelectTab(handler);
     await renderKeys();
@@ -46,7 +46,7 @@ describe("tab keys", () => {
     release();
   });
 
-  it("ignores ⌘⇧1 while no tab strip is shown", async () => {
+  it("ignores ⇧⌘1 while no tab strip is shown", async () => {
     const handler = vi.fn();
     onSelectTab(handler)();
     await renderKeys();

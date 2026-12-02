@@ -126,7 +126,7 @@ describe("BookmarksBar", () => {
       expect(mocked.navGo).not.toHaveBeenCalled();
     });
 
-    it("opens a view in a tab and shows it on ⌘⇧-click", async () => {
+    it("opens a view in a tab and shows it on ⇧⌘-click", async () => {
       await renderBar();
 
       fireEvent.click(bookmark("Sprint board"), { metaKey: true, shiftKey: true });

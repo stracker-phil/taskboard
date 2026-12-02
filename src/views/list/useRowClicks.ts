@@ -21,7 +21,7 @@ interface PickState {
 /** A row's click and double-click for the List and Table. A click selects at once; when it opens the preview,
  *  the preview waits out the double-click interval, so a double-click opens the Issue view alone. ⌘ and ⇧ clicks
  *  and the checkbox pick rows instead and open nothing; a plain click drops the picks. A ⌘ double-click opens the
- *  issue in a new tab (⌘⇧ shows it) and leaves the picks as they were before it. */
+ *  issue in a new tab (⇧⌘ shows it) and leaves the picks as they were before it. */
 export function useRowClicks(keys: RefObject<RowKeyState>, opening: IssueOpening) {
   const interval = useDoubleClickMs();
   const pendingPreview = useRef<ReturnType<typeof setTimeout>>(undefined);

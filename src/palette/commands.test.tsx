@@ -47,7 +47,7 @@ describe("collectCommands", () => {
     it("keeps the menu as the section and shows the accelerator as its key", () => {
       const [refresh] = collect([item({ accelerator: "CmdOrCtrl+Shift+R" })]);
 
-      expect(refresh).toMatchObject({ label: "Refresh now", section: "File", shortcut: "⌘⇧R" });
+      expect(refresh).toMatchObject({ label: "Refresh now", section: "File", shortcut: "⇧⌘R" });
     });
 
     it("shows no key for an item without an accelerator", () => {
@@ -85,7 +85,7 @@ describe("collectCommands", () => {
       expect(collect([pageItem])[0].shortcut).toBe("⌘]");
 
       setOverrides({ "view.next": "Mod+Shift+N" });
-      expect(collect([pageItem])[0].shortcut).toBe("⌘⇧N");
+      expect(collect([pageItem])[0].shortcut).toBe("⇧⌘N");
     });
 
     it("leaves the item out when no such command is registered", () => {

@@ -433,7 +433,7 @@ describe("CommandPalette", () => {
 
       const refresh = screen.getByRole("option", { name: /Refresh now/ });
       expect(within(refresh).getByText("File")).toBeInTheDocument();
-      expect(within(refresh).getByText("⌘⇧R")).toBeInTheDocument();
+      expect(within(refresh).getByText("⇧⌘R")).toBeInTheDocument();
       expect(screen.getByRole("option", { name: /Save “refresh”/ })).toBeInTheDocument();
       expect(screen.queryByRole("option", { name: /Full sync/ })).not.toBeInTheDocument();
     });

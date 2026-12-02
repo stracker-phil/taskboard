@@ -98,7 +98,7 @@ describe("Toolbar page actions", () => {
       expect(meChip()).toHaveAttribute("aria-pressed", "false");
     });
 
-    it("toggles on ⌘⇧M", async () => {
+    it("toggles on ⇧⌘M", async () => {
       renderToolbar();
 
       await userEvent.keyboard("{Meta>}{Shift>}m{/Shift}{/Meta}");
@@ -110,11 +110,11 @@ describe("Toolbar page actions", () => {
       renderToolbar();
 
       await userEvent.click(meChip());
-      expect(meChip()).toHaveAttribute("title", "Only my issues (⌘⇧M)");
+      expect(meChip()).toHaveAttribute("title", "Only my issues (⇧⌘M)");
 
       await userEvent.click(meChip());
       expect(meChip()).toHaveAttribute("aria-pressed", "false");
-      expect(meChip()).toHaveAttribute("title", "Only my issues (⌘⇧M)");
+      expect(meChip()).toHaveAttribute("title", "Only my issues (⇧⌘M)");
     });
   });
 
@@ -1049,7 +1049,7 @@ describe("Toolbar Me mode", () => {
     it("shows the chip pressed with the every-view tooltip", async () => {
       await renderEverywhere();
 
-      expect(meChip()).toHaveAttribute("title", "Only my issues, in every view (⌘⇧M)");
+      expect(meChip()).toHaveAttribute("title", "Only my issues, in every view (⇧⌘M)");
     });
 
     it("turns Me mode off everywhere when the chip is clicked", async () => {

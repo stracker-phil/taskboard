@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { acceleratorLabel, bindingFromEvent, clearCommands, conflicts, holdersOf, registerCommands, setOverrides, withBinding, type Command } from "./registry";
+import { bindingFor, clearCommands, conflicts, resolveKeydown, holdersOf, registerCommands, setOverrides, withBinding, type Command } from "./registry";
 import { registerCoreScopes } from "./index";
 import { registerScope } from "./scopes";
 
@@ -183,41 +183,19 @@ describe("withBinding", () => {
   });
 });
 
-describe("bindingFromEvent", () => {
-  const event = (patch: Partial<Parameters<typeof bindingFromEvent>[0]>) => ({ key: "", metaKey: false, shiftKey: false, ctrlKey: false, altKey: false, ...patch });
+describe("a saved override in another spelling", () => {
+  it.each(["shift+mod+k", "Shift+Mod+K", "Mod+Shift+K"])("applies %s as Mod+Shift+K", (spelling) => {
+    registerCommands([command("a", "main", "Mod+J")]);
+    setOverrides({ a: spelling });
 
-  it.each([
-    ["⌘⇧1 on a US layout", { key: "!", code: "Digit1", metaKey: true, shiftKey: true }, "Mod+Shift+1"],
-    ["⌘⇧2 on a US layout", { key: "@", code: "Digit2", metaKey: true, shiftKey: true }, "Mod+Shift+2"],
-    ["⌘⇧9 on a German layout", { key: ")", code: "Digit9", metaKey: true, shiftKey: true }, "Mod+Shift+9"],
-  ])("names %s after the digit key", (_name, patch, binding) => {
-    expect(bindingFromEvent(event(patch))).toBe(binding);
+    expect(bindingFor("a")).toBe("Mod+Shift+K");
   });
 
-  it("names ⌃⇧1 after the digit key off the Mac", () => {
-    expect(bindingFromEvent(event({ key: "!", code: "Digit1", ctrlKey: true, shiftKey: true }), false)).toBe("Mod+Shift+1");
-  });
+  it("resolves a ⇧⌘K press to the command", () => {
+    registerCommands([command("a", "main", "Mod+J")]);
+    setOverrides({ a: "shift+mod+k" });
+    const press = { key: "K", code: "KeyK", metaKey: true, ctrlKey: false, altKey: false, shiftKey: true };
 
-  it("keeps the typed symbol for ⇧ and a digit without ⌘ or ⌃", () => {
-    expect(bindingFromEvent(event({ key: "!", code: "Digit1", shiftKey: true }))).toBe("Shift+!");
-  });
-});
-
-describe("acceleratorLabel", () => {
-  it.each([
-    ["CmdOrCtrl+Shift+R", "⌘⇧R"],
-    ["CmdOrCtrl+K", "⌘K"],
-    ["CmdOrCtrl+Alt+Up", "⌘⌥↑"],
-    ["CmdOrCtrl+Down", "⌘↓"],
-    ["CmdOrCtrl+Backslash", "⌘\\"],
-    ["CmdOrCtrl+Enter", "⌘↵"],
-    ["CmdOrCtrl+Alt+BracketLeft", "⌘⌥["],
-    ["CmdOrCtrl+Alt+BracketRight", "⌘⌥]"],
-  ])("writes %s as %s", (accelerator, label) => {
-    expect(acceleratorLabel(accelerator)).toBe(label);
-  });
-
-  it.each([null, ""])("is empty for %j", (accelerator) => {
-    expect(acceleratorLabel(accelerator)).toBe("");
+    expect(resolveKeydown(press, ["main"])?.id).toBe("a");
   });
 });

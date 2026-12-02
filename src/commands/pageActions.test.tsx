@@ -170,7 +170,7 @@ describe("default bindings of the main window", () => {
     expect(conflicts().map((c) => [c.binding, c.a.id, c.b.id])).toEqual([["Escape", "peek.close", "issue.back"]]);
   });
 
-  it("let the open notifications take J, K, M, Enter, Escape and ⌘⇧A from the main window without a conflict", () => {
+  it("let the open notifications take J, K, M, Enter, Escape and ⇧⌘A from the main window without a conflict", () => {
     const inboxKeys = allCommands().filter((c) => c.scope === "inbox");
 
     expect(inboxKeys.map((c) => bindingFor(c.id))).toEqual(expect.arrayContaining(["J", "K", "M", "Enter", "Escape", "Mod+Shift+A"]));

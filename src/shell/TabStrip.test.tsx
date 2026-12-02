@@ -118,7 +118,7 @@ describe("TabStrip", () => {
 
     beforeEach(() => installCommands("main"));
 
-    it("shows the second tab on ⌘⇧2", async () => {
+    it("shows the second tab on ⇧⌘2", async () => {
       render(<Keys />);
       await renderStrip();
 
@@ -127,7 +127,7 @@ describe("TabStrip", () => {
       await waitFor(() => expect(mocked.navTabActivate).toHaveBeenCalledWith(2));
     });
 
-    it("shows the third tab on ⌘⇧3 with a layout that types another symbol", async () => {
+    it("shows the third tab on ⇧⌘3 with a layout that types another symbol", async () => {
       render(<Keys />);
       await renderStrip();
 
@@ -136,7 +136,7 @@ describe("TabStrip", () => {
       await waitFor(() => expect(mocked.navTabActivate).toHaveBeenCalledWith(3));
     });
 
-    it("does nothing on ⌘⇧1 when the first tab is shown, or for a tab that does not exist", async () => {
+    it("does nothing on ⇧⌘1 when the first tab is shown, or for a tab that does not exist", async () => {
       render(<Keys />);
       await renderStrip();
 
@@ -149,8 +149,8 @@ describe("TabStrip", () => {
     it("names the key in each tab's tooltip", async () => {
       await renderStrip();
 
-      expect(screen.getByText("Website relaunch · List")).toHaveAttribute("title", "Website relaunch · List (⌘⇧1)");
-      expect(screen.getByText("Lumen iOS app")).toHaveAttribute("title", "Lumen iOS app (⌘⇧3)");
+      expect(screen.getByText("Website relaunch · List")).toHaveAttribute("title", "Website relaunch · List (⇧⌘1)");
+      expect(screen.getByText("Lumen iOS app")).toHaveAttribute("title", "Lumen iOS app (⇧⌘3)");
     });
   });
 

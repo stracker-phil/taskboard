@@ -649,7 +649,7 @@ describe("BoardView", () => {
       });
     });
 
-    describe("Open in a new tab (⌘⇧↵)", () => {
+    describe("Open in a new tab (⇧⌘↩)", () => {
       it("opens the current card in a new tab and shows it", async () => {
         mocked.navTabNew.mockResolvedValue(tabbedNav([tab(1, { listId: 11, viewId: 101 }), tab(2, { listId: 11, viewId: 101 })], 1));
         await renderBoard(BOARD_DATA);

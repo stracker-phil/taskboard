@@ -20,7 +20,7 @@ use ids, so renaming keeps them working.
 
 ## Copy Taskboard Link
 
-The Issue menu (⌘⌥⇧C), a view tab's menu and the menus of a Space and a filter list in the sidebar copy the
+The Issue menu (⌥⇧⌘C), a view tab's menu and the menus of a Space and a filter list in the sidebar copy the
 link to what they name. Rust writes the link (`links::link_to`, the `app_link` command).
 
 ## Following a link

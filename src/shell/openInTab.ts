@@ -6,7 +6,7 @@ import { attempt } from "../state/requests";
 import type { IssueOrigin } from "../state/slices/issueView";
 import { useStore } from "../state/store";
 
-/** ⌘-click on a sidebar row, a view tab or a bookmark opens its place in a new tab behind the shown one; ⌘⇧-click
+/** ⌘-click on a sidebar row, a view tab or a bookmark opens its place in a new tab behind the shown one; ⇧⌘-click
  *  opens it and shows it (ADR 0050). Answers whether the click opened a tab, so the control skips its own action. */
 export function useOpenInTab() {
   const { open } = useTabs();

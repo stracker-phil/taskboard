@@ -70,12 +70,12 @@ The owner's rule (2026-10-30), for every control, list and popover:
   scrolling sideways past that; the active tab is `--panel-bg` with `--shadow-raised`, the others flat like the
   bookmarks. A click shows a tab, × (on the active tab and the hovered one) or a middle click closes it, a drag
   moves it, right-click has New Tab, Close Tab and Close Other Tabs. A tab keeps its own Issue view and the drafts
-  of its view; switching swaps them before the frame paints. Window → New Tab ⌘⇧T, Previous / Next Tab ⌘⇧[ / ⌘⇧],
-  Reopen Closed Tab ⌘⌥T; File → Close Tab or Window ⌘W. "Open in New Tab" sits in the menus of Spaces, filter
-  lists, Home rows, view tabs and list or view bookmarks; ⌘-click on those opens a tab behind, ⌘⇧-click shows it.
+  of its view; switching swaps them before the frame paints. Window → New Tab ⇧⌘T, Previous / Next Tab ⇧⌘[ / ⇧⌘],
+  Reopen Closed Tab ⌥⌘T; File → Close Tab or Window ⌘W. "Open in New Tab" sits in the menus of Spaces, filter
+  lists, Home rows, view tabs and list or view bookmarks; ⌘-click on those opens a tab behind, ⇧⌘-click shows it.
   An issue opens in its own tab, at its view with its Issue view shown, by a ⌘ double-click on its row or card
-  (behind; ⌘⇧ shows it) or Issue → Open in New Tab ⌘⇧↩ (shown); the double-click's ⌘-clicks leave the picks as
-  they were. Such a tab is named by the issue's key and title. ⌘⇧1–⌘⇧9 show the first to ninth tab.
+  (behind; ⇧⌘ shows it) or Issue → Open in New Tab ⇧⌘↩ (shown); the double-click's ⌘-clicks leave the picks as
+  they were. Such a tab is named by the issue's key and title. ⇧⌘1–⇧⌘9 show the first to ninth tab.
 - **Sidebar** ([below](#sidebar)): ⌘\ or the sidebar toggle hides it; the panel then is unboxed: the full width
   between a 34px title strip (it keeps the traffic lights off the panel and holds the first bar, 20px after Back
   and Forward) and the status bar, with a `--hairline` toward each instead of an inset, radius and shadow. The state is kept in `ui_state.json`.
@@ -426,12 +426,12 @@ changes Settings → Notifications counts in app make an issue unread; the other
 - Opening takes a snapshot: rows read while it is open stay, dimmed, in place; order and positions never change
   while it is open. The next open lists only what is unread then.
 - Keys (`inbox` scope, which shadows the window's while open; `inboxKeys.ts`): J/K and ↓/↑ select, M marks read or
-  unread, ␣ previews, ↵ opens the issue in this tab and closes, ⌘↵ opens it in a new tab, ⇧⌘A marks all read, ⎋ closes. A
+  unread, Space previews, ↩ opens the issue in this tab and closes, ⌘↩ opens it in a new tab, ⇧⌘A marks all read, ⎋ closes. A
   press outside or the bell closes it too; focus moves in and back to the bell.
-- **Preview**: ␣ shows the selected issue's ⌥-hover card (`issue/hoverPeek/PeekCard.tsx`, shared, 380 × 360) to the
+- **Preview**: Space shows the selected issue's ⌥-hover card (`issue/hoverPeek/PeekCard.tsx`, shared, 380 × 360) to the
   left of the dropdown, top-aligned (`InboxPreview.tsx`); without room on the left it covers the left part of the
-  window, never off-screen. Unlike the hover card it scrolls and takes the pointer. It follows J/K; ␣ or ⎋ closes it
-  first, a second ⎋ closes the inbox, ↵ closes both. Previewed for the read delay, the issue counts as read and its
+  window, never off-screen. Unlike the hover card it scrolls and takes the pointer. It follows J/K; Space or ⎋ closes it
+  first, a second ⎋ closes the inbox, ↩ closes both. Previewed for the read delay, the issue counts as read and its
   row dims in place.
 
 ## Command palette
@@ -695,7 +695,7 @@ on the control but kept 8px inside the window. A press, a key, the wheel or leav
 clamped to fewer lines) shows its whole text the same way, before any `title` around it; so every label that
 can be cut (titles, names, epic chips, breadcrumbs) uses `text-overflow: ellipsis`, never a bare clip.
 
-A control whose action has a key ends its tooltip with that key as it is bound now, "Only my issues (⌘⇧M)":
+A control whose action has a key ends its tooltip with that key as it is bound now, "Only my issues (⇧⌘M)":
 `commands/useShortcuts.ts` reads the binding and follows Settings → Shortcuts, so no tooltip spells a key
 itself. A control that acts on something else than the key does (a Space's "+" while another Space is open)
 leaves the key out.
@@ -941,20 +941,20 @@ no separate Settings design; owner, 2026-10-28). Its colors are the `--settings-
   list scrolls. ⌘F focuses the search.
 - **Search** ([ADR 0071](adr/0071-the-settings-search-finds-every-row.md)): typing replaces the page list with one
   list of matching pages and rows, ranked like the palette (@burrow/ui's `ranked`); a row hit shows two lines, the page as
-  listed and the row's title. ↵ or a click opens the page scrolled to the row and washes it once in the accent
+  listed and the row's title. ↩ or a click opens the page scrolled to the row and washes it once in the accent
   (`--motion-highlight`), again on every pick. Each page lists its rows in `pages.tsx` (`rows`: the `anchor` of a
   `Group` or `Row`, its title as shown, `keywords`, `under`); `components/settings/searchIndex.test.tsx` fails when
   an anchor and its entry drift apart. Rows that show data have no anchor.
 - **No headline repeats the one above it**: a group that would repeat its page's title has no heading.
 - **Page** on `--settings-bg`: the title in the strip beside the window buttons, then groups 24px apart. A
-  change applies at once (fields on blur or ↵); only small forms whose fields belong together (the Jira site,
+  change applies at once (fields on blur or ↩); only small forms whose fields belong together (the Jira site,
   the scope query) save with their own Save button. Esc (unless a field or a sheet takes it), ⌘W and the
   close button hide the window; it reopens on the page it showed. While another window is in front, switches,
   primary buttons and the page list turn gray (`window-blurred`), as macOS does.
 - **Group** (`Group` in `components/settings/controls.tsx`): a 13px semibold heading over its inset group
   (`--settings-fill-quiet`, 12px radius). **Row** (`Row`): label and an optional description on the left, the
   control on the right, hairlines between rows.
-- **Controls** are Daybook's: `TextField`, `NumberField` (commit on blur or ↵, numbers only within their
+- **Controls** are Daybook's: `TextField`, `NumberField` (commit on blur or ↩, numbers only within their
   bounds) and `DraftField` (a form's field) in `components/settings/fields.tsx`, with Rust's message for the
   field (`invalid_input` with `field`) in red under it; `Segmented` and `ControlRow` (a form's buttons and its
   result line) in `controls.tsx`. A destructive action (`.btn--danger`) asks first in a sheet
@@ -1061,7 +1061,10 @@ lists and rebinds the page's keys: a key another command holds is taken only aft
 is refused, and Reset shows only while a key differs from its default
 ([ADR 0072](adr/0072-a-taken-key-is-reassigned-after-asking.md)); the menu shows the default keys. There are no
 global shortcuts. A key pressed while an input method composes text (Japanese, Chinese, accents) belongs to the
-input method: the window's keys and every field's Return ignore it (`isComposing`).
+input method: the window's keys and every field's Return ignore it (`isComposing`). Keys are stored as
+`Mod+Ctrl+Alt+Shift+Key` and shown as macOS writes them, modifiers in the order ⌃⌥⇧⌘ (⇧⌘K, ⌥↩, ⌘Space):
+@burrow/ui's `parseBinding`, `formatBinding`, `chordOfEvent` and `chordLabel`; whether the window may answer a
+key at all (a text or recording field, a focused control, a held key) is its `keyVerdict`.
 
 - **Menus** (`src-tauri/src/menu/`), in the Mac order: Taskboard, File, Edit, Go, List, Issue, View, Window, Help.
   File holds the core actions (New Filter List ⌘N, New View ⌘T; Refresh ⌘R, Full Sync ⇧⌘R; Refetch from Jira…,
@@ -1073,7 +1076,7 @@ input method: the window's keys and every field's Return ignore it (`isComposing
   it is rare: Show as List / Board / Table ⌃⌘1–3, the shown layout checked). The menus follow the place
   (`NavStore::on_move`): `menu/place.rs` updates the items in place and builds the bar again only when the
   level's views change. Issue acts on the selected one
-  (Open, Open in New Tab ⌘⇧↩, Open or Close Preview, Open Epic, Open in Jira ⌘↩, Copy Key, Copy Link ⇧⌘C, Copy Taskboard Link, Add or Remove Bookmark, Mark as Read or Unread,
+  (Open, Open in New Tab ⇧⌘↩, Open or Close Preview, Open Epic, Open in Jira ⌘↩, Copy Key, Copy Link ⇧⌘C, Copy Taskboard Link, Add or Remove Bookmark, Mark as Read or Unread,
   Assign to Me or Unassign, Change Status…, Assign To…, Change Priority…, Rename… F2, Comment… (C), Link Issue… (L),
   Add Web Link… (⇧L); the letters are the page's keys, not the menu's).
   View is the window's appearance only (Toggle Sidebar ⌘\, Show Bookmarks Bar ⇧⌘B, Enter Full Screen; the debug build's Reload ⌥⌘R),
@@ -1083,14 +1086,14 @@ input method: the window's keys and every field's Return ignore it (`isComposing
 - Escape closes the topmost overlay only: a menu before the popover or sheet under it, the command palette
   before a sheet under it, the newest of stacked sheets first (@burrow/ui's overlay registry; the palette,
   menus, the condition value picker, the inbox and the Space popover join it).
-- ↵ and Space on a focused button, link or checkbox activate it. `Tab` moves focus (sidebar, tabs, toolbar, content).
+- ↩ and Space on a focused button, link or checkbox activate it. `Tab` moves focus (sidebar, tabs, toolbar, content).
 - A command has one binding; ⌘1–⌘9 open the nth view tab.
 - **Issues** (`commands/issueKeys.ts`, registered by the shown List, Table, Board or Issue view; the List and the Table share `views/list/useRowKeys.ts`): J or ↓ and K or ↑
   move (on the Board through a column's cards, ← and → to the neighboring column; in a List or Table ← and → close and
   open the row's group; in Hierarchy ←/→ on a row with children collapse or expand its subtree first, at any
   level, and ← on a nested row selects its parent), Space opens or closes the preview (the Board opens the Issue view), ↩ opens the Issue
   view, E the epic, P adds or removes a bookmark (default duration), M marks read or unread, ⌘C copies the key (only with no text
-  field focused and no text selected), ⌘⇧C the URL, ⌘↩ opens it in Jira, esc closes the preview or goes back.
+  field focused and no text selected), ⇧⌘C the URL, ⌘↩ opens it in Jira, esc closes the preview or goes back.
   ⌘A and ⇧J/⇧K pick issues, esc drops the picks before it closes the preview ([Picking issues](#picking-issues)).
 - **A click on an issue key copies it** ("Copied NW-1042", `components/issue/CopyKey.tsx`): in List and Table rows,
   on Board cards, in Bookmarks, in the Issue view's header and title line, the preview's header and related, child

@@ -1,13 +1,13 @@
 import { RotateCcw, Search, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { api, type Keybindings } from "../../api";
-import { allCommands, bindingFor, bindingFromEvent, bindingLabel, conflicts, holdersOf, withBinding, type Command } from "../../commands/registry";
+import { allCommands, bindingFor, conflicts, holdersOf, withBinding, type Command } from "../../commands/registry";
 import { scopeLabel } from "../../commands/scopes";
 import { useKeybindings } from "../../queries/settings";
 import { attempt } from "../../state/requests";
 import { Group, Row } from "./controls";
 import { ShortcutRecorder } from "./ShortcutRecorder";
-import { confirm } from "@burrow/ui";
+import { chordLabel, confirm } from "@burrow/ui";
 import { toast } from "../Toasts";
 
 /** The app menu's keys: fixed, listed so the page names every key. */
@@ -55,7 +55,7 @@ function ShortcutRow({ command, bindings, change }: { command: Command; bindings
         <SlotButton shown={binding !== null} label={`Remove shortcut for ${command.title}`} title="Remove shortcut" onClick={() => set(null)}>
           <X size={11} />
         </SlotButton>
-        <ShortcutRecorder value={binding} parse={bindingFromEvent} label={bindingLabel} onChange={set} name={command.title} />
+        <ShortcutRecorder value={binding} onChange={set} name={command.title} />
       </div>
     </Row>
   );
@@ -63,8 +63,8 @@ function ShortcutRow({ command, bindings, change }: { command: Command; bindings
 
 /** Takes a key another command holds only after the owner confirms Reassign, in one save (ADR 0072). */
 async function reassign(bindings: Keybindings, command: Command, binding: string | null) {
-  const label = binding ? bindingLabel(binding) : null;
-  const menuKey = label ? MENU_KEYS.find((key) => bindingLabel(key.binding) === label) : undefined;
+  const label = binding ? chordLabel(binding) : null;
+  const menuKey = label ? MENU_KEYS.find((key) => chordLabel(key.binding) === label) : undefined;
   if (menuKey) {
     toast("error", `${label} belongs to ${menuKey.title} in the menu.`);
     return;
@@ -106,7 +106,7 @@ export function ShortcutsPage() {
         <div className="shortcut-conflicts" role="alert">
           {clashes.map((clash) => (
             <div key={`${clash.a.id}:${clash.b.id}`}>
-              {bindingLabel(clash.binding)} is used by both “{clash.a.title}” and “{clash.b.title}”.
+              {chordLabel(clash.binding)} is used by both “{clash.a.title}” and “{clash.b.title}”.
             </div>
           ))}
         </div>
@@ -114,7 +114,7 @@ export function ShortcutsPage() {
       <Group title="In the menu" anchor="shortcuts-menu" description="These keys belong to the app menu and can't be changed.">
         {MENU_KEYS.map((key) => (
           <Row key={key.title} label={key.title} anchor={menuKeyAnchor(key.title)}>
-            <span className="shortcut-fixed">{bindingLabel(key.binding)}</span>
+            <span className="shortcut-fixed">{chordLabel(key.binding)}</span>
           </Row>
         ))}
       </Group>

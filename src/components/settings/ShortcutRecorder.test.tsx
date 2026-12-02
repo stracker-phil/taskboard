@@ -1,13 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { bindingFromEvent, bindingLabel } from "../../commands/registry";
 import { ShortcutRecorder } from "./ShortcutRecorder";
 
 const onChange = vi.fn();
 
 function renderRecorder(value: string | null = null) {
-  render(<ShortcutRecorder value={value} parse={bindingFromEvent} label={bindingLabel} onChange={onChange} name="Open Search" />);
+  render(<ShortcutRecorder value={value} onChange={onChange} name="Open Search" />);
   return screen.getByRole("button", { name: "Record shortcut for Open Search" });
 }
 
@@ -19,7 +18,7 @@ describe("ShortcutRecorder", () => {
   it("shows the shortcut as its key label", () => {
     renderRecorder("Mod+Shift+K");
 
-    expect(screen.getByRole("button")).toHaveTextContent("⌘⇧K");
+    expect(screen.getByRole("button")).toHaveTextContent("⇧⌘K");
   });
 
   it("shows unbound when there is no shortcut", () => {
@@ -38,12 +37,12 @@ describe("ShortcutRecorder", () => {
     expect(recording).toHaveAttribute("data-recording", "true");
   });
 
-  it("reports the parsed key combination and stops recording", async () => {
-    await userEvent.click(renderRecorder("Mod+K"));
+  it("reports a ⇧⌘K press in the stored form and stops recording", async () => {
+    await userEvent.click(renderRecorder("Mod+J"));
 
-    await userEvent.keyboard("{Meta>}{Shift>}j{/Shift}{/Meta}");
+    await userEvent.keyboard("{Meta>}{Shift>}k{/Shift}{/Meta}");
 
-    expect(onChange).toHaveBeenCalledWith("Mod+Shift+J");
+    expect(onChange).toHaveBeenCalledWith("Mod+Shift+K");
     expect(screen.getByRole("button")).not.toHaveAttribute("data-recording");
   });
 

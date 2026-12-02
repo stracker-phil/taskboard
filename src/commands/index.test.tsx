@@ -150,6 +150,94 @@ describe("keys behind an overlay", () => {
   });
 });
 
+describe("keys in a text field", () => {
+  async function renderField() {
+    render(
+      <>
+        <Keys />
+        <input aria-label="Title" />
+      </>,
+    );
+    await waitFor(() => expect(mocked.listen).toHaveBeenCalledWith("keybindings_changed", expect.any(Function)));
+    const field = screen.getByRole("textbox", { name: "Title" });
+    field.focus();
+    return field;
+  }
+
+  it("a bare-key command does not run and leaves the key to the field", async () => {
+    const handlers = takeRowKeys();
+    const field = await renderField();
+
+    const unhandled = fireEvent.keyDown(field, { key: "i" });
+
+    expect(unhandled).toBe(true);
+    expect(handlers.toggleMine).not.toHaveBeenCalled();
+  });
+
+  it("the same bare-key command runs on the page", async () => {
+    const handlers = takeRowKeys();
+    await renderField();
+
+    fireEvent.keyDown(document.body, { key: "i" });
+
+    expect(handlers.toggleMine).toHaveBeenCalled();
+  });
+
+  it("a ⌘ command still runs", async () => {
+    const handlers = takeRowKeys();
+    const field = await renderField();
+
+    const unhandled = fireEvent.keyDown(field, { key: "c", code: "KeyC", metaKey: true, shiftKey: true });
+
+    expect(unhandled).toBe(false);
+    expect(handlers.copyUrl).toHaveBeenCalled();
+  });
+});
+
+describe("a held key", () => {
+  it("does not run the command again and does not reach other listeners", async () => {
+    const handlers = takeRowKeys();
+    await renderKeys();
+    const other = vi.fn();
+    document.addEventListener("keydown", other);
+
+    const unhandled = fireEvent.keyDown(document.body, { key: "i", repeat: true });
+    document.removeEventListener("keydown", other);
+
+    expect(unhandled).toBe(false);
+    expect(handlers.toggleMine).not.toHaveBeenCalled();
+    expect(other).not.toHaveBeenCalled();
+  });
+
+  it("is still run on the first press", async () => {
+    const handlers = takeRowKeys();
+    await renderKeys();
+
+    fireEvent.keyDown(document.body, { key: "i" });
+
+    expect(handlers.toggleMine).toHaveBeenCalled();
+  });
+});
+
+describe("Return on a focused button", () => {
+  it("is left to the button and opens no issue", async () => {
+    const handlers = takeIssueKeys();
+    render(
+      <>
+        <Keys />
+        <button type="button">Rename</button>
+      </>,
+    );
+    await waitFor(() => expect(mocked.listen).toHaveBeenCalledWith("keybindings_changed", expect.any(Function)));
+    const button = screen.getByRole("button", { name: "Rename" });
+
+    const unhandled = fireEvent.keyDown(button, { key: "Enter" });
+
+    expect(unhandled).toBe(true);
+    expect(handlers.open).not.toHaveBeenCalled();
+  });
+});
+
 describe("keys on a focused control", () => {
   it.each([
     ["Space", " "],

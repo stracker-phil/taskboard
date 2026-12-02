@@ -117,7 +117,7 @@ describe("App", () => {
   });
 
   describe("bookmarks bar", () => {
-    it("runs the view:toggleBookmarksBar bus command on ⌘⇧B", async () => {
+    it("runs the view:toggleBookmarksBar bus command on ⇧⌘B", async () => {
       await renderApp();
 
       await userEvent.keyboard("{Meta>}{Shift>}b{/Shift}{/Meta}");

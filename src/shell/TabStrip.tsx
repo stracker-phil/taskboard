@@ -11,7 +11,7 @@ import { findLevel } from "./levels";
 import { useDragReorder } from "./Sidebar/useDragReorder";
 
 /** The main window's tabs (ADR 0050), shown while more than one is open: each its level and view, or the issue it
- *  shows; a click or ⌘⇧1–⌘⇧9 shows one, × or a middle click closes it, a drag moves it. Tabs share the strip's width
+ *  shows; a click or ⇧⌘1–⇧⌘9 shows one, × or a middle click closes it, a drag moves it. Tabs share the strip's width
  *  down to a floor; past it the strip scrolls sideways. */
 export function TabStrip({ nav }: { nav: Nav }) {
   const { activate, close, move, open } = useTabs();

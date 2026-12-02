@@ -270,7 +270,7 @@ describe("Sidebar", () => {
         expect(mocked.navGo).not.toHaveBeenCalled();
       });
 
-      it("opens a tab and shows it on ⌘⇧-click", async () => {
+      it("opens a tab and shows it on ⇧⌘-click", async () => {
         fireEvent.click(await rowOf[kind](), { metaKey: true, shiftKey: true });
 
         expect(mocked.navTabNew).toHaveBeenCalledWith(listIdOf[kind], null, true);
@@ -445,7 +445,7 @@ describe("Sidebar", () => {
       expect(mocked.navGo).toHaveBeenCalledWith(4, null);
     });
 
-    it("opens Bookmarks on ⌘⇧P", async () => {
+    it("opens Bookmarks on ⇧⌘P", async () => {
       installCommands("main");
       await renderSidebar();
       render(<Keys />);

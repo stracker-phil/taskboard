@@ -229,7 +229,7 @@ function AddChip({ issueId, kind, label, command }: { issueId: string; kind: Iss
   );
 }
 
-/** J/K move to the neighbors; E opens the epic; C, L and ⇧L comment and add links; ⌘C, ⌘⇧C and ⌘↩ act on the
+/** J/K move to the neighbors; E opens the epic; C, L and ⇧L comment and add links; ⌘C, ⇧⌘C and ⌘↩ act on the
  *  shown issue. */
 function IssueKeys({ issue, neighbors }: { issue: IssueDetail | undefined; neighbors: { previous: string | null; next: string | null } }) {
   const showIssue = useStore((s) => s.showIssue);

@@ -69,8 +69,8 @@ describe("issue keys", () => {
       ["→", "ArrowRight", {}],
       ["⎋", "Escape", {}],
       ["⌘C", "c", { meta: true }],
-      ["⌘⇧C", "c", { meta: true, shift: true }],
-      ["⌘↵", "Enter", { meta: true }],
+      ["⇧⌘C", "c",{ meta: true, shift: true }],
+      ["⌘↩", "Enter",{ meta: true }],
       ["P", "p", {}],
       ["I", "i", {}],
       ["D", "d", {}],
@@ -332,7 +332,7 @@ describe("issue keys", () => {
   });
 
   describe("opening", () => {
-    it("↵ opens the selected issue", () => {
+    it("↩ opens the selected issue", () => {
       const h = handlers();
       register(h);
 
@@ -351,7 +351,7 @@ describe("issue keys", () => {
     });
 
     it.each([
-      ["↵", "Enter"],
+      ["↩", "Enter"],
       ["E", "e"],
     ])("ignore %s without a selected row", (_label, key) => {
       register(handlers({ hasSelection: () => false }));
@@ -359,7 +359,7 @@ describe("issue keys", () => {
       expect(press(key)).toBeNull();
     });
 
-    it("⌘⇧↵ opens the selected issue in a new tab", () => {
+    it("⇧⌘↩ opens the selected issue in a new tab", () => {
       const h = handlers({ openInNewTab: vi.fn() });
       register(h);
 
@@ -369,13 +369,13 @@ describe("issue keys", () => {
       expect(h.open).not.toHaveBeenCalled();
     });
 
-    it("ignores ⌘⇧↵ without a selected row", () => {
+    it("ignores ⇧⌘↩ without a selected row", () => {
       register(handlers({ openInNewTab: vi.fn(), hasSelection: () => false }));
 
       expect(press("Enter", { meta: true, shift: true })).toBeNull();
     });
 
-    it("ignores ⌘⇧↵ where the view cannot open a tab", () => {
+    it("ignores ⇧⌘↩ where the view cannot open a tab", () => {
       register(handlers());
 
       expect(press("Enter", { meta: true, shift: true })).toBeNull();
@@ -630,7 +630,7 @@ describe("issue keys", () => {
   });
 
   describe("copy URL and open in Jira", () => {
-    it("⌘⇧C copies the selected issue's link", () => {
+    it("⇧⌘C copies the selected issue's link", () => {
       const h = handlers();
       register(h);
 
@@ -639,7 +639,7 @@ describe("issue keys", () => {
       expect(h.copyUrl).toHaveBeenCalled();
     });
 
-    it("⌘↵ opens the selected issue in Jira", () => {
+    it("⌘↩ opens the selected issue in Jira", () => {
       const h = handlers();
       register(h);
 
@@ -648,7 +648,7 @@ describe("issue keys", () => {
       expect(h.openInJira).toHaveBeenCalled();
     });
 
-    it.each(["textarea", "input"])("⌘↵ leaves the key to a focused %s", (tag) => {
+    it.each(["textarea", "input"])("⌘↩ leaves the key to a focused %s", (tag) => {
       register(handlers());
       const field = document.createElement(tag);
       document.body.append(field);
@@ -657,7 +657,7 @@ describe("issue keys", () => {
       expect(press("Enter", { meta: true })).toBeNull();
     });
 
-    it("⌘↵ opens Jira again once the text field has lost focus", () => {
+    it("⌘↩ opens Jira again once the text field has lost focus", () => {
       const h = handlers();
       register(h);
       const field = document.createElement("textarea");
@@ -671,8 +671,8 @@ describe("issue keys", () => {
     });
 
     it.each([
-      ["⌘⇧C", "c", { meta: true, shift: true }],
-      ["⌘↵", "Enter", { meta: true }],
+      ["⇧⌘C", "c",{ meta: true, shift: true }],
+      ["⌘↩", "Enter",{ meta: true }],
     ])("ignore %s without a selected row",(_label, key, mods) => {
       register(handlers({ hasSelection: () => false }));
 
@@ -680,7 +680,7 @@ describe("issue keys", () => {
     });
   });
 
-  describe("copy Taskboard link (⌘⌥⇧C)", () => {
+  describe("copy Taskboard link (⌥⇧⌘C)", () => {
     it("copies the Taskboard link of the selected issue", () => {
       const h = handlers();
       register(h);

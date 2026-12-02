@@ -34,8 +34,8 @@ describe("useShortcuts", () => {
   it("appends the command's default key to the label", () => {
     render(<Probe />);
 
-    expect(probe()).toHaveAttribute("title", "Only my issues (⌘⇧M)");
-    expect(probe()).toHaveTextContent("⌘⇧M");
+    expect(probe()).toHaveAttribute("title", "Only my issues (⇧⌘M)");
+    expect(probe()).toHaveTextContent("⇧⌘M");
   });
 
   it("follows a rebinding without remounting", () => {
@@ -43,7 +43,7 @@ describe("useShortcuts", () => {
 
     act(() => setOverrides({ "toolbar.me": "Mod+Alt+M" }));
 
-    expect(probe()).toHaveAttribute("title", "Only my issues (⌘⌥M)");
+    expect(probe()).toHaveAttribute("title", "Only my issues (⌥⌘M)");
   });
 
   it("shows only the label once the command is unbound", () => {
@@ -68,10 +68,10 @@ describe("useShortcuts", () => {
         <InboxButton />
       </QueryClientProvider>,
     );
-    expect(screen.getByRole("button", { name: "Notifications" })).toHaveAttribute("title", "Notifications (⌘⇧U)");
+    expect(screen.getByRole("button", { name: "Notifications" })).toHaveAttribute("title", "Notifications (⇧⌘U)");
 
     act(() => setOverrides({ "inbox.toggle": "Mod+Alt+U" }));
 
-    expect(screen.getByRole("button", { name: "Notifications" })).toHaveAttribute("title", "Notifications (⌘⌥U)");
+    expect(screen.getByRole("button", { name: "Notifications" })).toHaveAttribute("title", "Notifications (⌥⌘U)");
   });
 });

@@ -1,9 +1,9 @@
 import { useEffect } from "react";
-import { overlayTakesKeys } from "@burrow/ui";
+import { isTextInput, keyVerdict, overlayTakesKeys } from "@burrow/ui";
 import { api } from "../api";
 import { runBusCommand } from "../state/requests";
 import { useStore } from "../state/store";
-import { isRecordingTarget, isTextInput, registerCommands, resolveKeydown, setOverrides, type Command } from "./registry";
+import { registerCommands, resolveKeydown, setOverrides, type Command } from "./registry";
 import { activeScopes, registerScope } from "./scopes";
 import { ISSUE_KEY_COMMANDS } from "./issueKeys";
 import { VIEW_KEY_COMMANDS } from "./viewKeys";
@@ -57,14 +57,8 @@ export function installCommands(windowName: WindowName) {
   registerCommands(APP_COMMANDS);
 }
 
-/** A context menu takes its own keys. */
+/** A focused menu takes its own keys, ⌘ combinations and Escape included. */
 const inMenu = (target: EventTarget | null) => target instanceof Element && !!target.closest('[role="menu"]');
-
-/** ↵ and Space activate the focused button, link or checkbox rather than a command. */
-function activatesControl(e: KeyboardEvent): boolean {
-  if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || (e.key !== "Enter" && e.key !== " ")) return false;
-  return e.target instanceof Element && !!e.target.closest('button, a[href], input[type="checkbox"], [role="button"], [role="option"]');
-}
 
 /** The palette takes every key of the window behind it; a sheet or popover takes the keys without ⌘, ⌃ or ⌥, so a
  *  letter never changes the issue behind it. Escape keeps its own rules. */
@@ -77,14 +71,16 @@ function takenByOverlay(c: Command, e: KeyboardEvent): boolean {
 
 /** Capture-phase keydown handler for the window. */
 function handleKeydown(e: KeyboardEvent) {
-  if (e.isComposing || isRecordingTarget(e.target) || activatesControl(e) || inMenu(e.target)) return;
+  if (inMenu(e.target)) return;
   const c = resolveKeydown(e, activeScopes());
   if (!c || takenByOverlay(c, e)) return;
+  // Overlays are `takenByOverlay`'s call. A held key is swallowed rather than passed on, so the native menu key
+  // equivalent does not repeat it either.
+  const verdict = keyVerdict(e, { aboveOverlays: true });
+  if (verdict === "pass") return;
   e.preventDefault();
   e.stopPropagation();
-  // A held key is swallowed rather than passed on, so the native menu key equivalent does not repeat it either.
-  if (e.repeat) return;
-  void c.run();
+  if (verdict === "run") void c.run();
 }
 
 /** Routes the window's keys to the commands while mounted, with the user's overrides from Rust (`get_keybindings`,

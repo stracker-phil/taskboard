@@ -1,18 +1,15 @@
-import { useState, type KeyboardEvent } from "react";
+import { useState } from "react";
+import { chordLabel, chordOfEvent, formatBinding } from "@burrow/ui";
 
 interface Props {
   value: string | null;
-  /** The shortcut a key press records; `null` keeps listening (a bare modifier). */
-  parse: (e: KeyboardEvent<HTMLButtonElement>) => string | null;
-  /** How a recorded shortcut reads, e.g. `⌘⇧K`. */
-  label: (shortcut: string) => string;
   onChange: (shortcut: string | null) => void;
   /** Names the field for assistive tech: the command's title. */
   name: string;
 }
 
 /** A click records the next key press: ⌫ clears the shortcut, esc cancels. */
-export function ShortcutRecorder({ value, parse, label, onChange, name }: Props) {
+export function ShortcutRecorder({ value, onChange, name }: Props) {
   const [recording, setRecording] = useState(false);
   const action = recording ? "Press the new shortcut" : "Record shortcut";
   const className = ["shortcut-field", recording && "shortcut-field--recording", value === null && !recording && "shortcut-field--unbound"].filter(Boolean).join(" ");
@@ -38,13 +35,14 @@ export function ShortcutRecorder({ value, parse, label, onChange, name }: Props)
           onChange(null);
           return setRecording(false);
         }
-        const shortcut = parse(e);
-        if (!shortcut) return;
-        onChange(shortcut);
+        // A bare modifier keeps listening.
+        const chord = chordOfEvent(e);
+        if (!chord) return;
+        onChange(formatBinding(chord));
         setRecording(false);
       }}
     >
-      {recording ? "Press keys…" : value ? label(value) : "unbound"}
+      {recording ? "Press keys…" : value ? chordLabel(value) : "unbound"}
     </button>
   );
 }

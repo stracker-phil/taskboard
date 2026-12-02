@@ -1,3 +1,4 @@
+import { formatBinding, matchesBinding, parseBinding, type KeyLike } from "@burrow/ui";
 import { isAncestor, scopeDef, shadowsAncestor, specificity } from "./scopes";
 
 export type Scope = string;
@@ -15,21 +16,6 @@ export interface Command {
 }
 
 export type Overrides = Record<string, string | null>;
-
-const MODIFIERS = ["Mod", "Ctrl", "Alt", "Shift"] as const;
-const KEY_LABELS: Record<string, string> = {
-  Enter: "↵",
-  Escape: "⎋",
-  Tab: "⇥",
-  Backspace: "⌫",
-  Delete: "⌦",
-  ArrowUp: "↑",
-  ArrowDown: "↓",
-  ArrowLeft: "←",
-  ArrowRight: "→",
-  Space: "␣",
-};
-const MOD_LABELS: Record<(typeof MODIFIERS)[number], string> = { Mod: "⌘", Ctrl: "⌃", Alt: "⌥", Shift: "⇧" };
 
 const commands = new Map<string, Command>();
 let overrides: Overrides = {};
@@ -79,149 +65,22 @@ export function setOverrides(next: Overrides) {
 
 /** The effective binding: user override, else the default, else none. */
 export function bindingFor(id: string, custom: Overrides = overrides): string | null {
-  if (Object.hasOwn(custom, id)) return custom[id] === null ? null : normalizeBinding(custom[id]);
+  if (Object.hasOwn(custom, id)) return custom[id] === null ? null : storedForm(custom[id]);
   const def = commands.get(id)?.defaultBinding;
-  return def ? normalizeBinding(def) : null;
+  return def ? storedForm(def) : null;
 }
 
-function canonicalKey(key: string): string | null {
-  if (key === " ") return "Space";
-  if (key.length === 1) return key.toUpperCase();
-  if (["Meta", "Control", "Alt", "Shift", "CapsLock", "Fn", "Dead", "Unidentified"].includes(key)) return null;
-  return key;
+/** `shift+mod+k` → `Mod+Shift+K`, the form bindings are stored and compared in; null for an unreadable one. */
+function storedForm(binding: string): string | null {
+  const chord = parseBinding(binding);
+  return chord ? formatBinding(chord) : null;
 }
 
-/** Splits on `+`; a trailing `++` (or a bare `+`) is the `+` key, as in `Mod+Shift++`. */
-function splitBinding(binding: string): string[] {
-  if (binding === "+") return ["+"];
-  if (binding.endsWith("++")) return [...binding.slice(0, -2).split("+"), "+"];
-  return binding.split("+");
-}
-
-/** Normalizes `shift+mod+k` to `Mod+Shift+K`; returns null for an unparsable string. */
-function normalizeBinding(binding: string): string | null {
-  const parts = splitBinding(binding).map((p) => p.trim());
-  if (parts.length === 0) return null;
-  const mods = new Set<string>();
-  let key: string | null = null;
-  for (const part of parts) {
-    const lower = part.toLowerCase();
-    const mod = MODIFIERS.find((m) => m.toLowerCase() === lower || (m === "Mod" && (lower === "cmd" || lower === "meta" || lower === "cmdorctrl")));
-    if (mod) mods.add(mod);
-    else if (part && key === null) key = canonicalKey(part);
-    else return null;
-  }
-  if (!key) return null;
-  return [...MODIFIERS.filter((m) => mods.has(m)), key].join("+");
-}
-
-export interface KeyLike {
-  key: string;
-  /** Physical key (`KeyK`, `Digit1`, `Minus`); used when `key` is a composed or non-Latin character. */
-  code?: string;
-  metaKey: boolean;
-  ctrlKey: boolean;
-  altKey: boolean;
-  shiftKey: boolean;
-}
-
-const PUNCTUATION_CODES: Record<string, string> = {
-  Minus: "-",
-  Equal: "=",
-  BracketLeft: "[",
-  BracketRight: "]",
-  Backslash: "\\",
-  Semicolon: ";",
-  Quote: "'",
-  Comma: ",",
-  Period: ".",
-  Slash: "/",
-  Backquote: "`",
-};
-
-function keyFromCode(code: string): string | null {
-  if (/^Key[A-Z]$/.test(code)) return code.slice(3);
-  if (/^Digit[0-9]$/.test(code)) return code.slice(5);
-  return PUNCTUATION_CODES[code] ?? null;
-}
-
-/** A single character outside printable ASCII (digits and punctuation are not Latin script) and Latin letters. */
-function isNonLatinChar(key: string) {
-  return key.length === 1 && !/^[\x20-\x7e]$|^\p{Script=Latin}$/u.test(key);
-}
-
-/**
- * ⌥ composes characters (⌥K is `˚`) and non-Latin layouts type other scripts, so those fall back to the
- * physical key. Plain Latin characters keep `e.key`, so punctuation follows the user's layout (⌘- on a
- * German keyboard stays `-`).
- */
-function eventKey(e: KeyLike): string | null {
-  const physical = e.code ? keyFromCode(e.code) : null;
-  if (physical && (e.altKey || e.key === "Dead" || e.key === "Unidentified" || isNonLatinChar(e.key))) return physical;
-  // ⇧ turns a digit into a symbol that differs by layout; with ⌘ or ⌃ it stays the digit, as ⌘⇧1 does in browsers.
-  if (physical && e.shiftKey && (e.metaKey || e.ctrlKey) && /^Digit/.test(e.code ?? "")) return physical;
-  return canonicalKey(e.key);
-}
-
-/** The binding a keyboard event represents, or null for a bare modifier press. */
-export function bindingFromEvent(e: KeyLike, mac = true): string | null {
-  const key = eventKey(e);
-  if (!key) return null;
-  const mods: string[] = [];
-  if (mac ? e.metaKey : e.ctrlKey) mods.push("Mod");
-  if (mac && e.ctrlKey) mods.push("Ctrl");
-  if (e.altKey) mods.push("Alt");
-  if (e.shiftKey) mods.push("Shift");
-  return [...mods, key].join("+");
-}
-
-/** Tauri's names for keys that `normalizeBinding` spells differently. */
-const ACCELERATOR_KEYS: Record<string, string> = { Up: "ArrowUp", Down: "ArrowDown", Left: "ArrowLeft", Right: "ArrowRight", Backslash: "\\", BracketLeft: "[", BracketRight: "]" };
-
-/** A menu item's accelerator (`CmdOrCtrl+Shift+R`) as a key label (`⌘⇧R`). */
-export function acceleratorLabel(accelerator: string | null): string {
-  if (!accelerator) return "";
-  const parts = splitBinding(accelerator);
-  const key = parts.pop() ?? "";
-  return bindingLabel(normalizeBinding([...parts, ACCELERATOR_KEYS[key] ?? key].join("+")));
-}
-
-/** `Mod+Shift+K` → `⌘⇧K`. */
-export function bindingLabel(binding: string | null): string {
-  if (!binding) return "";
-  const parts = splitBinding(binding);
-  const key = parts[parts.length - 1];
-  const mods = parts.slice(0, -1) as (typeof MODIFIERS)[number][];
-  return mods.map((m) => MOD_LABELS[m] ?? m).join("") + (KEY_LABELS[key] ?? key);
-}
-
-export function isTextInput(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  if (target.isContentEditable) return true;
-  const tag = target.tagName;
-  if (tag === "TEXTAREA" || tag === "SELECT") return true;
-  if (tag === "INPUT") {
-    const type = (target as HTMLInputElement).type;
-    return !["checkbox", "radio", "button", "submit", "range"].includes(type);
-  }
-  return false;
-}
-
-/** A shortcut field in Settings is recording: its keys, Escape included, are the new binding. */
-export function isRecordingTarget(target: EventTarget | null): boolean {
-  return target instanceof Element && !!target.closest("[data-recording]");
-}
-
-/**
- * Finds the command for a keydown. Inside text inputs only `Mod`/`Ctrl` combos fire
- * (and Escape), so typing never triggers plain-key commands.
- */
-export function resolveKeydown(e: KeyLike & { target?: EventTarget | null }, activeScopes: Scope[], mac = true): Command | null {
-  const binding = bindingFromEvent(e, mac);
-  if (!binding) return null;
-  if (isTextInput(e.target ?? null) && !binding.includes("Mod+") && !binding.includes("Ctrl+") && binding !== "Escape") return null;
+/** The command a key press stands for: bound to exactly this chord, its scope active and enabled; the innermost
+ *  scope wins. Whether the window may answer the key at all is `keyVerdict`'s call. */
+export function resolveKeydown(e: KeyLike, activeScopes: Scope[]): Command | null {
   const matches = allCommands()
-    .filter((c) => bindingFor(c.id) === binding && activeScopes.includes(c.scope) && (c.when?.() ?? true))
+    .filter((c) => activeScopes.includes(c.scope) && matchesBinding(e, bindingFor(c.id)) && (c.when?.() ?? true))
     .sort((a, b) => specificity(b.scope) - specificity(a.scope));
   return matches[0] ?? null;
 }
@@ -242,7 +101,7 @@ function scopesOverlap(a: Scope, b: Scope): boolean {
 
 /** The other commands that hold `binding` where `command` works too: taking it means taking it from them. */
 export function holdersOf(command: Command, binding: string, custom: Overrides = overrides): Command[] {
-  const key = normalizeBinding(binding);
+  const key = storedForm(binding);
   return allCommands().filter((other) => other.id !== command.id && bindingFor(other.id, custom) === key && scopesOverlap(other.scope, command.scope));
 }
 
@@ -251,8 +110,8 @@ export function holdersOf(command: Command, binding: string, custom: Overrides =
 export function withBinding(custom: Overrides, command: Command, binding: string | null, from: Command[] = []): Overrides {
   const next: Overrides = { ...custom };
   for (const other of from) next[other.id] = null;
-  const fallback = command.defaultBinding ? normalizeBinding(command.defaultBinding) : null;
-  const key = binding === null ? null : normalizeBinding(binding);
+  const fallback = command.defaultBinding ? storedForm(command.defaultBinding) : null;
+  const key = binding === null ? null : storedForm(binding);
   if (key === fallback) delete next[command.id];
   else next[command.id] = key;
   return next;

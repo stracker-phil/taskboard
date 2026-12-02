@@ -60,7 +60,7 @@ describe("ShortcutsPage", () => {
       mocked.getKeybindings.mockResolvedValue({ "search.open": "Mod+Shift+P" });
       await renderPage();
 
-      expect(await screen.findByRole("button", { name: "Record shortcut for Open Search" })).toHaveTextContent("⌘⇧P");
+      expect(await screen.findByRole("button", { name: "Record shortcut for Open Search" })).toHaveTextContent("⇧⌘P");
     });
 
     it("lists the app menu's fixed keys", async () => {
@@ -72,15 +72,15 @@ describe("ShortcutsPage", () => {
       expect(within(menu).getByText("Refresh")).toBeInTheDocument();
       expect(within(menu).getByText("⌘R")).toBeInTheDocument();
       expect(within(menu).getByText("Full Sync")).toBeInTheDocument();
-      expect(within(menu).getByText("⌘⇧R")).toBeInTheDocument();
+      expect(within(menu).getByText("⇧⌘R")).toBeInTheDocument();
     });
 
     it.each([
       ["Close Tab or Window", "⌘W"],
-      ["New Tab", "⌘⇧T"],
-      ["Previous Tab", "⌘⇧["],
-      ["Next Tab", "⌘⇧]"],
-      ["Reopen Closed Tab", "⌘⌥T"],
+      ["New Tab", "⇧⌘T"],
+      ["Previous Tab", "⇧⌘["],
+      ["Next Tab", "⇧⌘]"],
+      ["Reopen Closed Tab", "⌥⌘T"],
     ])("lists the menu's tab key %s as %s", async (title, key) => {
       await renderPage();
 

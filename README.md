@@ -20,7 +20,7 @@ support. To build it or port it, point a coding agent at [AGENTS.md](AGENTS.md).
   sprint, open bugs, a release); every list has views as tabs, shown as a List, a Board or a Table, grouped,
   sorted and with their own columns, filter, Me chip and subtasks (hidden, under their parent or as rows).
   Filters run locally, so they are instant; changes stay a draft until Save View (⌘S). Spaces, lists and views
-  get their own icon and color. Places open in tabs (⌘⇧T, or ⌘-click), each with its own Back and Forward.
+  get their own icon and color. Places open in tabs (⇧⌘T, or ⌘-click), each with its own Back and Forward.
 - **Settings for every Space or one:** status styles (six status types from Backlog to Done, which views can
   also group by) and the custom fields to download are chosen for all Spaces at once; a Space can override its
   statuses, leave out fields, and sets its layouts, how new views start and its team.

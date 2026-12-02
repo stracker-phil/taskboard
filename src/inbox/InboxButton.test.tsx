@@ -99,7 +99,7 @@ describe("InboxButton", () => {
     it("names its shortcut in the tooltip", async () => {
       await renderInbox();
 
-      expect(bell()).toHaveAttribute("title", "Notifications (⌘⇧U)");
+      expect(bell()).toHaveAttribute("title", "Notifications (⇧⌘U)");
     });
   });
 

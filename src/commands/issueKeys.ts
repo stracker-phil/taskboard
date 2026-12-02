@@ -1,6 +1,6 @@
 import { useStore } from "../state/store";
+import { isTextInput } from "@burrow/ui";
 import type { Command } from "./registry";
-import { isTextInput } from "./registry";
 
 /** What the shown view does with the issue keys; the List registers it while it is on screen. */
 export interface IssueKeyHandlers {
@@ -24,7 +24,7 @@ export interface IssueKeyHandlers {
   openInJira: () => void;
   /** ↩: the selected issue in the full Issue view; absent where the issue is already open. */
   open?: () => void;
-  /** ⌘⇧↩: the selected issue's Issue view in a new tab, shown; absent where the issue is already open. */
+  /** ⇧⌘↩: the selected issue's Issue view in a new tab, shown; absent where the issue is already open. */
   openInNewTab?: () => void;
   /** E: the selected issue's epic in the Issue view. */
   openEpic: () => void;

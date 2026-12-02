@@ -41,7 +41,7 @@ function useSpaceUpdate(space: SpaceNode) {
   return { current, projectName, errors, save, saveLook };
 }
 
-/** The fields of a Space, or only its client label; each saves on its own (text on blur or ↵, the icon and color
+/** The fields of a Space, or only its client label; each saves on its own (text on blur or ↩, the icon and color
  *  on click). */
 export function SpaceFields({ space, clientOnly = false }: { space: SpaceNode; clientOnly?: boolean }) {
   const { current, projectName, errors, save, saveLook } = useSpaceUpdate(space);

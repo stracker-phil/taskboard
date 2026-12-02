@@ -1,6 +1,6 @@
 import type { MenuCommand } from "../api";
-import { acceleratorLabel, allCommands, bindingFor, bindingLabel, getCommand, type Command } from "../commands/registry";
-import type { MenuEntry, MenuItem } from "@burrow/ui";
+import { allCommands, bindingFor, getCommand, type Command } from "../commands/registry";
+import { chordLabel, type MenuEntry, type MenuItem } from "@burrow/ui";
 import { settingsPages, type SettingsPage } from "../registry/settingsPages";
 import { runBusCommand } from "../state/requests";
 import { paletteMenus } from "./menus";
@@ -13,7 +13,7 @@ export interface PaletteCommand {
   section: string;
   /** Searched with the label and shown after it. */
   detail?: string;
-  /** The key that runs it as well ("⌘⇧R"). */
+  /** The key that runs it as well ("⇧⌘R"). */
   shortcut?: string;
   /** An option that is on. */
   checked?: boolean;
@@ -23,7 +23,7 @@ export interface PaletteCommand {
 const PAGE = "page:";
 const SETTINGS_SECTION = "Settings";
 
-const keyOf = (command: Command) => bindingLabel(bindingFor(command.id)) || undefined;
+const keyOf = (command: Command) => chordLabel(bindingFor(command.id)) || undefined;
 
 /** What the page offers at one moment. */
 export interface PageSnapshot {
@@ -52,7 +52,7 @@ function fromMenu(item: MenuCommand, page: PageSnapshot, twins: Map<string, Comm
   }
   const twin = twins.get(item.command);
   if (twin) return { ...base, shortcut: keyOf(twin), run: () => void twin.run() };
-  return { ...base, shortcut: acceleratorLabel(item.accelerator) || undefined, run: () => runBusCommand(item.command, `Could not run “${item.label}”`) };
+  return { ...base, shortcut: chordLabel(item.accelerator) || undefined, run: () => runBusCommand(item.command, `Could not run “${item.label}”`) };
 }
 
 /** A menu's rows, submenus flattened: "Group: Sort by › Updated". Captions and separators drop, greyed rows too. */

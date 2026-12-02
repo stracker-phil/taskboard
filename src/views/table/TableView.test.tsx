@@ -1155,7 +1155,7 @@ describe("TableView", () => {
       expect(mocked.navTabNew).not.toHaveBeenCalled();
     });
 
-    describe("Open in a new tab (⌘⇧↵)", () => {
+    describe("Open in a new tab (⇧⌘↩)", () => {
       it("opens the selected issue in a new tab and shows it", async () => {
         mocked.navTabNew.mockResolvedValue(tabbedNav([tab(1, { listId: 11, viewId: 101 }), tab(2, { listId: 11, viewId: 101 })], 1));
         await renderTable(flat());
