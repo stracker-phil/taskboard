@@ -1,18 +1,16 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, ChevronUp } from "lucide-react";
-import { useContext } from "react";
-import { Group } from "@burrow/ui";
+import { Group, useOpenSettings } from "@burrow/ui";
 import { api, type SpaceNode } from "../../../api";
 import { fail } from "../../../state/store";
 import { SIDEBAR_KEY, useSpaces } from "../../../queries/sidebar";
 import { SpaceTile } from "../../SpaceTile";
-import { OpenSettingsPage } from "../openSettingsPage";
 import { SpaceSettings } from "../spaces/SpaceSettings";
 
 /** The tracked Spaces in sidebar order: a row each to open its settings (`spaces/<projectId>`) and move it. */
 export function SpacesPage() {
   const client = useQueryClient();
-  const open = useContext(OpenSettingsPage);
+  const open = useOpenSettings();
   const { data: spaces = [] } = useSpaces();
 
   const move = (space: SpaceNode, position: number) =>

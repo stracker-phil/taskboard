@@ -4,7 +4,6 @@ import { api } from "../../api";
 import { useCommandKeys } from "../../commands";
 import { SETTINGS_PAGES } from "../../components/settings/pages";
 import { useLoadedMenuKeys } from "../../components/settings/ShortcutsPage";
-import { OpenSettingsPage } from "../../components/settings/openSettingsPage";
 import {
   ConfirmHost,
   MenuHost,
@@ -39,7 +38,7 @@ function shownFor(id: string | undefined): Shown {
 const initialShown = () => shownFor(new URLSearchParams(window.location.search).get("page") ?? undefined);
 
 /** Shows the pages and rows Rust asks for. */
-function useOpenSettings(open: (id: string) => void) {
+function useOpenSettingsEvents(open: (id: string) => void) {
   useEffect(() => {
     const unlisten = api.listen("open_settings", open);
     return () => void unlisten.then((fn) => fn()).catch(() => {});
@@ -50,9 +49,8 @@ function SettingsRoot() {
   const [shown, setShown] = useState(initialShown);
   useLoadedMenuKeys();
   const openId = useCallback((id: string) => setShown(shownFor(id)), []);
-  // Keeps the reveal: the window matches a picked search hit against the reveal it was picked under.
-  const openPage = useCallback((page: string) => setShown((before) => ({ ...before, page })), []);
-  useOpenSettings(openId);
+  const openPage = useCallback((page: string) => setShown({ page }), []);
+  useOpenSettingsEvents(openId);
   useCommandKeys();
   useEvents();
   const { data: settings } = useSettings();
@@ -62,9 +60,7 @@ function SettingsRoot() {
 
   return (
     <>
-      <OpenSettingsPage value={openPage}>
-        <SettingsWindow pages={SETTINGS_PAGES} page={shown.page} onPageChange={openPage} reveal={shown.reveal} />
-      </OpenSettingsPage>
+      <SettingsWindow pages={SETTINGS_PAGES} page={shown.page} onPageChange={openPage} reveal={shown.reveal} />
       <Toasts />
       <TooltipHost />
       <MenuHost />

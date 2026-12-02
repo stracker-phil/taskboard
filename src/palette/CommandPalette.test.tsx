@@ -400,7 +400,7 @@ describe("CommandPalette", () => {
       expect(keycaps(open)).toEqual(["⌘", "↩"]);
     });
 
-    it("labels the Jira action with the first issue even when another one is highlighted", async () => {
+    it("names the highlighted issue in the Jira action, and keeps it when a command row is highlighted next", async () => {
       const issues = [issueHit({ id: "10001", key: "NW-1" }), issueHit({ id: "10002", key: "NW-2" })];
       await renderPalette({ results: { issues, lists: [] }, siteUrl: "https://example.atlassian.net/" });
       await search("contact");
@@ -408,8 +408,56 @@ describe("CommandPalette", () => {
 
       await userEvent.keyboard("{ArrowDown}");
 
-      expect(screen.getByRole("option", { name: /Open NW-1 in Jira/ })).toBeInTheDocument();
-      expect(screen.queryByRole("option", { name: /Open NW-2 in Jira/ })).not.toBeInTheDocument();
+      expect(await screen.findByRole("option", { name: /Open NW-2 in Jira/ })).toBeInTheDocument();
+      expect(screen.queryByRole("option", { name: /Open NW-1 in Jira/ })).not.toBeInTheDocument();
+
+      await userEvent.keyboard("{ArrowDown}");
+
+      expect(screen.getByRole("option", { name: /Open NW-2 in Jira/ })).toHaveAttribute("aria-selected", "true");
+      expect(screen.queryByRole("option", { name: /Open NW-1 in Jira/ })).not.toBeInTheDocument();
+    });
+
+    describe("counts line", () => {
+      it("counts the issues, lists and commands shown", async () => {
+        await renderPalette({ results: { issues: [issueHit()], lists: [listHit()] }, menu: FILE_MENU });
+
+        await search("refresh");
+
+        expect(await screen.findByText("1 issue · 1 list · 2 commands")).toBeInTheDocument();
+      });
+
+      it("counts a view as a list", async () => {
+        await renderPalette({ results: { issues: [issueHit()], lists: [listHit()], views: [viewHit()] } });
+
+        await search("sprint");
+
+        expect(await screen.findByText("1 issue · 2 lists · 1 command")).toBeInTheDocument();
+      });
+
+      it("leaves out a kind that has no rows", async () => {
+        await renderPalette({ results: { issues: [issueHit()], lists: [listHit()] } });
+
+        await search("#contact");
+
+        expect(await screen.findByText("1 issue · 1 command")).toBeInTheDocument();
+      });
+
+      it("counts only commands under the > prefix", async () => {
+        await renderPalette({ results: { issues: [issueHit()], lists: [listHit()] }, menu: FILE_MENU });
+
+        await search(">refresh");
+
+        expect(await screen.findByText("1 command")).toBeInTheDocument();
+      });
+
+      it("shows no counts when there are no rows", async () => {
+        await renderPalette({ menu: FILE_MENU });
+
+        await search(">qqqq");
+
+        await screen.findByText("No results");
+        expect(screen.queryByText(/\d+ commands?/)).not.toBeInTheDocument();
+      });
     });
 
     it("offers no Jira action without a connected site", async () => {
@@ -911,14 +959,23 @@ describe("CommandPalette", () => {
       expect(mocked.copyText).toHaveBeenCalledWith("NW-2");
     });
 
-    it("acts on the first issue when a row that is no issue is highlighted", async () => {
+    it("acts on the issue highlighted last when a row that is no issue is highlighted", async () => {
       await withTwoIssues();
-      const last = screen.getAllByRole("option").at(-1)!;
-      await userEvent.hover(last);
+      await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+      expect(screen.getByRole("option", { name: /Open NW-2 in Jira/ })).toHaveAttribute("aria-selected", "true");
 
       await userEvent.keyboard("{Meta>}{Enter}{/Meta}");
 
-      expect(mocked.openUrl).toHaveBeenCalledWith("https://example.atlassian.net/browse/NW-1");
+      expect(mocked.openUrl).toHaveBeenCalledWith("https://example.atlassian.net/browse/NW-2");
+    });
+
+    it("copies the issue highlighted last on ⌘C when a row that is no issue is highlighted", async () => {
+      await withTwoIssues();
+      await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+
+      await userEvent.keyboard("{Meta>}c{/Meta}");
+
+      expect(mocked.copyText).toHaveBeenCalledWith("NW-2");
     });
 
     it("opens the active issue in Jira on ⌘↩", async () => {

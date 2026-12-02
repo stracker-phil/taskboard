@@ -466,7 +466,7 @@ caps, no ↩ glyph on the highlighted row); `styles/palette.css` only adds the i
   word ("web sprint" finds Website relaunch › Current sprint); Space tile and "Space › List". Then their views
   (`search/places.rs`), when a word is in the view's name: the view's tile and "Space › List › View", opened at
   that view.
-- Commands (6 without a prefix, all with `>`): Open KEY in Jira (⌘↩, the first issue) and Save “text” as a
+- Commands (6 without a prefix, all with `>`): Open KEY in Jira (⌘↩, the highlighted issue, else the one highlighted last, else the first; the label follows ↑↓ through `onHighlight`) and Save “text” as a
   filter list (⌘S; a `text contains` list under the current Space or Everything, opened), then every enabled
   menu item (`menu_commands`), the current view's options (Group, Sort by, Subtasks, labels inline, wrapped
   titles: "This view") and its tabs (Open view, Rename, Icon and Color…, Duplicate, Delete: "Views"), and each
@@ -478,9 +478,9 @@ caps, no ↩ glyph on the highlighted row); `styles/palette.css` only adds the i
   ↩ opens an issue in the full Issue view over its Space's view (its row selected), a list or a command; while
   the results for the typed text still load (or the search failed), ↩ waits for them and opens their first row,
   never a row of the text before, and ⌘↩ does nothing. Taskboard's own keys (`onKeyDown`): ⌘↩ or a ⌘-click
-  opens the highlighted issue (else the first) in Jira, ⌘C copies its key, ⌘S saves the search, ⌘R refreshes.
-  Footer 38: the prefix buttons, then the keys of the highlighted row. The earlier "N issues · M lists · K
-  commands" line has no room in Burrow's palette and went.
+  opens the highlighted issue (else the one highlighted last, else the first) in Jira, ⌘C copies its key, ⌘S saves the search, ⌘R refreshes.
+  Footer 38: the prefix buttons, then the keys of the highlighted row. The field's row ends in "N issues · M
+  lists · K commands" (Burrow's `aside`), counting the rows shown; a kind without rows is left out.
 
 ## Bookmarks
 
@@ -984,7 +984,7 @@ differ from Taskboard's earlier own. The surfaces come from the palette's `--set
   **System** (the app itself).
   - **Connection** (Jira; `components/settings/jira/`): *Jira site* (site URL, email, the API token as a password
     field that never shows a saved token, Classic or Scoped token kind, the cloud ID for Scoped; Save and
-    Test Connection, with "Connected as …" or the error below), *Token* (the expiry date and how soon it
+    Test Connection, with "Connected as …" or the error below), *Token* (the expiry date, Burrow's `DateField`, and how soon it
     runs out), *Token scopes* (`TokenScopesGroup`: every scope a scoped token needs, once each, with Required,
     Needed for changes or Optional and the capabilities that use it), *What Taskboard reads* (`ReadsGroup`: the
     reads, no control), *Changes* (Allow changes to Jira, then a switch per kind of change, dimmed while changes
@@ -1003,7 +1003,7 @@ differ from Taskboard's earlier own. The surfaces come from the palette's `--set
     Sync Now, one row per tracked project with its key, last full sync and "N issues · M open"; while an emptied
     cache refills, the last rows stay).
   - **Spaces** (Workspace; `SpacesPage`): the tracked Spaces in sidebar order, each a row with its tile, name, key and
-    client and Move Up / Move Down buttons; clicking the row opens that Space's own page, the detail page `spaces/<projectId>` (`SpaceDetail` in
+    client and Move Up / Move Down buttons; clicking the row opens that Space's own page (Burrow's `useOpenSettings()`), the detail page `spaces/<projectId>` (`SpaceDetail` in
     `jira/SpacesPage.tsx` around `spaces/SpaceSettings`, ClickUp's Space settings; `spaces/<projectId>/<tab>` opens a
     tab, and the older `app:settings:space:<projectId>` still leads there), with the window's Back to the list. The
     sidebar menu's Space Settings… shows the same page in a sheet over the main window (`shell/SpaceSheet.tsx`,

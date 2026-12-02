@@ -222,6 +222,14 @@ describe("ConnectionPage", () => {
       );
     });
 
+    it("saves a typed expiry date on Return", async () => {
+      await renderPage();
+
+      await userEvent.type(screen.getByLabelText("Expires on"), "2027-01-31{Enter}");
+
+      await waitFor(() => expect(mocked.connectionSave).toHaveBeenCalledWith(expect.objectContaining({ tokenExpires: "2027-01-31" }), null));
+    });
+
     it("shows a field error of the expiry save under the field", async () => {
       mocked.connectionSave.mockRejectedValueOnce({
         kind: "invalid_input",
@@ -238,12 +246,14 @@ describe("ConnectionPage", () => {
     });
 
     it("brings the saved date back on Escape after a refused one", async () => {
+      mocked.connectionGet.mockResolvedValue(connectionView({ tokenExpires: "2027-06-30" }));
       mocked.connectionSave.mockRejectedValueOnce({
         kind: "invalid_input",
         message: "tokenExpires: bad",
         field: { path: "tokenExpires", message: "Use a date like 2027-01-31" },
       });
       await renderPage();
+      await userEvent.clear(screen.getByLabelText("Expires on"));
       await userEvent.type(screen.getByLabelText("Expires on"), "2020-01-01");
       await userEvent.tab();
       await screen.findByText("Use a date like 2027-01-31");
@@ -251,7 +261,7 @@ describe("ConnectionPage", () => {
       await userEvent.click(screen.getByLabelText("Expires on"));
       await userEvent.keyboard("{Escape}");
 
-      expect(screen.getByLabelText("Expires on")).toHaveValue("");
+      expect(screen.getByLabelText("Expires on")).toHaveValue("2027-06-30");
       expect(screen.queryByText("Use a date like 2027-01-31")).not.toBeInTheDocument();
     });
   });

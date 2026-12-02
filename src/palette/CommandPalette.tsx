@@ -99,12 +99,13 @@ function PaletteSheet({ initialText }: { initialText: string }) {
   const issues = (mode === null || mode === "issues") && query ? (results?.issues ?? []) : [];
   const lists = (mode === null || mode === "lists") && (query || mode === "lists") ? (results?.lists ?? []) : [];
   const views = (mode === null || mode === "lists") && query ? (results?.views ?? []) : [];
-  // ⌘↩ and ⌘C act on the highlighted issue, elsewhere on the first one.
-  const firstIssue = issues.at(0);
+  // ⌘↩ and ⌘C act on the highlighted issue, elsewhere on the one highlighted last, else on the first.
+  const [highlightedIssueId, setHighlightedIssueId] = useState<string | null>(null);
+  const targetIssue = issues.find((hit) => hit.id === highlightedIssueId) ?? issues.at(0);
 
   const own: PaletteCommand[] = [];
   const openInJira = actions.openInJira;
-  if (firstIssue && openInJira) own.push({ id: "jira", label: `Open ${firstIssue.key} in Jira`, section: "Issue", shortcut: "⌘↩", run: () => openInJira(firstIssue.key) });
+  if (targetIssue && openInJira) own.push({ id: "jira", label: `Open ${targetIssue.key} in Jira`, section: "Issue", shortcut: "⌘↩", run: () => openInJira(targetIssue.key) });
   const canSave = query !== "" && (mode === null || mode === "issues");
   const save = () => void saveSearch(query, tree, nav, (id) => go(id));
   if (canSave) own.push({ id: "save", label: `Save “${query}” as a filter list`, section: "List", shortcut: "⌘S", run: save });
@@ -132,7 +133,14 @@ function PaletteSheet({ initialText }: { initialText: string }) {
   }));
   const itemOf = new Map(rowSections.flatMap((section) => section.rows.map(({ item, row }) => [row.id, item] as const)));
   const activeItem = (row: PaletteRow | null) => (row ? itemOf.get(row.id) : undefined);
-  const issueFor = (item: Item | undefined) => (item?.kind === "issue" ? item.hit : firstIssue);
+  const issueFor = (item: Item | undefined) => (item?.kind === "issue" ? item.hit : targetIssue);
+  const onHighlight = (row: PaletteRow | null) => {
+    const item = activeItem(row);
+    if (item?.kind === "issue") setHighlightedIssueId(item.hit.id);
+  };
+  const shown = sections.flatMap((section) => section.items);
+  const shownOf = (...kinds: Item["kind"][]) => shown.filter((item) => kinds.includes(item.kind)).length;
+  const counts = [plural(shownOf("issue"), "issue"), plural(shownOf("list", "view"), "list"), plural(shownOf("command"), "command")].filter(Boolean).join(" · ");
 
   const dismiss = () => close(false);
   const toJira = (hit: IssueHit | undefined) => {
@@ -218,6 +226,8 @@ function PaletteSheet({ initialText }: { initialText: string }) {
       onRun={onRun}
       onClose={dismiss}
       onKeyDown={onKeyDown}
+      onHighlight={onHighlight}
+      aside={counts || undefined}
       texts={{
         placeholder: prefix?.placeholder ?? "Search issues, lists and commands",
         // A bare prefix has nothing to find yet: say what it searches.
@@ -230,6 +240,8 @@ function PaletteSheet({ initialText }: { initialText: string }) {
     />
   );
 }
+
+const plural = (count: number, word: string) => (count > 0 ? `${count} ${word}${count === 1 ? "" : "s"}` : "");
 
 const searchScope = (prefix: Prefix | null) => (prefix && prefix.mode !== "commands" ? SCOPES[prefix.mode] : "all");
 

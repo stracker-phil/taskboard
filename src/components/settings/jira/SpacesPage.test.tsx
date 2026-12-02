@@ -9,19 +9,19 @@ import { api, type SpaceNode } from "../../../api";
 import { createQueryClient } from "../../../queries/queryClient";
 import { resetStore } from "../../../state/store";
 import { lumenSpace, sidebarTree, space } from "../../../test/spaces";
+import { SettingsWindow } from "@burrow/ui";
 import { Toasts } from "../../Toasts";
-import { OpenSettingsPage } from "../openSettingsPage";
-import { SpaceDetail, SpacesPage } from "./SpacesPage";
+import { SETTINGS_PAGES } from "../pages";
+import { SpaceDetail } from "./SpacesPage";
 
 const mocked = vi.mocked(api, true);
+const SPACES_ONLY = SETTINGS_PAGES.filter((p) => p.id === "spaces");
 
 async function renderPage(spaces: SpaceNode[], open: (page: string) => void = vi.fn()) {
   mocked.sidebarTree.mockResolvedValue(sidebarTree(spaces));
   render(
     <QueryClientProvider client={createQueryClient()}>
-      <OpenSettingsPage value={open}>
-        <SpacesPage />
-      </OpenSettingsPage>
+      <SettingsWindow pages={SPACES_ONLY} page="spaces" onPageChange={open} />
       <Toasts />
     </QueryClientProvider>,
   );
@@ -63,13 +63,13 @@ describe("SpacesPage", () => {
     expect(screen.queryByText("Track projects under Projects to get Spaces.")).not.toBeInTheDocument();
   });
 
-  it("asks to open the Space's detail page when its row is clicked", async () => {
-    const open = vi.fn();
-    await renderPage([NORTHWIND(), lumenSpace()], open);
+  it("asks the Settings window for the Space's detail page when its row is clicked", async () => {
+    const onPageChange = vi.fn();
+    await renderPage([NORTHWIND(), lumenSpace()], onPageChange);
 
     await userEvent.click(await screen.findByRole("button", { name: "Lumen iOS app settings" }));
 
-    expect(open).toHaveBeenCalledWith("spaces/10002");
+    expect(onPageChange).toHaveBeenCalledWith("spaces/10002");
   });
 
   describe("SpaceDetail", () => {
