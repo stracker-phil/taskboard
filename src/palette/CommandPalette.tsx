@@ -1,15 +1,14 @@
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { api, type IssueHit, type ListHit, type Nav, type SavedSearch, type ViewHit } from "../api";
+import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
+import { api, type IssueHit, type Nav } from "../api";
 import { NAV_KEY, useNav, useNavGo, useSidebar } from "../queries/sidebar";
 import { runBusCommand } from "../state/requests";
 import { useStore } from "../state/store";
 import { useIssueActions } from "../views/list/useIssueActions";
 import { collectCommands, snapshotPage, type PaletteCommand } from "./commands";
-import { CommandRow, IssueRow, ListRow, PrefixButtons, PrefixRow, RecentSearchRow, SavedSearchRow, ViewRow } from "./PaletteRows";
+import { PaletteFooter, rowOf, type Item } from "./PaletteRows";
 import { parsePrefix, PREFIXES, SCOPES, type Prefix } from "./prefixes";
-import { ranked, useOverlay } from "@burrow/ui";
+import { Palette, ranked, type PaletteRow, type PaletteRunEvent } from "@burrow/ui";
 import { saveSearch } from "./saveSearch";
 
 /** Without a prefix at most this many commands show, so issues and lists stay in sight. */
@@ -33,21 +32,10 @@ function useSettled(value: string): string {
   return settled;
 }
 
-type Item =
-  | { kind: "issue"; hit: IssueHit }
-  | { kind: "list"; hit: ListHit }
-  | { kind: "view"; hit: ViewHit }
-  | { kind: "command"; command: PaletteCommand }
-  | { kind: "prefix"; prefix: Prefix }
-  | { kind: "saved"; saved: SavedSearch }
-  | { kind: "recent"; text: string };
-
 interface Section {
   heading: string;
   items: Item[];
 }
-
-const plural = (count: number, word: string) => count > 0 && `${count} ${word}${count === 1 ? "" : "s"}`;
 
 /** Commands grouped under their menus while nothing is typed, else one list, best match first. */
 function commandSections(commands: PaletteCommand[], query: string): Section[] {
@@ -63,16 +51,16 @@ export function CommandPalette() {
   const open = useStore((s) => s.paletteOpen);
   const text = useStore((s) => s.paletteText);
   // A link that opens the palette again with other text starts it afresh.
-  return open ? <Palette key={text} initialText={text} /> : null;
+  return open ? <PaletteSheet key={text} initialText={text} /> : null;
 }
 
-function Palette({ initialText }: { initialText: string }) {
+
+function PaletteSheet({ initialText }: { initialText: string }) {
   const close = useStore((s) => s.setPaletteOpen);
   const updatePlace = useStore((s) => s.updatePlace);
   const loadPlace = useStore((s) => s.loadPlace);
   const showIssue = useStore((s) => s.openIssue);
   const [text, setText] = useState(initialText);
-  const [active, setActive] = useState(0);
   // Before the palette is on screen, while the page still has the focus it had.
   const [page] = useState(snapshotPage);
   const { data: tree } = useSidebar();
@@ -80,11 +68,6 @@ function Palette({ initialText }: { initialText: string }) {
   const client = useQueryClient();
   const go = useNavGo();
   const actions = useIssueActions();
-  const listRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
-  useOverlay("sheet", panelRef);
-  const runWhenLoaded = useRef(false);
 
   const { prefix, query } = parsePrefix(text);
   const mode = prefix?.mode ?? null;
@@ -100,8 +83,9 @@ function Palette({ initialText }: { initialText: string }) {
     // Asked per keystroke: a failure keeps the last rows and holds back Return, not a toast per letter.
     meta: { quiet: true },
   });
-  // The previous text's results show until this text's arrive; Return waits for them.
-  const loading = searches(prefix, query) && (settledText !== text || isFetching || isPlaceholderData);
+  // The previous text's results show until this text's arrive; Return waits for them, and after a failure for
+  // the next text.
+  const loading = searches(prefix, query) && (settledText !== text || isFetching || isPlaceholderData || isError);
   const { data: menu } = useQuery({ queryKey: MENU_COMMANDS_KEY, queryFn: api.menuCommands, meta: { failure: "Could not load the menu commands" } });
   const commands = useMemo(() => collectCommands(menu ?? [], page), [menu, page]);
   // Lists change elsewhere (⌘S, the sidebar), so every opening asks again; the empty palette waits for both
@@ -115,15 +99,15 @@ function Palette({ initialText }: { initialText: string }) {
   const issues = (mode === null || mode === "issues") && query ? (results?.issues ?? []) : [];
   const lists = (mode === null || mode === "lists") && (query || mode === "lists") ? (results?.lists ?? []) : [];
   const views = (mode === null || mode === "lists") && query ? (results?.views ?? []) : [];
-  // Issues come first, so a low index is an issue; elsewhere the first issue is meant.
-  const activeIssue = issues[active] ?? issues[0];
+  // ⌘↩ and ⌘C act on the highlighted issue, elsewhere on the first one.
+  const firstIssue = issues.at(0);
 
   const own: PaletteCommand[] = [];
   const openInJira = actions.openInJira;
-  if (activeIssue && openInJira) own.push({ id: "jira", label: `Open ${activeIssue.key} in Jira`, section: "Issue", shortcut: "⌘↩", run: () => openInJira(activeIssue.key) });
-  if (query && (mode === null || mode === "issues")) {
-    own.push({ id: "save", label: `Save “${query}” as a filter list`, section: "List", shortcut: "⌘S", run: () => void saveSearch(query, tree, nav, (id) => go(id)) });
-  }
+  if (firstIssue && openInJira) own.push({ id: "jira", label: `Open ${firstIssue.key} in Jira`, section: "Issue", shortcut: "⌘↩", run: () => openInJira(firstIssue.key) });
+  const canSave = query !== "" && (mode === null || mode === "issues");
+  const save = () => void saveSearch(query, tree, nav, (id) => go(id));
+  if (canSave) own.push({ id: "save", label: `Save “${query}” as a filter list`, section: "List", shortcut: "⌘S", run: save });
 
   const sections: Section[] = [];
   const add = (heading: string, items: Item[]) => {
@@ -136,29 +120,25 @@ function Palette({ initialText }: { initialText: string }) {
       add("Saved Searches", saved.map((search): Item => ({ kind: "saved", saved: search })));
       add("Narrow to", PREFIXES.map((p): Item => ({ kind: "prefix", prefix: p })));
     }
-  }
-  else {
+  } else {
     add("Issues", issues.map((hit): Item => ({ kind: "issue", hit })));
     add(mode === "lists" ? "Lists" : "Filter lists", [...lists.map((hit): Item => ({ kind: "list", hit })), ...views.map((hit): Item => ({ kind: "view", hit }))]);
     const found = mode === null ? ranked(commands, query, (c) => [c.label, `${c.section} ${c.detail ?? ""}`]).slice(0, COMMAND_LIMIT) : [];
     add("Commands", [...own, ...found].map((command): Item => ({ kind: "command", command })));
   }
-  const all = sections.flatMap((section) => section.items);
-  const commandCount = all.filter((item) => item.kind === "command").length;
-
-  useEffect(() => setActive(0), [text]);
-  useEffect(() => {
-    listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: "nearest" });
-  }, [active]);
+  const rowSections = sections.map((section) => ({
+    caption: section.heading,
+    rows: section.items.map((item) => ({ item, row: rowOf(item, tree, mode !== "commands" || query !== "") })),
+  }));
+  const itemOf = new Map(rowSections.flatMap((section) => section.rows.map(({ item, row }) => [row.id, item] as const)));
+  const activeItem = (row: PaletteRow | null) => (row ? itemOf.get(row.id) : undefined);
+  const issueFor = (item: Item | undefined) => (item?.kind === "issue" ? item.hit : firstIssue);
 
   const dismiss = () => close(false);
-  const changeText = (next: string) => {
-    runWhenLoaded.current = false;
-    setText(next);
-  };
-  const narrow = (next: string) => {
-    changeText(next);
-    inputRef.current?.focus();
+  const toJira = (hit: IssueHit | undefined) => {
+    if (!hit || !openInJira) return;
+    dismiss();
+    openInJira(hit.key);
   };
 
   /** In the full Issue view, over its Space's last view (where the row stays selected). */
@@ -177,10 +157,9 @@ function Palette({ initialText }: { initialText: string }) {
   const remember = () => {
     if (query && mode !== "commands") void api.searchRemember(query).then((list) => client.setQueryData(RECENT_SEARCHES_KEY, list), () => {});
   };
-  const run = async (item: Item | undefined) => {
-    if (!item) return;
-    if (item.kind === "prefix") return narrow(item.prefix.char);
-    if (item.kind === "recent") return narrow(item.text);
+  const run = async (item: Item) => {
+    if (item.kind === "prefix") return setText(item.prefix.char);
+    if (item.kind === "recent") return setText(item.text);
     if (item.kind === "issue" || item.kind === "list" || item.kind === "view") remember();
     if (item.kind === "issue") return openIssue(item.hit);
     dismiss();
@@ -190,154 +169,65 @@ function Palette({ initialText }: { initialText: string }) {
     return item.command.run();
   };
 
-  useEffect(() => {
-    if (loading || !runWhenLoaded.current) return;
-    runWhenLoaded.current = false;
-    if (!isError) void run(all[active]);
-    // Runs once when the results for the text are in, with the rows they show.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading]);
+  const onRun = (row: PaletteRow, event: PaletteRunEvent) => {
+    const item = itemOf.get(row.id);
+    if (!item) return;
+    if (event.metaKey && item.kind === "issue") return toJira(item.hit);
+    if (event.altKey && item.kind === "saved") return setText(item.saved.text);
+    void run(item);
+  };
 
-  const onKeyDown = (e: KeyboardEvent) => {
-    if (e.nativeEvent.isComposing) return;
+  const onKeyDown = (e: KeyboardEvent<HTMLElement>, row: PaletteRow | null) => {
+    const item = activeItem(row);
+    const issue = issueFor(item);
     const mod = e.metaKey || e.ctrlKey;
-    const handled = () => {
+    const key = e.key.toLowerCase();
+    const claim = () => {
       e.preventDefault();
       e.stopPropagation();
     };
-    if (e.key === "Escape") {
-      handled();
-      dismiss();
-    } else if (e.key === "Tab") {
-      // The focus stays in the search field; it would otherwise leave the palette for the page behind it.
-      handled();
-    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      handled();
-      if (all.length > 0) setActive((at) => (at + (e.key === "ArrowDown" ? 1 : -1) + all.length) % all.length);
-    } else if (e.key === "Enter" && e.altKey && all[active]?.kind === "saved") {
-      // ⌥↩ searches for a saved search's text here, to change it before going on.
-      handled();
-      const item = all[active];
-      if (item.kind === "saved") narrow(item.saved.text);
-    } else if (e.key === "Backspace" && mod && text === "" && all[active]?.kind === "recent") {
-      handled();
-      const item = all[active];
-      if (item.kind === "recent") void api.searchForget(item.text).then((list) => client.setQueryData(RECENT_SEARCHES_KEY, list), () => {});
+    if (e.key === "Enter" && e.altKey && item?.kind === "saved") {
+      claim();
+      setText(item.saved.text);
+    } else if (e.key === "Backspace" && mod && text === "" && item?.kind === "recent") {
+      claim();
+      void api.searchForget(item.text).then((list) => client.setQueryData(RECENT_SEARCHES_KEY, list), () => {});
     } else if (e.key === "Enter" && mod) {
-      handled();
-      if (activeIssue && openInJira && !loading) {
-        dismiss();
-        openInJira(activeIssue.key);
-      }
-    } else if (e.key === "Enter") {
-      handled();
-      if (loading) runWhenLoaded.current = true;
-      else void run(all[active]);
-    } else if (mod && e.key.toLowerCase() === "c" && activeIssue && (window.getSelection()?.isCollapsed ?? true) && isCaretOnly(e.target)) {
-      handled();
-      actions.copyKey(activeIssue.key);
-    } else if (mod && e.key.toLowerCase() === "s" && own.some((c) => c.id === "save")) {
-      handled();
+      claim();
+      if (!loading) toJira(issue);
+    } else if (mod && key === "c" && issue && (window.getSelection()?.isCollapsed ?? true) && isCaretOnly(e.target)) {
+      claim();
+      actions.copyKey(issue.key);
+    } else if (mod && key === "s" && canSave) {
+      claim();
       dismiss();
-      void saveSearch(query, tree, nav, (id) => go(id));
-    } else if (mod && e.key.toLowerCase() === "r") {
-      handled();
+      save();
+    } else if (mod && key === "r") {
+      claim();
       dismiss();
       runBusCommand("sync:refresh", "Could not refresh");
     }
   };
 
-  let index = -1;
-  const option = (key: string, className: string, content: ReactNode, item: Item) => {
-    index += 1;
-    const at = index;
-    return (
-      <div
-        key={key}
-        role="option"
-        aria-selected={at === active}
-        className={at === active ? `${className} palette__option--active` : className}
-        onMouseMove={() => setActive(at)}
-        onClick={() => void run(item)}
-      >
-        {content}
-      </div>
-    );
-  };
-  const row = (item: Item) => {
-    switch (item.kind) {
-      case "issue":
-        return option(`issue:${item.hit.id}`, "palette__option palette__issue", <IssueRow hit={item.hit} />, item);
-      case "list":
-        return option(`list:${item.hit.id}`, "palette__option palette__list", <ListRow hit={item.hit} tree={tree} />, item);
-      case "view":
-        return option(`view:${item.hit.viewId}`, "palette__option palette__list", <ViewRow hit={item.hit} tree={tree} />, item);
-      case "command":
-        return option(`command:${item.command.id}`, "palette__option palette__action", <CommandRow command={item.command} showSection={mode !== "commands" || query !== ""} />, item);
-      case "prefix":
-        return option(`prefix:${item.prefix.char}`, "palette__option palette__action", <PrefixRow prefix={item.prefix} />, item);
-      case "saved":
-        return option(`saved:${item.saved.listId}`, "palette__option palette__list", <SavedSearchRow saved={item.saved} />, item);
-      case "recent":
-        return option(`recent:${item.text}`, "palette__option palette__action", <RecentSearchRow text={item.text} />, item);
-    }
-  };
-  const counts = [plural(issues.length, "issue"), plural(lists.length + views.length, "list"), plural(commandCount, "command")].filter(Boolean).join(" · ");
-  const placeholder = prefix?.placeholder ?? "Search issues, lists and commands";
-
   return (
-    <div className="palette-scrim" onMouseDown={(e) => e.target === e.currentTarget && dismiss()}>
-      <div ref={panelRef} className="palette" role="dialog" aria-label="Command palette" onKeyDown={onKeyDown}>
-        <label className="palette__input">
-          <Search size={18} strokeWidth={2} aria-hidden="true" />
-          <input
-            ref={inputRef}
-            autoFocus
-            role="combobox"
-            aria-expanded="true"
-            aria-controls="palette-results"
-            aria-label={placeholder}
-            placeholder={placeholder}
-            value={text}
-            onChange={(e) => changeText(e.target.value)}
-          />
-          <span className="palette__count">{counts}</span>
-        </label>
-        <div ref={listRef} id="palette-results" className="palette__results scroller" role="listbox" aria-label="Results">
-          {sections.map((section, i) => (
-            <section key={section.heading} aria-label={section.heading}>
-              {i > 0 && <hr className="palette__separator" />}
-              <h2 className="palette__caps">{section.heading}</h2>
-              {section.items.map(row)}
-            </section>
-          ))}
-          {all.length === 0 && query !== "" && !isFetching && settledText === text && <p className="palette__empty">No results</p>}
-        </div>
-        <footer className="palette__footer">
-          <PrefixButtons active={prefix} onPick={narrow} />
-          <span className="palette__spacer" />
-          {activeIssue ? (
-            <>
-              <span>⌘↩ open in Jira</span>
-              <span>⌘C copy key</span>
-            </>
-          ) : all[active]?.kind === "saved" ? (
-            <>
-              <span>↩ open</span>
-              <span>⌥↩ edit the search</span>
-            </>
-          ) : all[active]?.kind === "recent" ? (
-            <>
-              <span>↩ search</span>
-              <span>⌘⌫ remove</span>
-            </>
-          ) : (
-            <span>↩ open</span>
-          )}
-          <span>esc close</span>
-        </footer>
-      </div>
-    </div>
+    <Palette
+      query={text}
+      sections={rowSections.map(({ caption, rows }) => ({ caption, rows: rows.map(({ row }) => row) }))}
+      loading={loading}
+      onQueryChange={setText}
+      onRun={onRun}
+      onClose={dismiss}
+      onKeyDown={onKeyDown}
+      texts={{
+        placeholder: prefix?.placeholder ?? "Search issues, lists and commands",
+        // A bare prefix has nothing to find yet: say what it searches.
+        empty: prefix && !query ? prefix.placeholder : "No results",
+      }}
+      footer={(row) => {
+        const item = activeItem(row);
+        return <PaletteFooter prefix={prefix} onPick={setText} active={item} issue={issueFor(item)} />;
+      }}
+    />
   );
 }
 

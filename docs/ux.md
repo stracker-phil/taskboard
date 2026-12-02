@@ -437,12 +437,18 @@ changes Settings → Notifications counts in app make an issue unread; the other
 
 ## Command palette
 
-`src/palette/` (⌘K, or Search in the sidebar). It finds issues and lists through Rust's `search::palette_query`
-and runs everything the menus offer ([ADR 0043](adr/0043-the-palette-runs-the-menus.md)).
+`src/palette/` (⌘K, or Search in the sidebar), on @burrow/ui's `Palette`: `CommandPalette.tsx` builds the sections
+and decides what a run and the modified keys do, `PaletteRows.tsx` turns each result into a `PaletteRow`
+(`rowOf`, the issue row's `IssueContent`) and draws the footer (`PaletteFooter`). It finds issues and lists
+through Rust's `search::palette_query` and runs everything the menus offer
+([ADR 0043](adr/0043-the-palette-runs-the-menus.md)). Burrow's look and wording win where they differ from
+Taskboard's earlier own (36px rows, the `--fill-hover` highlight, `--shadow-popover`, the section captions, key
+caps, no ↩ glyph on the highlighted row); `styles/palette.css` only adds the issue rows.
 
-- A `--scrim` over the window; the 640px panel (16px radius, `--shadow-palette`) 110px from the top, rising in.
-- Input row 56: search icon, the 17px field, "N issues · M lists · K commands" on the right. It searches once
-  typing pauses for 80 ms; the last results stay until the next arrive. "No results" once nothing matches.
+- A `--scrim` over the window; the 640px panel (16px radius) 110px from the top, rising in (Burrow's
+  `--palette-*` metrics).
+- Input row 56: search icon and the 17px field. It searches once typing pauses for 80 ms; the last results stay
+  until the next arrive. "No results" once nothing matches; a bare prefix says what it searches instead.
 - **Prefixes**, as in Daybook, narrow it to one kind when typed first: `>` Commands, `#` Issues, `/` Lists. The
   footer shows them as buttons (the active one is lit; clicking it again clears the field), and with nothing
   typed the palette lists them under "Narrow to" (↩ types the prefix). The field's placeholder names what the
@@ -451,25 +457,30 @@ and runs everything the menus offer ([ADR 0043](adr/0043-the-palette-runs-the-me
   issue, a list or a view, newest first (a clock; ↩ types it again, ⌘⌫ forgets it; kept in `ui_state.json` by
   `search_remember`), then *Saved Searches*, the filter lists whose only condition searches for text, as ⌘S saves
   them (`search/saved.rs`; a magnifier instead of their "Search: " prefix, and their Space; ↩ opens the list, ⌥↩
-  types its text to change it first).
+  or an ⌥-click types its text to change it first).
 - Issues (8, with `#` 40): a whole key or a bare number first, then full-text hits (every word as a prefix; key
-  and summary weigh most). Each 46px row: status square, mono key (70), the summary with the match bold, the
-  status pill, ↩ on the active row; a comment-only match adds "Matched in comment: “…”" under it.
+  and summary weigh most). Each row: status square (the row's icon), mono key (70), the summary with the match
+  bold, "gone" for an issue no longer in Jira, the status pill at the end; a comment-only match adds "Matched in
+  comment: “…”" under it (the row grows to two lines). The issue id is the row's `data-issue-id`.
 - Filter lists (6; with `/` every list, also with nothing typed): Spaces and lists whose path holds every typed
   word ("web sprint" finds Website relaunch › Current sprint); Space tile and "Space › List". Then their views
   (`search/places.rs`), when a word is in the view's name: the view's tile and "Space › List › View", opened at
   that view.
-- Commands (6 without a prefix, all with `>`): Open KEY in Jira (⌘↩) and Save “text” as a filter list (⌘S; a
-  `text contains` list under the current Space or Everything, opened), then every enabled menu item
-  (`menu_commands`), the current view's options (Group, Sort by, Subtasks, labels inline, wrapped titles: "This
-  view") and its tabs (Open view, Rename, Icon and Color…, Duplicate, Delete: "Views"), and each Settings page
-  (its groups are searched too). Ranked as in Daybook: the label starting with the text, a word of it, every
-  word in label or menu, then letters in order. Each row has its menu or detail and its key (the rebound one)
-  at the right; a checked option shows a check. `>` with nothing typed groups them under their menus.
-- Keys: ↑↓ move (wrapping), ↩ opens (an issue in the full Issue view over its Space's view, its row selected; a
-  list; a command; while the results for the typed text still load, ↩ waits for them and opens their first row,
-  never a row of the text before, and ⌘↩ does nothing), ⌘C copies the key, ⌘R refreshes, esc or a click outside closes; ⇥ does nothing, so the focus stays in the field. The active row is
-  `--palette-active-bg`. Footer 38: the prefix buttons, then the keys.
+- Commands (6 without a prefix, all with `>`): Open KEY in Jira (⌘↩, the first issue) and Save “text” as a
+  filter list (⌘S; a `text contains` list under the current Space or Everything, opened), then every enabled
+  menu item (`menu_commands`), the current view's options (Group, Sort by, Subtasks, labels inline, wrapped
+  titles: "This view") and its tabs (Open view, Rename, Icon and Color…, Duplicate, Delete: "Views"), and each
+  Settings page (its groups are searched too). Ranked as in Daybook: the label starting with the text, a word of
+  it, every word in label or menu, then letters in order. Each row has its menu or detail and its key (the
+  rebound one) at the right; a checked option keeps its icon and shows a check at the row's end. `>` with
+  nothing typed groups them under their menus.
+- Keys: Burrow's ↑↓ (wrapping), ↩, esc or a press on the scrim; ⇥ does nothing, so the focus stays in the field.
+  ↩ opens an issue in the full Issue view over its Space's view (its row selected), a list or a command; while
+  the results for the typed text still load (or the search failed), ↩ waits for them and opens their first row,
+  never a row of the text before, and ⌘↩ does nothing. Taskboard's own keys (`onKeyDown`): ⌘↩ or a ⌘-click
+  opens the highlighted issue (else the first) in Jira, ⌘C copies its key, ⌘S saves the search, ⌘R refreshes.
+  Footer 38: the prefix buttons, then the keys of the highlighted row. The earlier "N issues · M lists · K
+  commands" line has no room in Burrow's palette and went.
 
 ## Bookmarks
 
@@ -863,7 +874,7 @@ low strength), and both pass the same contrast checks.
 | Status | `--status-{todo,progress,review,blocked,done}-{bg,fg,border,square,tint,count}`, `--status-todo-tab-{bg,fg}` | gray, blue, violet, red, green |
 | Data | `--flag-*`, `--epic-{1..5}-{bg,fg}`, `--label-{1,2,neutral}-{bg,fg}`, `--avatar-{1..4}`, `--avatar-ring`, `--space-tile-{1..12}`, `--view-{list,board,table}` | |
 | Messages | `--banner-{info,warn,error}-*`, `--notice-neutral-*`, `--pin-*`, `--pr-{open,draft,merged,closed}-{bg,fg}`, `--pr-check-{pass,fail,pending}`, `--sync-*`, `--progress-done` | |
-| Shadows | `--shadow-{panel,popover,palette,peek,raised,card,knob,group-card,hover,hover-toolbar}` | |
+| Shadows | `--shadow-{panel,popover,peek,raised,card,knob,group-card,hover,hover-toolbar}` | |
 | Hover, list | `--hover-bg`, `--row-hover-bg`, `--list-bg` | `#F4F4F5`, `#FAFAFB`, `#F7F7F8` |
 | Controls (contract) | `--control`, `--control-pressed`, `--control-shadow`, `--field`, `--field-line`, `--knob`, `--fill-pressed`, `--text-strong`, `--positive-text`, `--warning-text` | white, `#EBEBEB`, …, black 10%, black, `--sync-ok`, `--banner-warn-dot` |
 | Accent hues | `--accent-hue-{orange,gold,red,magenta,purple,indigo,blue,teal,graphite}` and their `-text` shades, `--accent-system` | |
@@ -871,8 +882,8 @@ low strength), and both pass the same contrast checks.
 Every name of @burrow/ui's token contract (`PALETTE_TOKENS`) is defined in both palettes, which `colors.test.ts`
 checks; Burrow's shared CSS reads only those ([ADR 0077](adr/0077-shared-code-comes-from-burrow.md)).
 
-The mockup's near-duplicates are merged: the palette's own grays map to the zinc scale, the palette's active
-row uses `--selection-bg`, the Merged pull request pill uses the Checkout epic's purple, the warning banner text uses the amber
+The mockup's near-duplicates are merged: the palette's own grays map to the zinc scale, the command palette's highlight is Burrow's
+`--fill-hover`, the Merged pull request pill uses the Checkout epic's purple, the warning banner text uses the amber
 `#92400E`. The accent is fixed blue; there is no accent or scheme choice. Hover fills (not in the mockup) use
 `--fill-hover`.
 

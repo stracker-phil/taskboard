@@ -1,7 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { type MenuEntry, Modal, registerPageCommands } from "@burrow/ui";
+import { type MenuEntry, registerPageCommands } from "@burrow/ui";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
@@ -89,9 +89,11 @@ async function openOnPage(setup: Setup) {
 }
 
 const input = () => screen.getByRole<HTMLInputElement>("combobox");
-const options = (region?: string) => within(region ? screen.getByRole("region", { name: region }) : screen.getByRole("listbox")).getAllByRole("option");
-const selected = () => screen.getAllByRole("option").filter((o) => o.getAttribute("aria-selected") === "true");
-const headings = () => screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"));
+const section = (caption: string) => screen.getByRole("group", { name: caption });
+const options = (caption?: string) => within(caption ? section(caption) : screen.getByRole("listbox")).getAllByRole("option");
+const headings = () => screen.queryAllByRole("group").map((g) => document.getElementById(g.getAttribute("aria-labelledby") ?? "")?.textContent ?? "");
+/** The key caps of a row's shortcut, one per key. */
+const keycaps = (row: HTMLElement) => within(row).getAllByText(/.+/, { selector: "kbd" }).map((k) => k.textContent);
 
 async function search(text: string) {
   await userEvent.type(input(), text);
@@ -160,36 +162,6 @@ describe("CommandPalette", () => {
       expect(useStore.getState().paletteOpen).toBe(false);
     });
 
-    it("closes on Escape without closing the sheet under it", async () => {
-      const onClose = vi.fn();
-      resetStore({ paletteOpen: false });
-      await renderPalette();
-      render(<Modal onClose={onClose} label="Rename"><button type="button">OK</button></Modal>);
-      act(() => useStore.getState().setPaletteOpen(true));
-      await screen.findByRole("dialog", { name: "Command palette" });
-
-      await userEvent.keyboard("{Escape}");
-
-      expect(useStore.getState().paletteOpen).toBe(false);
-      expect(screen.getByRole("dialog", { name: "Rename" })).toBeInTheDocument();
-      expect(onClose).not.toHaveBeenCalled();
-    });
-
-    it("closes when the dimmed window around it is clicked", async () => {
-      await renderPalette();
-
-      await userEvent.click(screen.getByRole("dialog").parentElement!);
-
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    });
-
-    it("stays open when the palette itself is clicked", async () => {
-      await renderPalette();
-
-      await userEvent.click(screen.getByRole("dialog"));
-
-      expect(screen.getByRole("dialog")).toBeInTheDocument();
-    });
   });
 
   describe("without text", () => {
@@ -212,7 +184,7 @@ describe("CommandPalette", () => {
     ])("puts the %s prefix into the field when its row is clicked, and stays open", async (label, char, placeholder) => {
       await renderPalette();
 
-      await userEvent.click(within(screen.getByRole("region", { name: "Narrow to" })).getByRole("option", { name: new RegExp(label) }));
+      await userEvent.click(within(section("Narrow to")).getByRole("option", { name: new RegExp(label) }));
 
       expect(input()).toHaveValue(char);
       expect(input()).toHaveFocus();
@@ -316,23 +288,12 @@ describe("CommandPalette", () => {
       expect(within(option).queryByText("gone")).not.toBeInTheDocument();
     });
 
-    it("marks an issue that is gone", async () => {
-      await renderPalette({ results: { issues: [issueHit({ gone: true })], lists: [] } });
+    it("names an issue row by its key and plain summary", async () => {
+      await renderPalette({ results: { issues: [issueHit({ summary: parts("Fix the ", ["contact"], " form") })], lists: [] } });
 
       await search("contact");
 
-      expect(within(await screen.findByRole("option", { name: /NW-43/ })).getByText("gone")).toBeInTheDocument();
-    });
-
-    it("shows the words around a match in a comment", async () => {
-      const comment = parts("asked for a ", ["refund"], " twice");
-      await renderPalette({ results: { issues: [issueHit({ matchedIn: "comment", comment })], lists: [] } });
-
-      await search("refund");
-
-      const option = await screen.findByRole("option", { name: /NW-43/ });
-      expect(option.textContent).toContain("Matched in comment: “asked for a refund twice”");
-      expect(within(option).getByText("refund").tagName).toBe("STRONG");
+      expect(await screen.findByRole("option", { name: "NW-43 Fix the contact form" })).toBeInTheDocument();
     });
 
     it("lists a filter list under its Space's name", async () => {
@@ -385,34 +346,6 @@ describe("CommandPalette", () => {
       expect(within(row).getByText("Website relaunch › All issues")).toBeInTheDocument();
     });
 
-    it("counts a view as a list", async () => {
-      await renderPalette({ results: { lists: [listHit()], views: [viewHit()] } });
-
-      await search("sprint");
-
-      await screen.findByRole("option", { name: /Sprint board/ });
-      expect(screen.getByText(/2 lists/)).toBeInTheDocument();
-    });
-
-    it("counts the issues, lists and commands", async () => {
-      await renderPalette({ results: { issues: [issueHit(), issueHit({ id: "10044", key: "NW-44" })], lists: [listHit()] } });
-
-      await search("form");
-
-      await screen.findAllByRole("option", { name: /NW-4/ });
-      const commands = options("Commands").length;
-      expect(screen.getByText(`2 issues · 1 list · ${commands} ${commands === 1 ? "command" : "commands"}`)).toBeInTheDocument();
-    });
-
-    it("leaves a part out of the count when there is none", async () => {
-      await renderPalette({ results: { issues: [issueHit()], lists: [] } });
-
-      await search("contact");
-
-      await screen.findByRole("option", { name: /NW-43/ });
-      expect(screen.getByText("1 issue · 1 command")).toBeInTheDocument();
-    });
-
     it("offers to save the text as a filter list", async () => {
       await renderPalette();
 
@@ -428,7 +361,7 @@ describe("CommandPalette", () => {
 
       const refresh = screen.getByRole("option", { name: /Refresh now/ });
       expect(within(refresh).getByText("File")).toBeInTheDocument();
-      expect(within(refresh).getByText("⇧⌘R")).toBeInTheDocument();
+      expect(keycaps(refresh)).toEqual(["⇧", "⌘", "R"]);
       expect(screen.getByRole("option", { name: /Save “refresh”/ })).toBeInTheDocument();
       expect(screen.queryByRole("option", { name: /Full sync/ })).not.toBeInTheDocument();
     });
@@ -463,7 +396,20 @@ describe("CommandPalette", () => {
 
       await search("contact");
 
-      expect(await screen.findByRole("option", { name: /Open NW-43 in Jira/ })).toBeInTheDocument();
+      const open = await screen.findByRole("option", { name: /Open NW-43 in Jira/ });
+      expect(keycaps(open)).toEqual(["⌘", "↩"]);
+    });
+
+    it("labels the Jira action with the first issue even when another one is highlighted", async () => {
+      const issues = [issueHit({ id: "10001", key: "NW-1" }), issueHit({ id: "10002", key: "NW-2" })];
+      await renderPalette({ results: { issues, lists: [] }, siteUrl: "https://example.atlassian.net/" });
+      await search("contact");
+      await screen.findByRole("option", { name: /Open NW-1 in Jira/ });
+
+      await userEvent.keyboard("{ArrowDown}");
+
+      expect(screen.getByRole("option", { name: /Open NW-1 in Jira/ })).toBeInTheDocument();
+      expect(screen.queryByRole("option", { name: /Open NW-2 in Jira/ })).not.toBeInTheDocument();
     });
 
     it("offers no Jira action without a connected site", async () => {
@@ -495,7 +441,7 @@ describe("CommandPalette", () => {
 
       await search(">");
 
-      expect(within(screen.getByRole("region", { name: "Settings" })).getByRole("option", { name: /Settings: Connection/ })).toBeInTheDocument();
+      expect(within(section("Settings")).getByRole("option", { name: /Settings: Connection/ })).toBeInTheDocument();
     });
 
     it("shows one ranked list of all matches under “Commands” once there is a query", async () => {
@@ -537,8 +483,8 @@ describe("CommandPalette", () => {
 
       await search(">show");
 
-      expect(within(screen.getByRole("option", { name: /Show sidebar/ })).getByLabelText("On")).toBeInTheDocument();
-      expect(within(screen.getByRole("option", { name: /Show toolbar/ })).queryByLabelText("On")).not.toBeInTheDocument();
+      expect(screen.getByRole("option", { name: /Show sidebar/ })).toHaveAttribute("aria-checked", "true");
+      expect(screen.getByRole("option", { name: /Show toolbar/ })).not.toHaveAttribute("aria-checked", "true");
     });
 
     it("runs a Settings page through the command bus", async () => {
@@ -590,7 +536,7 @@ describe("CommandPalette", () => {
 
       await search(">next");
 
-      expect(within(screen.getByRole("option", { name: /Next view/ })).getByText("⌘]")).toBeInTheDocument();
+      expect(keycaps(screen.getByRole("option", { name: /Next view/ }))).toEqual(["⌘", "]"]);
     });
 
     it("leaves the item out when its command is disabled", async () => {
@@ -638,8 +584,8 @@ describe("CommandPalette", () => {
 
       await search(">group");
 
-      expect(within(screen.getByRole("option", { name: /Group: Status/ })).getByLabelText("On")).toBeInTheDocument();
-      expect(within(screen.getByRole("option", { name: /Group: Epic/ })).queryByLabelText("On")).not.toBeInTheDocument();
+      expect(screen.getByRole("option", { name: /Group: Status/ })).toHaveAttribute("aria-checked", "true");
+      expect(screen.getByRole("option", { name: /Group: Epic/ })).not.toHaveAttribute("aria-checked", "true");
     });
 
     it("leaves out greyed rows", async () => {
@@ -668,7 +614,7 @@ describe("CommandPalette", () => {
 
       await screen.findByRole("option", { name: /NW-43/ });
       expect(mocked.paletteQuery).toHaveBeenLastCalledWith("contact", "issues");
-      expect(screen.queryByRole("region", { name: "Filter lists" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("group", { name: "Filter lists" })).not.toBeInTheDocument();
       expect(screen.queryByRole("option", { name: /Refresh now/ })).not.toBeInTheDocument();
       expect(screen.getByRole("option", { name: /Save “contact” as a filter list/ })).toBeInTheDocument();
     });
@@ -681,16 +627,26 @@ describe("CommandPalette", () => {
       expect(await screen.findByRole("option", { name: /Open NW-43 in Jira/ })).toBeInTheDocument();
     });
 
-    it("shows no “No results” for a bare #", async () => {
+    it("says what a bare # searches instead of “No results”", async () => {
       await renderPalette();
 
       await search("#");
       await new Promise((resolve) => setTimeout(resolve, 150));
 
+      expect(screen.getByText("Find an issue by key or text")).toBeInTheDocument();
       expect(screen.queryByText("No results")).not.toBeInTheDocument();
       expect(mocked.paletteQuery).not.toHaveBeenCalled();
     });
 
+    it("offers only the save entry when the text finds no issue", async () => {
+      await renderPalette();
+
+      await search("#qqqq");
+
+      await waitFor(() => expect(mocked.paletteQuery).toHaveBeenLastCalledWith("qqqq", "issues"));
+      expect(screen.queryByRole("group", { name: "Issues" })).not.toBeInTheDocument();
+      expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([expect.stringContaining("Save “qqqq” as a filter list")]);
+    });
   });
 
   describe("lists only (/)", () => {
@@ -741,13 +697,12 @@ describe("CommandPalette", () => {
       expect(screen.queryByRole("option", { name: /Sprint board/ })).not.toBeInTheDocument();
     });
 
-    it("shows no “No results” for a bare / that finds no list", async () => {
+    it("says what a bare / searches instead of “No results” when it finds no list", async () => {
       await renderPalette();
 
       await search("/");
-      await waitFor(() => expect(mocked.paletteQuery).toHaveBeenCalled());
-      await new Promise((resolve) => setTimeout(resolve, 50));
 
+      expect(await screen.findByText("Go to a Space or a filter list")).toBeInTheDocument();
       expect(screen.queryByText("No results")).not.toBeInTheDocument();
     });
 
@@ -757,56 +712,6 @@ describe("CommandPalette", () => {
       await search("/qqqq");
 
       expect(await screen.findByText("No results")).toBeInTheDocument();
-    });
-  });
-
-  describe("keyboard selection", () => {
-    it("starts on the first entry", async () => {
-      await renderPalette();
-
-      expect(selected()).toEqual([screen.getAllByRole("option")[0]]);
-    });
-
-    it("moves down and up with the arrow keys", async () => {
-      await renderPalette();
-      const all = screen.getAllByRole("option");
-
-      await userEvent.keyboard("{ArrowDown}{ArrowDown}");
-      expect(selected()).toEqual([all[2]]);
-
-      await userEvent.keyboard("{ArrowUp}");
-      expect(selected()).toEqual([all[1]]);
-    });
-
-    it("wraps from the first entry to the last on ArrowUp", async () => {
-      await renderPalette();
-      const all = screen.getAllByRole("option");
-
-      await userEvent.keyboard("{ArrowUp}");
-
-      expect(selected()).toEqual([all[all.length - 1]]);
-    });
-
-    it("wraps from the last entry to the first on ArrowDown", async () => {
-      await renderPalette();
-      const all = screen.getAllByRole("option");
-
-      await userEvent.keyboard("{ArrowUp}{ArrowDown}");
-
-      expect(selected()).toEqual([all[0]]);
-    });
-
-    it.each<[string, () => Promise<void>]>([
-      ["Tab", () => userEvent.tab()],
-      ["Shift+Tab", () => userEvent.tab({ shift: true })],
-    ])("keeps focus in the search field and the palette open on %s", async (_, press) => {
-      await renderPalette();
-      expect(input()).toHaveFocus();
-
-      await press();
-
-      expect(input()).toHaveFocus();
-      expect(screen.getByRole("dialog", { name: "Command palette" })).toBeInTheDocument();
     });
   });
 
@@ -873,6 +778,21 @@ describe("CommandPalette", () => {
       expect(mocked.runCommand).toHaveBeenCalledWith("sync:full");
     });
 
+    it("opens an issue in Jira and closes on ⌘-click", async () => {
+      await renderPalette({ results: { issues: [issueHit()], lists: [] }, siteUrl: "https://example.atlassian.net/" });
+      await search("contact");
+      const row = await screen.findByRole("option", { name: "NW-43 Fix the contact form" });
+      const user = userEvent.setup();
+
+      await user.keyboard("{Meta>}");
+      await user.click(row);
+      await user.keyboard("{/Meta}");
+
+      expect(mocked.openUrl).toHaveBeenCalledWith("https://example.atlassian.net/browse/NW-43");
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(useStore.getState().issueView).toBeNull();
+    });
+
     it("refreshes on ⌘R", async () => {
       await renderPalette();
 
@@ -922,13 +842,12 @@ describe("CommandPalette", () => {
       await waitFor(() => expect(useStore.getState().issueView).toEqual({ origin: { listId: NW_ID, viewId: 0 }, stack: ["10002"] }));
     });
 
-    it("opens nothing from an answer the text has moved on from when typing continues after ↩", async () => {
+    it("runs nothing when the search for the text fails", async () => {
       const held = await typeOnFromAlpha();
       await userEvent.keyboard("{Enter}");
       await held.asked("alphas");
 
-      await search("t");
-      await held.resolve("alphas", answer(SECOND));
+      await held.reject("alphas");
       await settle();
 
       expect(useStore.getState().issueView).toBeNull();
@@ -936,12 +855,13 @@ describe("CommandPalette", () => {
       expect(screen.getByRole("dialog", { name: "Command palette" })).toBeInTheDocument();
     });
 
-    it("runs nothing when the search for the text fails", async () => {
+    it("runs nothing on ↩ pressed after the search for the text failed", async () => {
       const held = await typeOnFromAlpha();
-      await userEvent.keyboard("{Enter}");
       await held.asked("alphas");
-
       await held.reject("alphas");
+      await settle();
+
+      await userEvent.keyboard("{Enter}");
       await settle();
 
       expect(useStore.getState().issueView).toBeNull();
@@ -962,26 +882,44 @@ describe("CommandPalette", () => {
     });
   });
 
-  describe("↩ during input method composition", () => {
-    it("does not open the selected issue", async () => {
-      await renderPalette({ results: { issues: [issueHit()], lists: [] } });
-      await search("contact");
-      await screen.findByRole("option", { name: /NW-43/ });
-
-      fireEvent.keyDown(input(), { key: "Enter", isComposing: true });
-
-      expect(screen.getByRole("dialog", { name: "Command palette" })).toBeInTheDocument();
-      expect(mocked.navGo).not.toHaveBeenCalled();
-      expect(useStore.getState().issueView).toBeNull();
-    });
-  });
-
   describe("issue shortcuts", () => {
     const withIssue = async () => {
       await renderPalette({ results: { issues: [issueHit()], lists: [] }, siteUrl: "https://example.atlassian.net/" });
       await search("contact");
       await screen.findByRole("option", { name: /Open NW-43 in Jira/ });
     };
+    const withTwoIssues = async () => {
+      const issues = [issueHit({ id: "10001", key: "NW-1" }), issueHit({ id: "10002", key: "NW-2" })];
+      await renderPalette({ results: { issues, lists: [] }, siteUrl: "https://example.atlassian.net/" });
+      await search("contact");
+      await screen.findByRole("option", { name: /Open NW-1 in Jira/ });
+    };
+
+    it("opens the highlighted issue in Jira on ⌘↩, not the first one", async () => {
+      await withTwoIssues();
+
+      await userEvent.keyboard("{ArrowDown}{Meta>}{Enter}{/Meta}");
+
+      expect(mocked.openUrl).toHaveBeenCalledWith("https://example.atlassian.net/browse/NW-2");
+    });
+
+    it("copies the highlighted issue's key on ⌘C", async () => {
+      await withTwoIssues();
+
+      await userEvent.keyboard("{ArrowDown}{Meta>}c{/Meta}");
+
+      expect(mocked.copyText).toHaveBeenCalledWith("NW-2");
+    });
+
+    it("acts on the first issue when a row that is no issue is highlighted", async () => {
+      await withTwoIssues();
+      const last = screen.getAllByRole("option").at(-1)!;
+      await userEvent.hover(last);
+
+      await userEvent.keyboard("{Meta>}{Enter}{/Meta}");
+
+      expect(mocked.openUrl).toHaveBeenCalledWith("https://example.atlassian.net/browse/NW-1");
+    });
 
     it("opens the active issue in Jira on ⌘↩", async () => {
       await withIssue();
@@ -1092,7 +1030,7 @@ describe("CommandPalette", () => {
       it("names a saved search without its “Search: ” prefix, with its Space", async () => {
         await renderPalette({ saved: [SAVED] });
 
-        const row = within(screen.getByRole("region", { name: "Saved Searches" })).getByRole("option");
+        const row = within(section("Saved Searches")).getByRole("option");
         expect(within(row).getByText("contact")).toBeInTheDocument();
         expect(within(row).getByText("Website relaunch")).toBeInTheDocument();
         expect(row.textContent).not.toContain("Search:");
@@ -1115,8 +1053,8 @@ describe("CommandPalette", () => {
 
         await search(typed);
 
-        expect(screen.queryByRole("region", { name: "Recent Searches" })).not.toBeInTheDocument();
-        expect(screen.queryByRole("region", { name: "Saved Searches" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("group", { name: "Recent Searches" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("group", { name: "Saved Searches" })).not.toBeInTheDocument();
       });
     });
 
@@ -1161,6 +1099,21 @@ describe("CommandPalette", () => {
         await renderPalette({ saved: [savedSearch({ name: "Search: refunds", text: "refund status:open" })] });
 
         await userEvent.keyboard("{Alt>}{Enter}{/Alt}");
+
+        expect(input()).toHaveValue("refund status:open");
+        expect(screen.getByRole("dialog")).toBeInTheDocument();
+        expect(mocked.navGo).not.toHaveBeenCalled();
+      });
+    });
+
+    describe("choosing with ⌥-click", () => {
+      it("types a saved search's text into the field instead of opening it", async () => {
+        await renderPalette({ saved: [savedSearch({ name: "Search: refunds", text: "refund status:open" })] });
+        const user = userEvent.setup();
+
+        await user.keyboard("{Alt>}");
+        await user.click(screen.getByRole("option", { name: /refunds/ }));
+        await user.keyboard("{/Alt}");
 
         expect(input()).toHaveValue("refund status:open");
         expect(screen.getByRole("dialog")).toBeInTheDocument();
@@ -1283,6 +1236,22 @@ describe("CommandPalette", () => {
     });
 
     describe("footer hints", () => {
+      it("offers the plain open and close keys on a prefix row", async () => {
+        await renderPalette();
+
+        expect(screen.getByText("↩ open")).toBeInTheDocument();
+        expect(screen.getByText("esc close")).toBeInTheDocument();
+      });
+
+      it("offers opening in Jira and copying the key while an issue is listed", async () => {
+        await renderPalette({ results: { issues: [issueHit()], lists: [] } });
+        await search("contact");
+        await screen.findByRole("option", { name: /NW-43/ });
+
+        expect(screen.getByText("⌘↩ open in Jira")).toBeInTheDocument();
+        expect(screen.getByText("⌘C copy key")).toBeInTheDocument();
+      });
+
       it("offers ⌥↩ to edit the search while a saved search is selected", async () => {
         await renderPalette({ saved: [SAVED] });
 

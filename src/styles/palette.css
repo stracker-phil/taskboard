@@ -1,57 +1,14 @@
-/* The command palette (docs/ux.md → Command palette; artboard 7). */
-.palette-scrim {
-  position: fixed; inset: 0; z-index: 30; display: flex; justify-content: center; padding-top: 110px;
-  background: var(--scrim); animation: fade-in var(--motion-fast) var(--ease-out);
-}
-.palette {
-  display: flex; flex-direction: column; align-self: flex-start; width: min(640px, calc(100vw - 48px)); max-height: calc(100vh - 160px);
-  overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: var(--panel-bg); box-shadow: var(--shadow-palette);
-  animation: rise-in var(--motion-base) var(--ease-out); transform-origin: top center;
-}
-.palette__input {
-  display: flex; flex: none; align-items: center; gap: 12px; height: 56px; padding: 0 18px;
-  border-bottom: 1px solid var(--border); color: var(--text-tertiary);
-}
-.palette__input input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 17px; }
-.palette__input input::placeholder { color: var(--text-faint); }
-.palette__count { flex: none; font-size: 12px; color: var(--text-muted); white-space: nowrap; }
-.palette__results { flex: 1; min-height: 0; padding: 8px; }
-.palette__caps { margin: 0; padding: 8px 10px 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
-.palette__separator { margin: 4px 10px; border: 0; border-top: 1px solid var(--hairline); }
-.palette__option {
-  display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 0 12px; box-sizing: border-box; border-radius: 9px;
-  color: var(--text); font-size: 14px; cursor: default; transition: background-color var(--motion-fast) var(--ease-out);
-}
-.palette__option--active { background: var(--palette-active-bg); }
-.palette__issue { flex-direction: column; align-items: stretch; gap: 0; justify-content: center; }
-.palette__issue-line { display: flex; align-items: center; gap: 12px; min-height: 46px; }
-.palette__key { flex: none; width: 70px; font-family: var(--font-mono); font-size: 12px; color: var(--text-tertiary); }
-.palette__summary { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The command palette's issue rows on @burrow/ui's Palette (docs/ux.md → Command palette). */
+.palette__issue { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.palette__issue-line { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.palette__key { flex: none; width: 70px; font-family: var(--font-mono); font-size: var(--fs-meta); color: var(--text-tertiary); }
+.palette__summary { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .palette__summary strong { font-weight: 700; }
+.palette__gone { flex: none; padding: 0 6px; border-radius: 5px; background: var(--fill-subtle); font-size: var(--fs-caption); color: var(--text-muted); }
+/* A comment-only match takes a second line, under the summary. */
+.palette__row:has(.palette__comment) { height: auto; min-height: var(--palette-row-h); padding-block: 6px; }
 .palette__comment {
-  padding: 0 0 8px 94px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-muted);
+  padding-left: calc(70px + var(--space-3)); overflow: hidden; text-overflow: ellipsis;
+  font-size: var(--fs-meta); color: var(--text-muted);
 }
 .palette__comment strong { font-weight: 600; color: var(--text-tertiary); }
-.palette__gone { flex: none; padding: 0 6px; border-radius: 5px; background: var(--fill-subtle); font-size: 11px; color: var(--text-muted); }
-.palette__enter { flex: none; color: var(--text-tertiary); visibility: hidden; }
-.palette__option--active .palette__enter { visibility: visible; }
-.palette__meta { flex: none; font-size: 12px; color: var(--text-muted); white-space: nowrap; }
-.palette__action svg { flex: none; color: var(--text-tertiary); }
-.palette__tile-gap { flex: none; width: 20px; }
-.palette__glyph { display: grid; flex: none; place-items: center; width: 20px; height: 20px; color: var(--text-muted); }
-.palette__footer {
-  display: flex; flex: none; align-items: center; gap: 18px; height: 38px; padding: 0 18px; border-top: 1px solid var(--border);
-  background: var(--panel-subtle-bg); font-size: 12px; color: var(--text-muted); white-space: nowrap;
-}
-.palette__spacer { flex: 1; }
-.palette__shortcut, .palette__prefix-key {
-  flex: none; min-width: 12px; padding: 1px 5px; border-radius: 5px; background: var(--fill-subtle);
-  font-size: 11px; line-height: 16px; text-align: center; color: var(--text-tertiary); white-space: nowrap;
-}
-.palette__empty { margin: 0; padding: 18px 10px; font-size: 13px; color: var(--text-muted); }
-.palette__prefix {
-  display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none;
-  color: inherit; font: inherit; cursor: default; transition: color var(--motion-fast) var(--ease-out);
-}
-.palette__prefix:hover, .palette__prefix--on { color: var(--text); }
-.palette__prefix--on .palette__prefix-key { background: var(--palette-active-bg); color: var(--text); }

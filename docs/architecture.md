@@ -197,7 +197,8 @@ src/
   writes/                    changes to Jira: the status, assignee and priority menus, the bulk bar, CommentBox and
                              mentions, EditableTitle, AddWebLink, dragging onto groups
   meMode/                    how a Me rule reads
-  pins/ palette/             Bookmarks; the command palette (prefixes, ranking, the menus' and the page's commands)
+  pins/ palette/             Bookmarks; the command palette on @burrow/ui's `Palette` (prefixes, ranking, the
+                             menus' and the page's commands, the rows and their keys)
   commands/                  in-window keys (the scopes and commands on @burrow/ui's page commands and keys)
   components/ (issue/: rings, pills, chips, avatars; look/: tiles and the look editor)
                              Toasts.tsx, ErrorBoundary.tsx: thin wrappers of @burrow/ui's (sheets, popovers, tooltips,

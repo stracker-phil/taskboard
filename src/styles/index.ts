@@ -18,6 +18,7 @@ import "@burrow/ui/sidebar/sidebar.css";
 import "@burrow/ui/settings/settings.css";
 import "@burrow/ui/settings/pages.css";
 import "@burrow/ui/settings/appearance.css";
+import "@burrow/ui/palette/palette.css";
 import "./motion.css";
 import "./base.css";
 import "./controls.css";
