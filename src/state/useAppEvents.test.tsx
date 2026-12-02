@@ -1,7 +1,7 @@
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { installPageKeys, registerPageCommands, shownToasts, useOverlay } from "@burrow/ui";
+import { installPageKeys, isMenuOpen, MenuHost, openMenu, registerPageCommands, shownToasts, useOverlay } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
@@ -235,6 +235,21 @@ describe("useAppEvents page_command", () => {
     expect(run).not.toHaveBeenCalled();
   });
 
+  it("closes an open menu when a menu command runs", async () => {
+    const run = vi.fn();
+    registerPageCommands([{ id: "test.menu", title: "Menu item", scope: "main", run }]);
+    render(<MenuHost />);
+    act(() => openMenu([{ text: "Archive" }], { x: 20, y: 30 }, "Actions"));
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+    await mountEvents();
+
+    pageCommand("test.menu");
+
+    expect(run).toHaveBeenCalled();
+    expect(isMenuOpen()).toBe(false);
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+
   it("skips a command of the main window while the command palette is open", async () => {
     const run = vi.fn();
     registerPageCommands([{ id: "test.menu", title: "Menu item", scope: "main", aboveOverlays: true, run }]);
@@ -310,6 +325,22 @@ describe("useAppEvents page_command", () => {
         pageCommand("test.bare");
         expect(run).toHaveBeenCalled();
       });
+    });
+  });
+
+  describe("while a popover is open", () => {
+    beforeEach(() => {
+      renderHook(() => useOverlay("popover"));
+    });
+
+    it("runs a menu command, because a menu click is deliberate", async () => {
+      const run = vi.fn();
+      registerPageCommands([{ id: "test.bare", title: "Bare", scope: "main", defaultBinding: "B", aboveOverlays: false, run }]);
+      await mountEvents();
+
+      pageCommand("test.bare");
+
+      expect(run).toHaveBeenCalled();
     });
   });
 

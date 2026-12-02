@@ -4,6 +4,8 @@
 
 Accepted (2026-12-02). Owner's request.
 
+Updated (2026-12-02): the adoption is done; Taskboard pins Burrow 0.3.2.
+
 ## Context
 
 Taskboard carried its own copies of code the family's apps share: the palette and controls CSS, menus, sheets,
@@ -37,5 +39,5 @@ pieces.
   (ADR 0013) is about what the running app reaches, not the build.
 - `burrow-tauri` brings `tauri-plugin-autostart` into the build even while Taskboard does not register it.
 - Taskboard's look and key labels follow the family's (`⇧⌘K`, the accent menu highlight).
-- The adoption runs module by module (`docs/plan/adopt-burrow.md`); until it ends, some modules are Burrow's and
-  some still Taskboard's.
+- Every module Taskboard had a copy of is Burrow's now; the pin is `v0.3.2` in `package.json` and
+  `src-tauri/Cargo.toml`. A Burrow export Taskboard has no copy of is adopted only as a feature of its own.

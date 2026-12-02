@@ -54,7 +54,7 @@ export function useAppEvents() {
       launches,
       api.listen("toggle_sidebar", toggleSidebar),
       // A menu or notification click is deliberate, so an open sheet or popover does not hold it back.
-      api.listen("page_command", (id) => void runPageCommand(id, { fromOverlay: true })),
+      api.listen("page_command", (id) => void runPageCommand(id, { fromMenuBar: true })),
     ];
     return () => {
       mounted = false;

@@ -1091,7 +1091,7 @@ actions are Rust commands ([ADR 0012](adr/0012-commands-live-in-rust.md)); what 
 registry, @burrow/ui's page commands (`registerPageCommands`, scopes and the commands in `src/commands/`), and the
 menus reach it through the bus family `page:<id>`, which shows the main window and emits `page_command`
 (`state/useAppEvents.ts` calls `runPageCommand`, which runs it when its key would, except that an open
-sheet or popover doesn't hold it back: a menu or notification click is deliberate, so it passes `fromOverlay`). Components offer
+sheet or popover doesn't hold it back: a menu or notification click is deliberate, so it passes `fromMenuBar`; any page command run closes an open @burrow/ui menu). Components offer
 their actions while on screen with `usePageAction(id, run)` (`commands/pageActions.ts`), and their own menus
 to the palette with `usePaletteMenu(id, menu)` (`palette/menus.ts`). Settings → Shortcuts
 lists and rebinds the page's keys: a key another command holds is taken only after a Reassign sheet, a menu key
