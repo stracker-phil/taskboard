@@ -51,7 +51,7 @@
 .pin-strip__reason { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* The Pinned view. */
-.pinned { height: 100%; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 22px 24px 40px; border-top: 1px solid var(--hairline); background: var(--list-bg); }
+.pinned { height: 100%; min-height: 0; box-sizing: border-box; padding: 22px 24px 40px; border-top: 1px solid var(--hairline); background: var(--list-bg); }
 .pinned__empty { margin: 24px 4px; font-size: 13px; color: var(--text-tertiary); }
 .pinned__recent { margin-top: 32px; }
 .pinned__caps { margin: 0 0 8px 4px; font-size: 12px; font-weight: 600; color: var(--text-tertiary); }

@@ -1,6 +1,6 @@
 /* The main window's tabs (docs/ux.md → Tabs): the bookmarks bar's look; the active tab carries the panel's color. */
 .tab-strip { display: flex; align-items: center; height: 34px; padding: 0 8px 0 0; box-sizing: border-box; }
-.tab-strip__tabs { position: relative; display: flex; flex: 1; align-items: center; gap: 2px; min-width: 0; height: 100%; overflow-x: auto; scrollbar-width: none; }
+.tab-strip__tabs { position: relative; display: flex; flex: 1; align-items: center; gap: 2px; min-width: 0; height: 100%; }
 .tab-strip__tab {
   position: relative; display: flex; flex: 1 1 0; align-items: center; gap: 4px; min-width: 110px; max-width: 220px; height: 26px;
   padding: 0 4px 0 10px; box-sizing: border-box; border-radius: 7px; color: var(--text-secondary); font-size: 12.5px;

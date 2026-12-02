@@ -51,7 +51,7 @@ export function TabStrip({ nav }: { nav: Nav }) {
 
   return (
     <nav className="tab-strip" aria-label="Tabs" data-tauri-drag-region>
-      <div ref={containerRef} className="tab-strip__tabs" role="tablist" data-tauri-drag-region>
+      <div ref={containerRef} className="tab-strip__tabs scroller--x scroller--bare" role="tablist" data-tauri-drag-region>
         {tabs.map((tab, index) => {
           const active = tab.id === nav.activeTab;
           return (

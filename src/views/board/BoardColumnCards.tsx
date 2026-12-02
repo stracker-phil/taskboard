@@ -47,7 +47,7 @@ export const BoardColumnCards = memo(function BoardColumnCards({ ids, rows, fiel
   }, [ids, selected, virtualizer]);
 
   return (
-    <div className="board-column__cards" ref={scrollRef}>
+    <div className="board-column__cards scroller" ref={scrollRef}>
       <div className="board-column__track" style={{ height: virtualizer.getTotalSize() }}>
         {virtualizer.getVirtualItems().map((virtual) => {
           const row = rows[ids[virtual.index]];

@@ -65,7 +65,7 @@ const STANDARD: Record<string, ColumnDef> = {
   },
   labels: {
     width: 120,
-    cell: (row) => (row.labels.length > 0 ? <LabelChips labels={row.labels} className="list-cell--labels" /> : NONE),
+    cell: (row) => (row.labels.length > 0 ? <LabelChips labels={row.labels} className="list-cell--labels scroller--x" /> : NONE),
     measure: (row, m) => widthOf.labels(m, row.labels.map((l) => l.name)),
   },
   sprint: {

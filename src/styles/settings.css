@@ -218,7 +218,7 @@
 }
 .space-team__person { display: flex; align-items: center; gap: 8px; height: 32px; }
 .space-team__you { color: var(--settings-text-tertiary); }
-.settings-matrix { max-height: 520px; overflow: auto; background: var(--settings-bg); }
+.settings-matrix { max-height: 520px; background: var(--settings-bg); }
 .settings-matrix table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; }
 .settings-matrix th, .settings-matrix td {
   height: 36px; padding: 0 10px; border-bottom: 1px solid var(--settings-hairline); background: var(--settings-bg);

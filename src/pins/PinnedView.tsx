@@ -82,7 +82,7 @@ export function PinnedView() {
     },
   };
   return (
-    <div className="pinned">
+    <div className="pinned scroller">
       {active.length === 0 ? (
         <p className="pinned__empty">Nothing pinned. Press P on an issue, or pin a comment or a filter list.</p>
       ) : (

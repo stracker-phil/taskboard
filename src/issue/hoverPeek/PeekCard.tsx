@@ -37,7 +37,7 @@ export function PeekCard({ id, style, interactive = false }: Props) {
   if (!issue) return null;
   return (
     <aside
-      className={interactive ? "hover-peek hover-peek--interactive" : "hover-peek"}
+      className={interactive ? "hover-peek hover-peek--interactive scroller" : "hover-peek"}
       role={interactive ? "region" : "tooltip"}
       aria-label={`Peek at ${issue.key}`}
       style={style}

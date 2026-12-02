@@ -198,7 +198,7 @@ function Rows({ listId, viewId, data, wrapTitles, opening, inlineLabels }: RowsP
   return (
     <div
       ref={scrollRef}
-      className="list-scroll"
+      className="list-scroll scroller"
       role="grid"
       aria-rowcount={items.length}
       style={{ "--list-columns": gridTemplate(widths.slice(0, shown)) } as CSSProperties}

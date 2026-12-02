@@ -1,5 +1,5 @@
 /* The Table layout: sticky header 34, rows 36, resizable columns, horizontal scroll when they overflow. */
-.table-scroll { height: 100%; overflow: auto; }
+.table-scroll { height: 100%; }
 /* Rows and the header run edge to edge, so hover and selection reach the panel's sides; their 24px side insets
    are spacers inside them (TableView's SIDE_PADDING). Group headings keep the inset as padding. */
 /* The bottom room lets the last rows scroll clear of the bulk bar and the floating sidebar toggle. */
@@ -65,7 +65,9 @@
 .table-header--tree .table-header__cell--flex { padding-left: 23px; }
 .table-row__status { font-size: 13px; color: var(--text-secondary); white-space: nowrap; }
 /* The Labels cell stays one line; its labels scroll sideways inside it. */
-.table-row__cell > .list-cell--labels { display: flex; gap: 4px; min-width: 0; max-width: 100%; overflow: auto hidden; isolation: isolate; }
+.table-row__cell > .list-cell--labels { display: flex; gap: 4px; min-width: 0; max-width: 100%; isolation: isolate; }
+/* `.list-cell--labels` clips in the List; in the Table the same cell scrolls sideways. */
+.table-row__cell > .scroller--x { overflow-x: auto; }
 
 /* Indent guides (list.css → tree-guide) under each parent's caret in the Summary cell, which starts after the
    24px inset and the key. */

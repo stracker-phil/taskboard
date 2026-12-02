@@ -125,6 +125,19 @@ describe("JiraHtml", () => {
     expect(mocked.openUrl).not.toHaveBeenCalled();
   });
 
+  describe("code blocks", () => {
+    it.each([
+      ["alone", "<pre>npm run build</pre>"],
+      ["next to an inline image", `${IMAGE_HTML}<pre>npm run build</pre>`],
+    ])("scroll sideways as a scroller when the HTML holds one %s", (_case, html) => {
+      renderHtml(html);
+
+      const pre = screen.getByText("npm run build");
+      expect(pre.tagName).toBe("PRE");
+      expect(pre).toHaveClass("scroller");
+    });
+  });
+
   describe("inline images", () => {
     it("points the image at the app scheme for the issue and attachment, named by its alt text", () => {
       renderHtml(IMAGE_HTML);

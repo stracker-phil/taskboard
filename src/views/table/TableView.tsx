@@ -189,7 +189,7 @@ function Table({ view, data }: { view: View; data: ViewData }) {
     );
 
   return (
-    <div ref={scrollRef} className="table-scroll" role="grid" aria-rowcount={items.length} onScroll={onScroll} onPointerOver={hoveredRow.onPointerOver} onPointerLeave={hoveredRow.onPointerLeave}>
+    <div ref={scrollRef} className="table-scroll scroller" role="grid" aria-rowcount={items.length} onScroll={onScroll} onPointerOver={hoveredRow.onPointerOver} onPointerLeave={hoveredRow.onPointerLeave}>
       <div className="table-content" style={{ minWidth, ...widthVars }}>
         <TableHeader
           listId={view.listId}

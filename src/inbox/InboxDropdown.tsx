@@ -73,7 +73,7 @@ export function InboxDropdown({ bell, onClose }: Props) {
       {rows.length === 0 ? (
         <p className="inbox__empty">You're all caught up.</p>
       ) : (
-        <ul ref={listRef} className="inbox__rows" aria-label="Unread issues">
+        <ul ref={listRef} className="inbox__rows scroller" aria-label="Unread issues">
           {rows.map((row, at) => (
             <InboxRow key={row.id} row={row} selected={at === index} onHover={() => select(at)} onOpen={(inNewTab) => open(at, inNewTab)} />
           ))}

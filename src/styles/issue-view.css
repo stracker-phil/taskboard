@@ -46,7 +46,7 @@
 .issue-view__main { display: flex; flex: 1; min-width: 0; min-height: 0; }
 .issue-view__missing { margin: 40px; color: var(--text-muted); }
 
-.issue-main { display: flex; flex: 1; flex-direction: column; gap: 22px; min-width: 0; overflow: auto; padding: 26px 36px 32px 40px; }
+.issue-main { display: flex; flex: 1; flex-direction: column; gap: 22px; min-width: 0; padding: 26px 36px 32px 40px; }
 .issue-main > * { animation: fade-in var(--motion-base) var(--ease-out); }
 .issue-main__type { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text-tertiary); }
 /* "Link issue" and "Add web link": quiet text buttons at the end of the meta line. */
@@ -154,7 +154,7 @@ button.pull-request:hover { background: var(--row-hover-bg); }
 .jira-html a { color: var(--link); text-decoration: none; cursor: pointer; }
 .jira-html a:hover { color: var(--link-hover); text-decoration: underline; }
 .jira-html pre, .jira-html code, .jira-html tt { font-family: var(--font-mono); font-size: 13px; }
-.jira-html pre { overflow: auto; margin: 0 0 10px; padding: 10px 12px; border-radius: 8px; background: var(--fill-subtle); }
+.jira-html pre { margin: 0 0 10px; padding: 10px 12px; border-radius: 8px; background: var(--fill-subtle); }
 .jira-html :not(pre) > code, .jira-html :not(pre) > tt { padding: 1px 5px; border-radius: 5px; background: var(--fill-subtle); color: var(--text); }
 .jira-html del, .jira-html s { color: var(--text-muted); }
 .jira-html sub, .jira-html sup { font-size: 0.75em; line-height: 0; }
@@ -204,7 +204,7 @@ button.pull-request:hover { background: var(--row-hover-bg); }
   transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out);
 }
 .segmented__btn[aria-pressed="true"] { background: var(--panel-bg); color: var(--text); box-shadow: var(--shadow-raised); }
-.activity__list { display: flex; flex: 1; flex-direction: column; gap: 12px; min-height: 0; overflow: auto; padding: 4px 16px 16px; }
+.activity__list { display: flex; flex: 1; flex-direction: column; gap: 12px; min-height: 0; padding: 4px 16px 16px; }
 .activity__empty { margin: 8px 4px; font-size: 13px; color: var(--text-muted); }
 .comment-card { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid var(--card-border); border-radius: 12px; background: var(--panel-bg); animation: fade-in var(--motion-base) var(--ease-out); }
 .comment-card__head { display: flex; align-items: center; gap: 8px; font-size: 14px; white-space: nowrap; }
@@ -295,7 +295,7 @@ button.web-link:hover { background: var(--row-hover-bg); }
 .comment-box { display: flex; flex: none; flex-direction: column; gap: 8px; padding: 4px 16px 12px; }
 .comment-box__input {
   /* min-height is two lines; useAutoGrow sets the height in between. */
-  min-height: 64px; max-height: 60vh; padding: 10px 12px; box-sizing: border-box; resize: none; overflow-y: auto;
+  min-height: 64px; max-height: 60vh; padding: 10px 12px; box-sizing: border-box; resize: none;
   border: 1px solid var(--card-border); border-radius: 10px; background: var(--panel-bg); color: inherit;
   font: inherit; font-size: 14px; line-height: 1.5;
 }
@@ -303,4 +303,4 @@ button.web-link:hover { background: var(--row-hover-bg); }
 .comment-box__actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
 .comment-box__hint { font-size: 12px; color: var(--text-muted); }
 /* People to mention under the comment field's `@name` (`MentionList`): the menu's look, focus stays in the field. */
-.mention-list { max-height: 248px; overflow-y: auto; }
+.mention-list { max-height: 248px; }

@@ -298,7 +298,7 @@ function Palette({ initialText }: { initialText: string }) {
           />
           <span className="palette__count">{counts}</span>
         </label>
-        <div ref={listRef} id="palette-results" className="palette__results" role="listbox" aria-label="Results">
+        <div ref={listRef} id="palette-results" className="palette__results scroller" role="listbox" aria-label="Results">
           {sections.map((section, i) => (
             <section key={section.heading} aria-label={section.heading}>
               {i > 0 && <hr className="palette__separator" />}

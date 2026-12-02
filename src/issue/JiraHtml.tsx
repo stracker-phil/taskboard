@@ -12,9 +12,10 @@ const SLOT = "jira-image-slot";
 type Slot = Omit<InlineImageProps, "issueId"> & { host: HTMLElement };
 
 /** Each inline image placeholder becomes an empty slot an `InlineImage` renders into; the slot keeps the
- *  placeholder's id, name and size, so finding the slots again after a re-run finds the same ones. */
-function withSlots(clean: string): string {
-  if (!clean.includes("data-attachment-id")) return clean;
+ *  placeholder's id, name and size, so finding the slots again after a re-run finds the same ones. Code blocks
+ *  scroll sideways as Burrow's scroll boxes. */
+function prepared(clean: string): string {
+  if (!clean.includes("data-attachment-id") && !clean.includes("<pre")) return clean;
   const template = document.createElement("template");
   template.innerHTML = clean;
   for (const image of Array.from(template.content.querySelectorAll("img[data-attachment-id]"))) {
@@ -26,6 +27,7 @@ function withSlots(clean: string): string {
     }
     image.replaceWith(slot);
   }
+  for (const pre of Array.from(template.content.querySelectorAll("pre"))) pre.classList.add("scroller");
   return template.innerHTML;
 }
 
@@ -45,7 +47,7 @@ function slotsIn(root: HTMLElement): Slot[] {
 export function JiraHtml({ html, issueId, className }: { html: string; issueId: string; className?: string }) {
   const { data: connection } = useConnection();
   const site = connection?.connection.siteUrl;
-  const clean = useMemo(() => withSlots(sanitizeJiraHtml(html, site)), [html, site]);
+  const clean = useMemo(() => prepared(sanitizeJiraHtml(html, site)), [html, site]);
   const root = useRef<HTMLDivElement>(null);
   const [slots, setSlots] = useState<Slot[]>([]);
   useLayoutEffect(() => {

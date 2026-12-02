@@ -81,7 +81,7 @@ function Board({ view, data }: { view: View; data: BoardData }) {
   const inlineLabels = view.inlineLabels && !data.cardFields.includes("labels");
   if (data.columns.length === 0) return <EmptyLevel listId={view.listId} viewId={view.id} />;
   return (
-    <div ref={boardRef} className={drag ? "board board--dragging" : "board"} role="list" aria-label="Board">
+    <div ref={boardRef} className={drag ? "board board--dragging scroller" : "board scroller"} role="list" aria-label="Board">
       {data.columns.map((column) =>
         column.collapsed ? (
           <div key={column.key} role="listitem" className={`board-strip__item ${zoneColor(drag, column.key)}`} aria-label={column.name}>

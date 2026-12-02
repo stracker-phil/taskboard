@@ -895,9 +895,12 @@ rows 36, filter-list rows 32; view tabs 42, toolbar 50 (controls 30), group tab 
 ## Scrollbars
 
 None are styled: every scroller keeps macOS's overlay scrollbars, shown only while scrolling. Any
-`::-webkit-scrollbar` rule would make WebKit draw a permanent one. Every user-scrollable box is its own
-stacking context (`isolation: isolate`, `.scroller` in @burrow/ui's `base.css`), so a nested scroller's bar never stays behind
-while an outer box scrolls; menus and modals portal to `<body>` for the same reason. A scroller sits below its
+`::-webkit-scrollbar` rule would make WebKit draw a permanent one. Every box that scrolls carries @burrow/ui's
+class in its markup: `scroller` (both directions, its own stacking context, so a nested scroller's bar never
+stays behind while an outer box scrolls), `scroller--x` (sideways only: the Table's Labels cell) or
+`scroller--bare` (no bar: the tab strip). No other selector sets `overflow: auto` or `scroll`; a stylesheet test
+runs Burrow's `scrollRuleProblems` on every file. Where a block clips by default (`.popover`, `.hover-peek`), a
+`.block.scroller` rule lets the scrolling one win; menus and modals portal to `<body>` for the same reason. A scroller sits below its
 titlebar row, so its bar never reaches the window buttons.
 
 ## Overlays inside a window

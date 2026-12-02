@@ -67,7 +67,7 @@ export function CommentBox({ issueId }: { issueId: string }) {
     >
       <textarea
         ref={input}
-        className="comment-box__input"
+        className="comment-box__input scroller"
         aria-label="Add a comment"
         placeholder="Add a comment…"
         rows={2}

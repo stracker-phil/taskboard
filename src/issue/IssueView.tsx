@@ -178,7 +178,7 @@ function IssueMain({ issue, origin }: { issue: IssueDetail; origin: IssueOrigin 
   const linkIssues = useJiraChange("linkIssues");
   const addWebLink = useJiraChange("addWebLink");
   return (
-    <div ref={scrollRef} className="issue-main">
+    <div ref={scrollRef} className="issue-main scroller">
       <div className="issue-main__type">
         <span className="type-badge">{issue.issueType}</span>
         <CopyKey className="issue-main__key" issueKey={issue.key} />

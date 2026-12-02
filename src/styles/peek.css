@@ -20,7 +20,7 @@
 .peek__key { font-family: var(--font-mono); font-size: 15px; font-weight: 600; color: var(--text); }
 .peek__dot { color: var(--text-faint); }
 .peek__spacer { flex: 1; }
-.peek__body { display: flex; flex: 1; flex-direction: column; gap: 16px; min-height: 0; overflow: auto; padding: 20px 24px; }
+.peek__body { display: flex; flex: 1; flex-direction: column; gap: 16px; min-height: 0; padding: 20px 24px; }
 .peek__body > * { animation: fade-in var(--motion-base) var(--ease-out); }
 .peek__title { margin: 0; font-size: 22px; font-weight: 750; line-height: 1.25; color: var(--text); }
 .peek__chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }

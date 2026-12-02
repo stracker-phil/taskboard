@@ -32,7 +32,7 @@ export function MentionList({ people, active, input, mentionStart, onHover, onPi
     <div
       ref={ref}
       id="mention-list"
-      className="popover menu mention-list"
+      className="popover menu mention-list scroller"
       role="listbox"
       aria-label="People to mention"
       style={at ? { left: at.left, top: at.top } : { visibility: "hidden" }}

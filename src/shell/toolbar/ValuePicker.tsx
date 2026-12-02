@@ -65,7 +65,7 @@ export function ValuePicker({ id, choices, selected, onChange, placeholder = "Ch
             <Search size={13} strokeWidth={2} aria-hidden="true" />
             <input ref={searchRef} aria-label="Search values" placeholder="Search" value={search} onChange={(e) => setSearch(e.target.value)} />
           </label>
-          <div className="value-picker__list" role="listbox" aria-multiselectable="true" aria-label="Values">
+          <div className="value-picker__list scroller" role="listbox" aria-multiselectable="true" aria-label="Values">
             {ordered.length === 0 && <p className="value-picker__empty">No value matches.</p>}
             {ordered.map((choice) => {
               const on = selected.includes(choice.id);

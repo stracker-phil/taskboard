@@ -1,6 +1,6 @@
 /* The Board layout (docs/ux.md → Board view; artboard 3). Each column carries its status tint and count color. */
 .board {
-  display: flex; align-items: flex-start; gap: 12px; height: 100%; min-height: 0; box-sizing: border-box; overflow: auto;
+  display: flex; align-items: flex-start; gap: 12px; height: 100%; min-height: 0; box-sizing: border-box;
   padding: 6px 20px 20px 24px; border-top: 1px solid var(--hairline);
 }
 .board--backlog { --column-tint: var(--status-backlog-tint); --column-count: var(--status-backlog-count); }
@@ -21,7 +21,7 @@
   background: transparent; color: var(--text-muted); cursor: default; transition: background-color var(--motion-fast) var(--ease-out);
 }
 .board-column__collapse:hover { background: var(--hover-bg); }
-.board-column__cards { min-height: 0; overflow-y: auto; margin: 0 -4px; padding: 0 4px; contain: layout paint; }
+.board-column__cards { min-height: 0; margin: 0 -4px; padding: 0 4px; contain: layout paint; }
 .board-column__track { position: relative; }
 .board-column__slot { position: absolute; top: 0; left: 0; right: 0; }
 

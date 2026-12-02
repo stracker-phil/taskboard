@@ -55,7 +55,7 @@ export function Peek({ id, onClose, onExpand }: { id: string; onClose: () => voi
         <span className="peek__spacer" />
         <IssueActions issue={issue} onClose={onClose} closeCommand="peek.close" onExpand={onExpand} />
       </header>
-      <div ref={bodyRef} className="peek__body">
+      <div ref={bodyRef} className="peek__body scroller">
         {issue ? <Body issue={issue} onExpand={onExpand} onClose={onClose} /> : error ? <IssueMissing error={error} className="peek__missing" /> : null}
       </div>
       <footer className="peek__footer">

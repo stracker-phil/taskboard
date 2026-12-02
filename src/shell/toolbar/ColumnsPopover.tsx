@@ -104,7 +104,7 @@ export function ColumnsPopover({ view, spaceProjectId, anchor, onClose }: Props)
         <Search size={13} strokeWidth={2} aria-hidden="true" />
         <input aria-label="Search fields" placeholder="Search fields" value={search} onChange={(e) => setSearch(e.target.value)} />
       </label>
-      <div className="columns-popover__body">
+      <div className="columns-popover__body scroller">
         {shownStandard.length > 0 && (
           <>
             <div className="popover__caps">Jira fields</div>
