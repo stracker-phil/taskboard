@@ -1,6 +1,7 @@
 //! The core Tauri commands: settings, key bindings and UI state, and the small OS helpers (links, the log
 //! folder) the page calls.
 
+use burrow_core::log_text::sanitize_log_text;
 use chrono::Utc;
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_opener::OpenerExt;
@@ -213,15 +214,6 @@ pub fn log_frontend_error(message: String) {
     log::error!(target: "frontend", "{}", sanitize_log_text(&message));
 }
 
-const MAX_LOGGED_BYTES: usize = 4096;
-
-/// Bounds page-supplied text and escapes line breaks, so it cannot flood the log or forge log lines.
-pub fn sanitize_log_text(text: &str) -> String {
-    text[..text.floor_char_boundary(MAX_LOGGED_BYTES)]
-        .replace('\n', "\\n")
-        .replace('\r', "\\r")
-}
-
 /// The system's double-click interval in milliseconds: how long a click on a row waits for a second one.
 #[tauri::command]
 pub fn double_click_ms() -> u32 {
@@ -249,25 +241,5 @@ mod tests {
         ] {
             assert_eq!(is_web_url(url), allowed, "{url}");
         }
-    }
-
-    #[test]
-    fn logged_text_is_cut_on_a_char_boundary() {
-        let text = format!("{}é", "a".repeat(MAX_LOGGED_BYTES - 1));
-        assert_eq!(sanitize_log_text(&text), "a".repeat(MAX_LOGGED_BYTES - 1));
-        assert_eq!(
-            sanitize_log_text(&"x".repeat(10_000)),
-            "x".repeat(MAX_LOGGED_BYTES)
-        );
-    }
-
-    #[test]
-    fn short_text_is_kept_whole() {
-        assert_eq!(sanitize_log_text("Something broke"), "Something broke");
-    }
-
-    #[test]
-    fn logged_text_escapes_line_breaks() {
-        assert_eq!(sanitize_log_text("a\nb\rc"), "a\\nb\\rc");
     }
 }

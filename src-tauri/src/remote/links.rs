@@ -1,10 +1,10 @@
 //! Follows a `taskboard://` link with what the command line does for the same request.
 
+use burrow_core::log_text::sanitize_log_text;
 use tauri::{AppHandle, Manager};
 
 use super::places;
 use crate::bus;
-use crate::commands::sanitize_log_text;
 use crate::error::AppResult;
 use crate::launch::{self, LaunchEvent};
 use crate::links::{Link, parse};

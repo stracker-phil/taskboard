@@ -3,8 +3,9 @@
 pub mod groups;
 mod sent;
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
+use burrow_core::paths::tilde;
 use chrono::{DateTime, Local};
 use tauri::{AppHandle, Manager, State};
 
@@ -24,15 +25,6 @@ fn local(utc: &str) -> String {
         |_| utc.to_string(),
         |at| at.with_timezone(&Local).format("%-d %b, %H:%M").to_string(),
     )
-}
-
-/// A path with the home folder as `~`, as Finder and the terminal show it.
-fn tilde(path: &Path, home: Option<&Path>) -> String {
-    match home.and_then(|home| path.strip_prefix(home).ok()) {
-        Some(rest) if rest.as_os_str().is_empty() => "~".into(),
-        Some(rest) => Path::new("~").join(rest).display().to_string(),
-        None => path.display().to_string(),
-    }
 }
 
 /// Settings → Status's groups, read now.
@@ -135,45 +127,6 @@ pub fn open_data_folder(app: AppHandle) -> AppResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    const HOME: &str = "/Users/sam.example";
-
-    #[test]
-    fn a_path_under_home_shows_with_a_tilde() {
-        let home = Path::new(HOME);
-        for (path, expected) in [
-            (
-                "/Users/sam.example/Library/Logs/Taskboard",
-                "~/Library/Logs/Taskboard",
-            ),
-            ("/Users/sam.example/notes.txt", "~/notes.txt"),
-        ] {
-            assert_eq!(tilde(Path::new(path), Some(home)), expected, "{path}");
-        }
-    }
-
-    #[test]
-    fn the_home_folder_itself_shows_as_a_bare_tilde() {
-        assert_eq!(tilde(Path::new(HOME), Some(Path::new(HOME))), "~");
-    }
-
-    #[test]
-    fn a_path_outside_home_stays_unchanged() {
-        let home = Path::new(HOME);
-        for path in [
-            "/Applications/Taskboard.app/Contents/MacOS/taskboard",
-            "/Users/sam.example2/Documents",
-            "/Users/other.example/Documents",
-        ] {
-            assert_eq!(tilde(Path::new(path), Some(home)), path, "{path}");
-        }
-    }
-
-    #[test]
-    fn a_path_stays_unchanged_without_a_home_folder() {
-        let path = "/Users/sam.example/Documents";
-        assert_eq!(tilde(Path::new(path), None), path);
-    }
 
     #[test]
     fn unreadable_time_text_is_returned_as_is() {

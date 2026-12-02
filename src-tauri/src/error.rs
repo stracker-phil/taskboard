@@ -3,6 +3,8 @@
 use serde::{Deserialize, Serialize, Serializer};
 use ts_rs::TS;
 
+use crate::store::json_file::SaveError;
+
 pub type AppResult<T> = Result<T, AppError>;
 
 /// Every error that crosses the Tauri boundary. Serialized as `{ kind, message, field? }` so the UI can
@@ -112,6 +114,12 @@ pub enum ErrorKind {
 
 impl From<std::io::Error> for AppError {
     fn from(e: std::io::Error) -> Self {
+        AppError::Io(e.to_string())
+    }
+}
+
+impl From<SaveError> for AppError {
+    fn from(e: SaveError) -> Self {
         AppError::Io(e.to_string())
     }
 }
@@ -239,6 +247,26 @@ mod tests {
             std::io::ErrorKind::PermissionDenied,
             "denied",
         ));
+        assert_eq!(err, AppError::Io("denied".into()));
+        assert_eq!(err.to_string(), "File error: denied");
+    }
+
+    #[test]
+    fn an_unreadable_save_target_converts_to_an_io_error_naming_the_path() {
+        let err = AppError::from(SaveError::Unreadable("/tmp/demo/settings.json".into()));
+        assert_eq!(err.kind(), ErrorKind::Io);
+        assert_eq!(
+            err.to_string(),
+            "File error: /tmp/demo/settings.json could not be read or moved aside, so it is not overwritten"
+        );
+    }
+
+    #[test]
+    fn a_save_io_error_converts_like_a_plain_io_error() {
+        let err = AppError::from(SaveError::Io(std::io::Error::new(
+            std::io::ErrorKind::PermissionDenied,
+            "denied",
+        )));
         assert_eq!(err, AppError::Io("denied".into()));
         assert_eq!(err.to_string(), "File error: denied");
     }

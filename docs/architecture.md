@@ -21,7 +21,7 @@ These rules hold everywhere in the code. Keep them when you change things.
 4. **Types are generated** ([ADR 0004](adr/0004-generated-ipc-types.md)). Every type crossing IPC derives
    `ts_rs::TS` and exports to `src/api/types.gen.ts` (camelCase). Never edit the generated file.
 5. **Panics unwind** ([ADR 0005](adr/0005-panic-unwind.md)). A bug fails one command, not the app. Locks
-   are taken with the poison-tolerant helpers in `lock.rs`.
+   are taken with the poison-tolerant helpers in `lock.rs` (Burrow's `lock`).
 6. **No color literal outside `src/styles/palettes/`** ([ADR 0007](adr/0007-color-palettes.md),
    [ADR 0009](adr/0009-a-scheme-per-system-mode.md)). A Vitest scan enforces it.
 7. **The look is native and light** ([ADR 0010](adr/0010-native-macos-look.md), [ux.md](ux.md)).
@@ -78,7 +78,8 @@ These rules hold everywhere in the code. Keep them when you change things.
 
 The config dir is `~/Library/Application Support/com.philippstracker.taskboard/` (debug:
 `….taskboard.debug/`). Settings, key bindings and window layout are small JSON files there, each a
-`JsonStore` over a `JsonFile`, as in Daybook: files 0600 in a 0700 folder, written atomically; a missing file
+`JsonStore` over a `JsonFile` (`store/json_file.rs` re-exports Burrow's `json_file` and `fs`; a `SaveError`
+becomes `AppError::Io`): files 0600 in a 0700 folder, written atomically; a missing file
 loads as defaults, unknown keys are ignored and a file that cannot be parsed is moved aside as
 `<name>.<timestamp>.corrupt`. A store saves a changed copy before it swaps it in.
 
@@ -122,9 +123,9 @@ src-tauri/
                              names sidebar levels and views; remote/places lists and opens them;
                              remote/links follows a taskboard:// link that links.rs parsed)
   src/events.rs state.rs     every event name; AppState
-  src/error.rs lock.rs       AppError (+ ErrorKind); poison-tolerant lock helpers
+  src/error.rs lock.rs       AppError (+ ErrorKind); poison-tolerant lock helpers (Burrow's `lock`)
   src/time.rs text.rs        stored timestamps (UTC text with milliseconds); HTML as plain text for search
-  src/store/                 JsonFile, JsonStore, settings/, keybindings, ui_state, modes (app-wide Me, bookmarks bar),
+  src/store/                 JsonFile (Burrow's), JsonStore, settings/, keybindings, ui_state, modes (app-wide Me, bookmarks bar),
                              places (each view's place)
   src/bus/                   the command bus
   src/db/                    the two SQLite files: open, migrate, read, the one write path
