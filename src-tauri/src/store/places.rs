@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::json_store::JsonStore;
-use crate::error::AppResult;
+use crate::error::{AppError, AppResult};
 
 /// Older places are dropped beyond this many views.
 const MAX_PLACES: usize = 200;
@@ -83,8 +83,11 @@ impl PlaceStore {
                 for (_, place) in places.views.values_mut() {
                     place.legacy_only_mine = false;
                 }
+                // The chips are never serialized, so the store would see no change and skip the save.
+                places.next += 1;
             })
             .await
+            .map_err(AppError::from)
     }
 
     /// Drops the places of views not in `existing` (`(list id, view id)`): ids are reused.
@@ -95,6 +98,7 @@ impl PlaceStore {
                 places.views.retain(|key, _| kept.contains(key));
             })
             .await
+            .map_err(AppError::from)
     }
 
     pub async fn set(&self, list_id: i64, view_id: i64, place: ViewPlace) -> AppResult<()> {
@@ -116,6 +120,7 @@ impl PlaceStore {
                 }
             })
             .await
+            .map_err(AppError::from)
     }
 }
 

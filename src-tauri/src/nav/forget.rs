@@ -4,7 +4,7 @@ use rusqlite::Connection;
 
 use super::NavStore;
 use crate::db::Db;
-use crate::error::AppResult;
+use crate::error::{AppError, AppResult};
 use crate::store::places::PlaceStore;
 
 impl NavStore {
@@ -22,6 +22,7 @@ impl NavStore {
                 saved.closed.retain(|at| has(at.list_id, at.view_id));
             })
             .await
+            .map_err(AppError::from)
     }
 }
 

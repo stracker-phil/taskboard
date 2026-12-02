@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::json_store::JsonStore;
-use crate::error::AppResult;
+use crate::error::{AppError, AppResult};
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, TS)]
 #[ts(export, export_to = "src/api/types.gen.ts")]
@@ -63,6 +63,7 @@ impl UiStateStore {
                 current.clone()
             })
             .await
+            .map_err(AppError::from)
     }
 
     /// Puts the search first, once; the oldest past `RECENT_SEARCHES` goes.
@@ -78,6 +79,7 @@ impl UiStateStore {
                 current.recent_searches.clone()
             })
             .await
+            .map_err(AppError::from)
     }
 
     pub async fn forget_search(&self, text: String) -> AppResult<Vec<String>> {
@@ -87,6 +89,7 @@ impl UiStateStore {
                 current.recent_searches.clone()
             })
             .await
+            .map_err(AppError::from)
     }
 }
 

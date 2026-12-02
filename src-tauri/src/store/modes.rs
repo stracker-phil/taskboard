@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::json_store::JsonStore;
-use crate::error::AppResult;
+use crate::error::{AppError, AppResult};
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq, TS)]
 #[ts(export, export_to = "src/api/types.gen.ts")]
@@ -52,6 +52,7 @@ impl ModesStore {
                 *modes
             })
             .await
+            .map_err(AppError::from)
     }
 }
 

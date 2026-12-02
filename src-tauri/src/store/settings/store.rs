@@ -4,7 +4,7 @@ use std::path::Path;
 
 use super::Settings;
 use super::notifications::old_notify_about;
-use crate::error::AppResult;
+use crate::error::{AppError, AppResult};
 use crate::store::json_store::JsonStore;
 
 pub const FILE_NAME: &str = "settings.json";
@@ -38,6 +38,7 @@ impl SettingsStore {
                 current.clone()
             })
             .await
+            .map_err(AppError::from)
     }
 }
 
@@ -160,14 +161,13 @@ mod tests {
 
     #[tokio::test]
     async fn each_appearance_round_trips_through_the_store_and_the_file() {
+        let dir = temp_config_dir();
+        let store = SettingsStore::open(dir.path());
         for (appearance, name) in [
-            (Appearance::System, "system"),
             (Appearance::Light, "light"),
             (Appearance::Dark, "dark"),
+            (Appearance::System, "system"),
         ] {
-            let dir = temp_config_dir();
-            let store = SettingsStore::open(dir.path());
-
             let saved = store
                 .edit(move |s| s.appearance = appearance)
                 .await
@@ -185,6 +185,30 @@ mod tests {
                     .unwrap();
             assert_eq!(file["appearance"], serde_json::json!(name), "{name}");
         }
+    }
+
+    #[tokio::test]
+    async fn an_edit_that_changes_nothing_writes_nothing() {
+        let fresh = temp_config_dir();
+        let store = SettingsStore::open(fresh.path());
+        store.edit(|_| {}).await.unwrap();
+        assert!(file_names(fresh.path()).is_empty());
+
+        let dir = temp_config_dir();
+        let store = SettingsStore::open(dir.path());
+        store
+            .edit(|s| s.appearance = Appearance::Dark)
+            .await
+            .unwrap();
+        let before = fs::read(dir.path().join(FILE_NAME)).unwrap();
+
+        store
+            .edit(|s| s.appearance = Appearance::Dark)
+            .await
+            .unwrap();
+
+        assert_eq!(fs::read(dir.path().join(FILE_NAME)).unwrap(), before);
+        assert_eq!(file_names(dir.path()), vec![FILE_NAME.to_string()]);
     }
 
     #[test]

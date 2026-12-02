@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use super::json_store::JsonStore;
-use crate::error::AppResult;
+use crate::error::{AppError, AppResult};
 
 /// `None` means the user unbound the command.
 pub type Keybindings = BTreeMap<String, Option<String>>;
@@ -34,6 +34,7 @@ impl KeybindingsStore {
                 bindings
             })
             .await
+            .map_err(AppError::from)
     }
 }
 

@@ -78,10 +78,10 @@ These rules hold everywhere in the code. Keep them when you change things.
 
 The config dir is `~/Library/Application Support/com.philippstracker.taskboard/` (debug:
 `….taskboard.debug/`). Settings, key bindings and window layout are small JSON files there, each a
-`JsonStore` over a `JsonFile` (`store/json_file.rs` re-exports Burrow's `json_file` and `fs`; a `SaveError`
-becomes `AppError::Io`): files 0600 in a 0700 folder, written atomically; a missing file
-loads as defaults, unknown keys are ignored and a file that cannot be parsed is moved aside as
-`<name>.<timestamp>.corrupt`. A store saves a changed copy before it swaps it in.
+`JsonStore` over a `JsonFile` (`store/json_store.rs` and `store/json_file.rs` re-export Burrow's `json_store`,
+`json_file` and `fs`; a `SaveError` becomes `AppError::Io`): files 0600 in a 0700 folder, written atomically; a
+missing file loads as defaults, unknown keys are ignored and a file that cannot be parsed is moved aside as
+`<name>.<timestamp>.corrupt`. A store saves a changed copy before it swaps it in; an unchanged value is not saved.
 
 Taskboard's data is two SQLite files ([data.md](data.md), [ADR 0019](adr/0019-two-sqlite-files-through-rusqlite.md)):
 `local.sqlite` holds the owner's setup (Spaces, filter lists, views, bookmarks); the Jira mirror is an in-memory
@@ -125,8 +125,8 @@ src-tauri/
   src/events.rs state.rs     every event name; AppState
   src/error.rs lock.rs       AppError (+ ErrorKind); poison-tolerant lock helpers (Burrow's `lock`)
   src/time.rs text.rs        stored timestamps (UTC text with milliseconds); HTML as plain text for search
-  src/store/                 JsonFile (Burrow's), JsonStore, settings/, keybindings, ui_state, modes (app-wide Me, bookmarks bar),
-                             places (each view's place)
+  src/store/                 JsonFile and JsonStore (Burrow's), settings/, keybindings, ui_state, modes (app-wide
+                             Me, bookmarks bar), places (each view's place)
   src/bus/                   the command bus
   src/db/                    the two SQLite files: open, migrate, read, the one write path
   migrations/local/ cache/   numbered SQL migrations per file
