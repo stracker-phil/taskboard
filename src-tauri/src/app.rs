@@ -5,6 +5,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use burrow_core::instance::InstanceLock;
+use tauri::webview::PageLoadEvent;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, WindowEvent};
 use tauri_plugin_deep_link::DeepLinkExt;
 
@@ -17,6 +18,7 @@ use crate::events::{
 use crate::handlers::handlers;
 use crate::ipc::{IpcMessage, TIMEOUT};
 use crate::issues::INLINE_IMAGE_SCHEME;
+use crate::launch::LaunchEvent;
 use crate::notify::{self, FinishedJobs, Notifier};
 use crate::state::AppState;
 use crate::sync::schedule::{Focus, start_schedule};
@@ -54,6 +56,11 @@ pub fn start(
                 });
             },
         )
+        .on_page_load(|webview, payload| {
+            if payload.event() == PageLoadEvent::Started && webview.label() == window::MAIN {
+                crate::launch::hold(webview.app_handle());
+            }
+        })
         .on_menu_event(|app, event| menu::clicked(app, event.id().as_ref()))
         .on_window_event(|window, event| {
             if let WindowEvent::Focused(focused) = event
@@ -80,7 +87,7 @@ pub fn start(
             give_spaces_their_lists(&state.db);
             carry_over_me_chips(app.handle(), &state);
             start_sync(app.handle(), &state);
-            take_initial(app.handle(), &state, initial);
+            take_initial(app.handle(), initial);
             #[cfg(debug_assertions)]
             apply_dev_frame(app);
             #[cfg(debug_assertions)]
@@ -140,12 +147,14 @@ fn clear_attachments(app: &AppHandle) {
 
 /// A launch for the page waits for it; a request (`taskboard open`, `go`) that started the app runs now, and
 /// its failure shows in the window, as no terminal waits for the answer.
-fn take_initial(app: &AppHandle, state: &AppState, initial: IpcMessage) {
+fn take_initial(app: &AppHandle, initial: IpcMessage) {
     if matches!(
         initial,
         IpcMessage::Activate { .. } | IpcMessage::Error { .. } | IpcMessage::Show { .. }
     ) {
-        state.launches.push(initial);
+        if let Some(event) = LaunchEvent::from_message(initial) {
+            crate::launch::send(app, event);
+        }
         return;
     }
     let app = app.clone();

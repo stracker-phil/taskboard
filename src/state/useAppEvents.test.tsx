@@ -4,7 +4,7 @@ import { registerPageCommands, shownToasts, useOverlay } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
-import { api } from "../api";
+import { api, type LaunchEvent } from "../api";
 import { installCommands } from "../commands";
 import { usePageAction } from "../commands/pageActions";
 import { emitEvent } from "../test/apiMock";
@@ -32,39 +32,94 @@ beforeEach(() => {
 const origin = { listId: 3, viewId: 7 };
 const key = narrowingKey(origin.listId, origin.viewId);
 
+const launch = (event: LaunchEvent) => act(async () => emitEvent(api, "launch", event));
+
 describe("useAppEvents launch events", () => {
-  it("selects the issue in its view with the peek closed and opens the Issue view over that origin", async () => {
-    mocked.takeLaunchEvents.mockResolvedValue([{ type: "openIssue", id: "DEMO-12", origin }]);
+  beforeEach(async () => {
+    mocked.navCurrent.mockResolvedValue(nav(origin));
+  });
+
+  it("asks Rust for the held launch events once the launch listener is registered", async () => {
+    const order: string[] = [];
+    mocked.listen.mockImplementationOnce(async (event) => {
+      order.push(`listen ${event}`);
+      return () => {};
+    });
+    mocked.launchListen.mockImplementationOnce(async () => void order.push("launchListen"));
 
     await mountEvents();
+    await waitFor(() => expect(mocked.launchListen).toHaveBeenCalled());
+
+    expect(order).toEqual(["listen launch", "launchListen"]);
+  });
+
+  it("selects the issue in its view with the peek closed and opens the Issue view over that origin", async () => {
+    await mountEvents();
+
+    await launch({ type: "openIssue", id: "DEMO-12", origin });
 
     await waitFor(() => expect(useStore.getState().issueView).toEqual({ origin, stack: ["DEMO-12"] }));
     expect(useStore.getState().places[key]).toMatchObject({ selectedId: "DEMO-12", peekOpen: false });
   });
 
-  it("takes launch events again when Rust signals a launch", async () => {
+  it("handles every launch event Rust emits, not only the first", async () => {
     await mountEvents();
-    mocked.takeLaunchEvents.mockResolvedValue([{ type: "openIssue", id: "DEMO-5", origin }]);
 
-    act(() => emitEvent(api, "launch", null));
-
+    await launch({ type: "openIssue", id: "DEMO-5", origin });
     await waitFor(() => expect(useStore.getState().issueView?.stack).toEqual(["DEMO-5"]));
+    await launch({ type: "search", text: "invoice" });
+
+    await waitFor(() => expect(useStore.getState().paletteText).toBe("invoice"));
+  });
+
+  it("finishes opening an issue before it handles the event that follows", async () => {
+    let release: (place: null) => void = () => {};
+    mocked.placeGet.mockReturnValue(new Promise((resolve) => (release = resolve)));
+    await mountEvents();
+
+    await launch({ type: "openIssue", id: "DEMO-12", origin });
+    await launch({ type: "search", text: "contact form" });
+    await act(async () => {});
+
+    expect(useStore.getState().paletteOpen).toBe(false);
+    expect(useStore.getState().issueView).toBeNull();
+
+    await act(async () => release(null));
+
+    await waitFor(() => expect(useStore.getState().paletteOpen).toBe(true));
+    expect(useStore.getState().issueView?.stack).toEqual(["DEMO-12"]);
+  });
+
+  it("shows a toast when a launch request fails and still handles the events after it", async () => {
+    mocked.navCurrent.mockRejectedValue({ kind: "io", message: "Disk full", code: null });
+    await mountEvents();
+
+    await launch({ type: "onlyMine", on: true });
+    await launch({ type: "search", text: "contact form" });
+
+    await waitFor(() => expect(shownToasts()).toMatchObject([{ kind: "error", message: "Launch request failed: Disk full" }]));
+    await waitFor(() => expect(useStore.getState().paletteText).toBe("contact form"));
+  });
+
+  it("ignores a launch event that arrives after the hook unmounted", async () => {
+    const view = await mountEvents();
+
+    view.unmount();
+    await launch({ type: "search", text: "contact form" });
+
+    expect(useStore.getState().paletteOpen).toBe(false);
   });
 
   describe("onlyMine", () => {
-    beforeEach(() => {
-      mocked.navCurrent.mockResolvedValue(nav(origin));
-    });
-
     it.each([
       { on: true, before: false, after: true },
       { on: false, before: true, after: false },
       { on: true, before: true, after: true },
     ])("sets the current view's Me chip to $after when on is $on and it was $before", async ({ on, before, after }) => {
       useStore.getState().setNarrowing(key, { me: before });
-      mocked.takeLaunchEvents.mockResolvedValue([{ type: "onlyMine", on }]);
-
       await mountEvents();
+
+      await launch({ type: "onlyMine", on });
 
       await waitFor(() => expect(useStore.getState().narrowings[key].me).toBe(after));
     });
@@ -74,35 +129,35 @@ describe("useAppEvents launch events", () => {
       { before: true, after: false },
     ])("flips the Me chip from $before to $after when on is null", async ({ before, after }) => {
       useStore.getState().setNarrowing(key, { me: before });
-      mocked.takeLaunchEvents.mockResolvedValue([{ type: "onlyMine", on: null }]);
-
       await mountEvents();
+
+      await launch({ type: "onlyMine", on: null });
 
       await waitFor(() => expect(useStore.getState().narrowings[key].me).toBe(after));
     });
 
     it("turns the Me chip on when on is null and the view has no draft and did not save it", async () => {
       mocked.viewsOf.mockResolvedValue([view({ id: origin.viewId, listId: origin.listId, onlyMine: false })]);
-      mocked.takeLaunchEvents.mockResolvedValue([{ type: "onlyMine", on: null }]);
-
       await mountEvents();
+
+      await launch({ type: "onlyMine", on: null });
 
       await waitFor(() => expect(useStore.getState().narrowings[key].me).toBe(true));
     });
 
     it("drafts Me off when on is null and the view saved it on", async () => {
       mocked.viewsOf.mockResolvedValue([view({ id: origin.viewId, listId: origin.listId, onlyMine: true })]);
-      mocked.takeLaunchEvents.mockResolvedValue([{ type: "onlyMine", on: null }]);
-
       await mountEvents();
+
+      await launch({ type: "onlyMine", on: null });
 
       await waitFor(() => expect(useStore.getState().narrowings[key].me).toBe(false));
     });
 
     it("saves nothing to the view, only drafts", async () => {
-      mocked.takeLaunchEvents.mockResolvedValue([{ type: "onlyMine", on: true }]);
-
       await mountEvents();
+
+      await launch({ type: "onlyMine", on: true });
 
       await waitFor(() => expect(useStore.getState().narrowings[key].me).toBe(true));
       expect(mocked.viewSetOnlyMine).not.toHaveBeenCalled();
@@ -110,9 +165,9 @@ describe("useAppEvents launch events", () => {
 
     it("changes nothing when navigation has no location", async () => {
       mocked.navCurrent.mockResolvedValue(nav(null));
-      mocked.takeLaunchEvents.mockResolvedValue([{ type: "onlyMine", on: true }]);
-
       await mountEvents();
+
+      await launch({ type: "onlyMine", on: true });
       await waitFor(() => expect(mocked.navCurrent).toHaveBeenCalled());
       await act(async () => {});
 
@@ -121,18 +176,18 @@ describe("useAppEvents launch events", () => {
   });
 
   it("opens the palette with the text of a search event", async () => {
-    mocked.takeLaunchEvents.mockResolvedValue([{ type: "search", text: "contact form" }]);
-
     await mountEvents();
+
+    await launch({ type: "search", text: "contact form" });
 
     await waitFor(() => expect(useStore.getState().paletteOpen).toBe(true));
     expect(useStore.getState().paletteText).toBe("contact form");
   });
 
   it("shows an error event as a toast", async () => {
-    mocked.takeLaunchEvents.mockResolvedValue([{ type: "error", message: "No such issue DEMO-404" }]);
-
     await mountEvents();
+
+    await launch({ type: "error", message: "No such issue DEMO-404" });
 
     await waitFor(() => expect(shownToasts()).toMatchObject([{ kind: "error", message: "No such issue DEMO-404" }]));
   });

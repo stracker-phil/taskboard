@@ -25,31 +25,40 @@ async function onlyMine(on: boolean | null) {
   setNarrowing(key, { me: !shown });
 }
 
-async function handleLaunchEvents(events: LaunchEvent[]) {
-  for (const event of events) {
-    if (event.type === "error") toast("error", event.message);
-    if (event.type === "openIssue") await openIssue(event.id, event.origin);
-    if (event.type === "onlyMine") await onlyMine(event.on);
-    if (event.type === "search") useStore.getState().setPaletteOpen(true, event.text);
-  }
+async function handleLaunchEvent(event: LaunchEvent) {
+  if (event.type === "error") toast("error", event.message);
+  if (event.type === "openIssue") await openIssue(event.id, event.origin);
+  if (event.type === "onlyMine") await onlyMine(event.on);
+  if (event.type === "search") useStore.getState().setPaletteOpen(true, event.text);
 }
 
-/** The main window's state from Rust: loads the window layout, takes the launch requests (now and on `launch`:
- *  errors, the command line's `open` and `me`, and `search` links),
- *  follows `toggle_sidebar` (the View menu and the `view:toggleSidebar` bus command) and runs the menus' page
- *  commands (`page_command`). */
+/** The main window's state from Rust: loads the window layout, handles launch requests in order (Rust holds
+ *  them until `launchListen`), follows `toggle_sidebar` (the View menu and the `view:toggleSidebar` bus command)
+ *  and runs the menus' page commands (`page_command`). */
 export function useAppEvents() {
   useEffect(() => {
     const { loadUiState, toggleSidebar } = useStore.getState();
-    const drainLaunches = () => api.takeLaunchEvents().then(handleLaunchEvents, (e) => toast("error", `Launch request failed: ${toAppError(e).message}`));
+    // A mount that is already cleaned up (StrictMode) neither handles requests nor asks for the held ones.
+    let mounted = true;
+    const failed = (e: unknown) => toast("error", `Launch request failed: ${toAppError(e).message}`);
+    // One request finishes before the next starts.
+    let handled = Promise.resolve();
+    const onLaunch = (event: LaunchEvent) => {
+      if (!mounted) return;
+      handled = handled.then(() => handleLaunchEvent(event)).catch(failed);
+    };
     void loadUiState();
-    void drainLaunches();
+    const launches = api.listen("launch", onLaunch);
+    launches.then(() => (mounted ? api.launchListen() : undefined)).catch(failed);
     const unlisten = [
-      api.listen("launch", () => void drainLaunches()),
+      launches,
       api.listen("toggle_sidebar", toggleSidebar),
       // A menu can't know the page's state: the command runs when its key would.
       api.listen("page_command", (id) => void runPageCommand(id)),
     ];
-    return () => unlisten.forEach((p) => void p.then((fn) => fn()).catch(() => {}));
+    return () => {
+      mounted = false;
+      unlisten.forEach((p) => void p.then((fn) => fn()).catch(() => {}));
+    };
   }, []);
 }

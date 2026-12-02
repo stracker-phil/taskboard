@@ -1,5 +1,5 @@
 // Re-exports the IPC types generated from Rust (`bun run types`); everything defined below is frontend-only.
-import type { IssuesChanged, JiraActivity, LocalChanged, Modes, Nav, Settings, SyncProgress, SyncState, UiState } from "./types.gen";
+import type { IssuesChanged, JiraActivity, LaunchEvent, LocalChanged, Modes, Nav, Settings, SyncProgress, SyncState, UiState } from "./types.gen";
 
 export type * from "./types.gen";
 
@@ -17,8 +17,8 @@ export interface AppInfo {
 
 /** Every event Rust emits (`src-tauri/src/events.rs`) with its payload. */
 export interface EventPayloads {
-  /** Launch requests are waiting; take them with `takeLaunchEvents`. */
-  launch: null;
+  /** A launch request; Rust holds them until the page calls `launchListen`. */
+  launch: LaunchEvent;
   /** The hidden main window was shown again (the Dock icon brought it back). */
   window_opened: null;
   /** Settings were saved, from any window. */

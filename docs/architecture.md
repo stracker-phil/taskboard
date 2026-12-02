@@ -67,8 +67,11 @@ These rules hold everywhere in the code. Keep them when you change things.
   starting or quitting waits up to `ipc::TIMEOUT` (5 s). The socket serves at most 32 clients at once and drops
   the rest; a line that is no known message is answered with `IpcError::unknown_request()` and logged by serde's
   error class only, never its text.
-- **Launch requests are pulled, not pushed.** Rust queues launch events and emits a bare `launch` event; the
-  page calls `take_launch_events`, so it can't miss the request that started the app.
+- **Launch requests wait for the page.** `launch.rs` sends each `LaunchEvent` through Burrow's `LaunchQueue`:
+  held until the page's `launch` listener is in place and it calls `launch_listen`, then emitted to the main
+  window in the order sent; later ones go straight through. A page that starts loading again (`on_page_load`
+  in `app.rs`) holds them until its next `launch_listen`. `state/useAppEvents.ts` handles them one after the
+  other, so the request that started the app is never missed.
 - **The window** is declared `visible: false` and shown by Rust, so `--hidden` never flashes it. Closing it
   hides it; the app keeps running (and syncing) until Quit, and the Dock icon brings it back
   ([ADR 0016](adr/0016-closing-the-window-keeps-the-app-running.md)). There is no tray, LaunchAgent or global
@@ -121,7 +124,8 @@ src-tauri/
   src/main.rs lib.rs         entry; identity (IDENTIFIER, APP_NAME, LINK_SCHEME), argv, then app::start
   src/app.rs handlers.rs     Tauri builder (the log plugins and navigation guard from Burrow); every registered
                              command (the install list)
-  src/commands.rs launch.rs  settings, key bindings, UI state, links, logs; launch events pulled by the page
+  src/commands.rs launch.rs  settings, key bindings, UI state, links, logs; launch events held for the page
+                             (Burrow's `launch`)
   src/instance.rs ipc/       socket handoff to the running app, instance lock (Burrow's `instance` and `ipc`, in
                              Taskboard's words); ipc/: the messages, `IpcError` and `TIMEOUT` (protocol.rs)
   src/cli/ remote/           the clap command line and its replies; the app's side of each request (remote/levels

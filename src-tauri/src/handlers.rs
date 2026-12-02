@@ -35,7 +35,7 @@ pub fn handlers() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         crate::issues::commands::attachment_download,
         crate::issues::commands::attachment_save_as,
         commands::log_frontend_error,
-        commands::take_launch_events,
+        commands::launch_listen,
         changes::issues_mark_seen,
         crate::activity::commands::issue_viewed,
         crate::activity::commands::issue_previewed,

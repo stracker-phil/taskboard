@@ -111,7 +111,7 @@ export function createApiMock(): Api {
     attachmentSaveAs: vi.fn().mockResolvedValue(true),
     inlineImageUrl: vi.fn((issueId: string, attachmentId: string) => `inline-image://localhost/${issueId}/${attachmentId}`),
     logError: done(),
-    takeLaunchEvents: vi.fn().mockResolvedValue([]),
+    launchListen: vi.fn().mockResolvedValue(undefined),
     runCommand: done(),
     connectionGet: vi.fn(async (): Promise<ConnectionView> => ({ connection: emptyConnection(), hasToken: false, expiry: { state: "fine" } })),
     connectionChangePermissions: vi.fn(async (): Promise<ChangeNotAllowed[]> => []),

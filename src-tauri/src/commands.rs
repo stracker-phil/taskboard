@@ -9,7 +9,6 @@ use tauri_plugin_opener::OpenerExt;
 use crate::error::{AppError, AppResult};
 use crate::events::{KEYBINDINGS_CHANGED_EVENT, announce_settings};
 use crate::jira::capability::{Capability, CapabilityRow, capability_rows};
-use crate::launch::LaunchEvent;
 use crate::lists::Viewer;
 use crate::look::Accent;
 use crate::state::AppState;
@@ -203,10 +202,10 @@ pub fn open_url(app: AppHandle, url: String) -> AppResult<()> {
         .map_err(|e| AppError::Io(e.to_string()))
 }
 
-/// The page listens: it takes what waited for it.
+/// The page's launch listener is in place: held requests reach it now, later ones at once.
 #[tauri::command]
-pub fn take_launch_events(state: State<'_, AppState>) -> Vec<LaunchEvent> {
-    state.launches.take_events()
+pub fn launch_listen(app: AppHandle) {
+    crate::launch::listen(&app);
 }
 
 #[tauri::command]

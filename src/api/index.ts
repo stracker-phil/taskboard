@@ -33,7 +33,6 @@ import type {
   GroupBy,
   FieldChoiceRow,
   Keybindings,
-  LaunchEvent,
   LinkTarget,
   SavedSearch,
   BulkOutcome,
@@ -116,7 +115,7 @@ export const api = {
   /** Where the webview loads an image attached to the issue for rich text; it fails to load when there is none (ADR 0042). */
   inlineImageUrl: (issueId: string, attachmentId: string) => `inline-image://localhost/${encodeURIComponent(issueId)}/${encodeURIComponent(attachmentId)}`,
   logError: (message: string) => invoke<void>("log_frontend_error", { message }),
-  takeLaunchEvents: () => invoke<LaunchEvent[]>("take_launch_events"),
+  launchListen: () => invoke<void>("launch_listen"),
   /** Runs a command of the Rust command bus by id (`app:settings`, `view:toggleSidebar`, …); rejects when it is unknown, disabled or fails. */
   runCommand: (id: string) => invoke<void>("run_command", { id }),
   /** The saved connection, whether a token is in the Keychain and when it runs out; never the token. */
