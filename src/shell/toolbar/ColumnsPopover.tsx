@@ -1,8 +1,7 @@
 import { Search } from "lucide-react";
 import { type RefObject, useState } from "react";
 import { api, type Column, type IssueOpening, type View } from "../../api";
-import { Popover } from "@burrow/ui";
-import { SegmentedControl } from "../../components/SegmentedControl";
+import { Popover, SegmentedControl } from "@burrow/ui";
 import { Toggle } from "../../components/Toggle";
 import { useSettings } from "../../queries/settings";
 import { useColumnsCatalogue } from "../../queries/views";

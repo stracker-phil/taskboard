@@ -1,6 +1,6 @@
 /** Shared controls for settings pages: inset groups of rows that apply their change right away. */
 import { createContext, useContext, useEffect, useId, useRef, type ReactNode } from "react";
-import { SegmentedControl, type SegmentedControlProps } from "../SegmentedControl";
+import { SegmentedControl, type SegmentedControlProps } from "@burrow/ui";
 
 /** The row or group Settings opens at; a new object per request, so opening it again reveals it again. */
 export interface RevealTarget {

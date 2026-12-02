@@ -11,7 +11,7 @@ import { resetStore } from "../../../state/store";
 import { settings } from "../../../test/settings";
 import { fieldSetting, space, spaceConfig } from "../../../test/spaces";
 import { teamCell, teamMatrix } from "../../../test/team";
-import { MenuHost } from "../../menu";
+import { MenuHost } from "@burrow/ui";
 import { Toasts } from "../../Toasts";
 import { ScrollTarget } from "../controls";
 import { SpaceSettings } from "./SpaceSettings";

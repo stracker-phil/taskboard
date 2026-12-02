@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { api, type PinItem } from "../api";
 import { InlineRename } from "../components/InlineRename";
 import { StatusSquare } from "../components/issue/StatusSquare";
-import { openContextMenu, openMenu, type MenuEntry } from "../components/menu";
+import { openContextMenu, openMenu, type MenuEntry } from "@burrow/ui";
 import { usePins } from "../queries/pins";
 import { useSidebar, useNavGo, useTabs } from "../queries/sidebar";
 import { useDragReorder } from "../shell/Sidebar/useDragReorder";

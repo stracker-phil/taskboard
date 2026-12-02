@@ -1,11 +1,10 @@
 import { ChevronsUpDown } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 import type { Style } from "../../api";
-import { useListGlide } from "@burrow/ui";
+import { openMenu, useListGlide } from "@burrow/ui";
 import { StatusPill } from "../issue/StatusPill";
 import { StatusSquare } from "../issue/StatusSquare";
 import { STYLE_NAMES, STYLE_ORDER } from "../issue/styleNames";
-import { openMenu } from "../menu";
 import { SearchField } from "./SearchField";
 
 export interface StyledStatus {

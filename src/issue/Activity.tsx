@@ -1,5 +1,6 @@
 import { CircleDot, Bookmark } from "lucide-react";
 import { Fragment } from "react";
+import { SegmentedControl } from "@burrow/ui";
 import { api, type ActivityFilter, type ActivityItem, type ChangeValue } from "../api";
 import { ACTIVITY_FILTERS } from "../commands/activityKeys";
 import { useShortcuts } from "../commands/useShortcuts";
@@ -162,13 +163,14 @@ export function Activity({ id }: { id: string }) {
       />
       <header className="activity__header">
         <h2>Activity</h2>
-        <div className="segmented" role="group" aria-label="Show">
-          {ACTIVITY_FILTERS.map((f) => (
-            <button key={f.id} type="button" className="segmented__btn" aria-pressed={filter === f.id} title={title(f.label, f.command)} onClick={() => setFilter(f.id)}>
-              {f.label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          label="Show"
+          options={ACTIVITY_FILTERS.map((f) => f.id)}
+          labels={Object.fromEntries(ACTIVITY_FILTERS.map((f) => [f.id, f.label]))}
+          titles={Object.fromEntries(ACTIVITY_FILTERS.map((f) => [f.id, title(f.label, f.command)]))}
+          value={filter}
+          onChange={setFilter}
+        />
       </header>
       <CommentBox key={id} issueId={id} />
       <div className="activity__list scroller">

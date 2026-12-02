@@ -2,7 +2,7 @@ import { api, type IssueChange, type Person } from "../api";
 import { Avatar } from "../components/issue/Avatar";
 import { PriorityFlag } from "../components/issue/PriorityFlag";
 import { StatusSquare } from "../components/issue/StatusSquare";
-import { openMenu, type MenuAt, type MenuEntry } from "../components/menu";
+import { openMenu, type MenuAt, type MenuEntry } from "@burrow/ui";
 import { attempt } from "../state/requests";
 import { toast } from "../components/Toasts";
 

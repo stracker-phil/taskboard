@@ -144,24 +144,6 @@
 .settings-empty { color: var(--settings-text-tertiary); }
 .settings-filter { flex: 1; min-width: 0; }
 
-/* The segmented control (Daybook's `SegmentedControl`): a fill track; the pressed segment a raised tile. */
-.segmented { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--settings-fill); }
-.segmented button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 24px;
-  padding: 0 12px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--settings-text);
-  white-space: nowrap;
-}
-.segmented button:active:not([aria-pressed="true"]) { background: var(--settings-fill); }
-.segmented button[aria-pressed="true"] { background: var(--control); box-shadow: var(--control-shadow); color: var(--text-strong); }
-.segmented button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus-ring-color); }
-
 /* Settings → Shortcuts */
 .settings-search {
   display: flex; align-items: center; gap: 6px; height: 28px; margin-bottom: 12px; padding: 0 8px; border-radius: 7px;

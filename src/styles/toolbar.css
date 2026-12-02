@@ -112,6 +112,8 @@
   height: 30px; padding: 0 8px; box-sizing: border-box; border: 1px solid var(--border-strong); border-radius: 7px;
   background: var(--panel-bg); color: var(--text); font: inherit; font-size: 13px;
 }
+/* The row's pop-up buttons wear the same outline as its fields, without the bezel's shadow. */
+.condition-row .popup-button:not(:focus-visible) { box-shadow: none; }
 .condition-row__field { width: 140px; }
 .condition-row__op { width: 132px; }
 .condition-row__value { flex: 1; min-width: 0; }

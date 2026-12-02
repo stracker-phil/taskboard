@@ -1,6 +1,6 @@
 import type { MouseEvent } from "react";
 import type { Style } from "../api";
-import type { MenuAt } from "../components/menu";
+import type { MenuAt } from "@burrow/ui";
 
 interface Issue {
   id: string;

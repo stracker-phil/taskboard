@@ -2,12 +2,11 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ConfirmHost } from "@burrow/ui";
+import { ConfirmHost, MenuHost } from "@burrow/ui";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, type ListNode, type Nav, type SidebarTree, type SpaceNode } from "../../api";
-import { MenuHost } from "../../components/menu";
 import { installCommands, useCommandKeys } from "../../commands";
 import { runPageAction } from "../../commands/pageActions";
 import { createQueryClient } from "../../queries/queryClient";

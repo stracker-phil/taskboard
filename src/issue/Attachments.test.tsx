@@ -1,12 +1,11 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { shownToasts } from "@burrow/ui";
+import { MenuHost, shownToasts } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
 import { api } from "../api";
-import { MenuHost } from "../components/menu";
 import { resetStore } from "../state/store";
 import { attachment } from "../test/issues";
 import { Attachments } from "./Attachments";

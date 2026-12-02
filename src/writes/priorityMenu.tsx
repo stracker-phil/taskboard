@@ -1,6 +1,6 @@
 import { api, type Priorities } from "../api";
 import { PriorityFlag } from "../components/issue/PriorityFlag";
-import { openMenu, type MenuAt, type MenuEntry } from "../components/menu";
+import { openMenu, type MenuAt, type MenuEntry } from "@burrow/ui";
 import { attempt } from "../state/requests";
 import { menuAnchor } from "./menuAnchor";
 import { runWrite } from "./runWrite";

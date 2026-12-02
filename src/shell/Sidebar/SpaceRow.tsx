@@ -4,7 +4,7 @@ import { useState, type HTMLAttributes, type MouseEvent } from "react";
 import { api, type SpaceNode } from "../../api";
 import { useShortcuts } from "../../commands/useShortcuts";
 import { InlineRename } from "../../components/InlineRename";
-import { openContextMenu } from "../../components/menu";
+import { confirm, openContextMenu } from "@burrow/ui";
 import { SpaceLookButton } from "../../components/SpaceLookButton";
 import { renameSpace } from "../../components/spaceUpdates";
 import { attempt } from "../../state/requests";
@@ -13,7 +13,6 @@ import { copyAppLink } from "../../views/list/useIssueActions";
 import { useTabs } from "../../queries/sidebar";
 import { useOpenInTab } from "../openInTab";
 import { useSelectedClick } from "./useSelectedClick";
-import { confirm } from "@burrow/ui";
 
 interface Props {
   space: SpaceNode;

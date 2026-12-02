@@ -3,7 +3,7 @@ import { type MouseEvent, useEffect } from "react";
 import type { Nav, Tab } from "../api";
 import { onSelectTab } from "../commands/tabKeys";
 import { useShortcuts } from "../commands/useShortcuts";
-import { openContextMenu } from "../components/menu";
+import { openContextMenu } from "@burrow/ui";
 import { useIssue } from "../queries/issues";
 import { useSidebar, useTabs, useViews } from "../queries/sidebar";
 import { useStore } from "../state/store";

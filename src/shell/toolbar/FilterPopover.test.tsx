@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, type ListConditions } from "../../api";
-import { MenuHost } from "../../components/menu";
+import { MenuHost } from "@burrow/ui";
 import { createQueryClient } from "../../queries/queryClient";
 import { narrowingKey } from "../../state/slices/narrowing";
 import { resetStore, useStore } from "../../state/store";
@@ -94,6 +94,16 @@ async function rowsOf(button: HTMLElement) {
   return rows;
 }
 
+/** The choice a pop-up button shows, without the hidden text that only sizes the button. */
+function shownChoice(button: HTMLElement) {
+  const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+  let text = "";
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (!node.parentElement?.closest('[aria-hidden="true"]')) text += node.textContent;
+  }
+  return text.trim();
+}
+
 /** Unticks High and ticks Low in the open value picker. */
 async function swapPriority(popover: HTMLElement) {
   await userEvent.click(within(popover).getByLabelText("Value"));
@@ -136,22 +146,22 @@ describe("FilterPopover", () => {
     it("shows each own condition as field, operator and value controls", async () => {
       const popover = await openFilter(FILTER_LIST);
 
-      expect(within(popover).getByLabelText("Field")).toHaveTextContent(/^Priority$/);
-      expect(within(popover).getByLabelText("Operator")).toHaveTextContent(/^is$/);
+      expect(shownChoice(within(popover).getByLabelText("Field"))).toBe("Priority");
+      expect(shownChoice(within(popover).getByLabelText("Operator"))).toBe("is");
       expect(within(popover).getByLabelText("Value")).toHaveTextContent("High");
     });
 
     it("shows a stored in condition as is, with all its values in the field", async () => {
       const popover = await openFilter(listConditions({ kind: "list", own: [{ field: "status", op: "in", value: ["3", "4"] }] }));
 
-      expect(within(popover).getByLabelText("Operator")).toHaveTextContent(/^is$/);
+      expect(shownChoice(within(popover).getByLabelText("Operator"))).toBe("is");
       expect(within(popover).getByLabelText("Value")).toHaveTextContent("In Progress, Done");
     });
 
     it("shows a stored not in condition as is not", async () => {
       const popover = await openFilter(listConditions({ kind: "list", own: [{ field: "status", op: "notIn", value: ["3", "4"] }] }));
 
-      expect(within(popover).getByLabelText("Operator")).toHaveTextContent(/^is not$/);
+      expect(shownChoice(within(popover).getByLabelText("Operator"))).toBe("is not");
     });
 
     it("drafts one condition with a list when a second status is ticked for is not", async () => {
@@ -653,7 +663,7 @@ describe("FilterPopover", () => {
 
       await userEvent.click(within(section(popover, LIST_SECTION)).getByRole("button", { name: "+ Add condition" }));
 
-      expect(within(popover).getByLabelText("Field")).toHaveTextContent(/^Status$/);
+      expect(shownChoice(within(popover).getByLabelText("Field"))).toBe("Status");
       expect(await fieldNames(popover)).not.toContain("Project");
     });
   });
@@ -675,7 +685,7 @@ describe("FilterPopover", () => {
     it("shows its name selected in a list condition that already uses it", async () => {
       const popover = await openFilter(listConditions({ kind: "list", own: [{ field: REVIEW_NOTES.id, op: "contains", value: "pricing" }] }));
 
-      expect(within(section(popover, LIST_SECTION)).getByLabelText("Field")).toHaveTextContent("Review notes");
+      expect(shownChoice(within(section(popover, LIST_SECTION)).getByLabelText("Field"))).toBe("Review notes");
       expect(within(popover).getByLabelText("Value")).toHaveValue("pricing");
     });
 
@@ -683,7 +693,7 @@ describe("FilterPopover", () => {
       const popover = await openFilter(listConditions({ kind: "list", own: [HIGH_PRIORITY], view: [{ field: REVIEW_NOTES.id, op: "contains", value: "pricing" }] }));
 
       const viewField = within(section(popover, VIEW_SECTION)).getByLabelText("Field");
-      expect(viewField).toHaveTextContent("Review notes");
+      expect(shownChoice(viewField)).toBe("Review notes");
       expect(await rowsOf(viewField)).toContain("Review notes");
       expect(await rowsOf(within(section(popover, LIST_SECTION)).getByLabelText("Field"))).not.toContain("Review notes");
     });
@@ -697,7 +707,7 @@ describe("FilterPopover", () => {
 
       const popover = await openFilter(listConditions({ kind: "list", own: [IN_PROGRESS] }), 21);
 
-      expect(within(popover).getByLabelText("Field")).toHaveTextContent("Status of 21");
+      expect(shownChoice(within(popover).getByLabelText("Field"))).toBe("Status of 21");
     });
   });
 
@@ -707,8 +717,8 @@ describe("FilterPopover", () => {
 
       const list = section(popover, LIST_SECTION);
       const own = section(popover, VIEW_SECTION);
-      expect(within(list).getByLabelText("Field")).toHaveTextContent("Priority");
-      expect(within(own).getByLabelText("Field")).toHaveTextContent("Due date");
+      expect(shownChoice(within(list).getByLabelText("Field"))).toBe("Priority");
+      expect(shownChoice(within(own).getByLabelText("Field"))).toBe("Due date");
       expect(within(list).getByRole("button", { name: "+ Add condition" })).toBeInTheDocument();
       expect(within(own).getByRole("button", { name: "+ Add condition" })).toBeInTheDocument();
     });
@@ -784,7 +794,7 @@ describe("FilterPopover", () => {
 
         expect(within(popover).queryByRole("group", { name: LIST_SECTION })).not.toBeInTheDocument();
         expect(within(popover).getAllByRole("button", { name: "+ Add condition" })).toHaveLength(1);
-        expect(within(section(popover, VIEW_SECTION)).getByLabelText("Field")).toHaveTextContent("Due date");
+        expect(shownChoice(within(section(popover, VIEW_SECTION)).getByLabelText("Field"))).toBe("Due date");
 
         await userEvent.click(within(popover).getByRole("button", { name: "Remove condition" }));
 
@@ -818,7 +828,7 @@ describe("FilterPopover", () => {
       const popover = await openFilter(VIEWED);
 
       const page = section(popover, THIS_PAGE);
-      expect(within(page).getByLabelText("Field")).toHaveTextContent("Last view");
+      expect(shownChoice(within(page).getByLabelText("Field"))).toBe("Last view");
       expect(within(page).getByLabelText("Field")).toBeDisabled();
       expect(within(page).queryByRole("button", { name: "Remove condition" })).not.toBeInTheDocument();
       expect(within(page).queryByRole("button", { name: "+ Add condition" })).not.toBeInTheDocument();
@@ -855,7 +865,7 @@ describe("FilterPopover", () => {
       await pick(within(section(popover, THIS_PAGE)).getByLabelText("Operator"), "in last");
 
       expect(mocked.listSetWindow).toHaveBeenCalledWith(21, "withinLastDays", 1);
-      expect(within(section(popover, THIS_PAGE)).getByLabelText("Operator")).toHaveTextContent(/^in last$/);
+      expect(shownChoice(within(section(popover, THIS_PAGE)).getByLabelText("Operator"))).toBe("in last");
     });
 
     it("keeps the span when days switch to hours: 2 days become 48 hours", async () => {

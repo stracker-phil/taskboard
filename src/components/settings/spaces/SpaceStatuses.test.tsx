@@ -9,7 +9,7 @@ import { api, type StatusStyleRow } from "../../../api";
 import { createQueryClient } from "../../../queries/queryClient";
 import { resetStore } from "../../../state/store";
 import { statusStyle } from "../../../test/issues";
-import { MenuHost } from "../../menu";
+import { MenuHost } from "@burrow/ui";
 import { Toasts } from "../../Toasts";
 import { SpaceStatuses } from "./SpaceStatuses";
 

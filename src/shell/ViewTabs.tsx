@@ -2,13 +2,12 @@ import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { api, type Layout, type View } from "../api";
 import { usePageAction } from "../commands/pageActions";
 import { useShortcuts } from "../commands/useShortcuts";
-import { useGlide } from "@burrow/ui";
+import { confirm, type MenuEntry, openContextMenu, openMenu, useGlide } from "@burrow/ui";
 import { usePaletteMenu } from "../palette/menus";
 import { usePinDefault } from "../pins/PinPopover";
 import { pinOf, usePins } from "../queries/pins";
 import { onSelectView } from "../commands/viewKeys";
 import { LookPopover } from "../components/look/LookPopover";
-import { openContextMenu, openMenu, type MenuEntry } from "../components/menu";
 import { useDragReorder } from "./Sidebar/useDragReorder";
 import { useNavGo, useTabs, useViews } from "../queries/sidebar";
 import { attempt } from "../state/requests";
@@ -16,7 +15,6 @@ import { copyAppLink } from "../views/list/useIssueActions";
 import { LAYOUT_ORDER, LAYOUTS, LayoutTile } from "./viewLayouts";
 import { ViewTab } from "./ViewTab";
 import { ViewCount } from "./ViewCount";
-import { confirm } from "@burrow/ui";
 
 /** The level's view tabs (layout tile and name), "+ View", and ⌘1–⌘9 for the nth tab. */
 export function ViewTabs({ listId, viewId }: { listId: number; viewId: number }) {

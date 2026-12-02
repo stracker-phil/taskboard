@@ -2,13 +2,12 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { shownToasts } from "@burrow/ui";
+import { MenuHost, shownToasts } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
 import { api, type Behaviour } from "../api";
 import { installCommands } from "../commands";
-import { MenuHost } from "../components/menu";
 import { createQueryClient } from "../queries/queryClient";
 import { resetStore } from "../state/store";
 import { issueDetail } from "../test/issues";

@@ -1,6 +1,6 @@
 import type { MenuCommand } from "../api";
 import { acceleratorLabel, allCommands, bindingFor, bindingLabel, getCommand, type Command } from "../commands/registry";
-import type { MenuEntry, MenuItem } from "../components/menu";
+import type { MenuEntry, MenuItem } from "@burrow/ui";
 import { settingsPages, type SettingsPage } from "../registry/settingsPages";
 import { runBusCommand } from "../state/requests";
 import { paletteMenus } from "./menus";

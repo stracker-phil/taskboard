@@ -3,7 +3,7 @@ import { api, type MeRuleEdit, type Settings } from "../../api";
 import { ruleKey, ruleLabel } from "../../meMode/rules";
 import { useMeUserFields } from "../../queries/views";
 import { attempt } from "../../state/requests";
-import { openMenu } from "../menu";
+import { openMenu } from "@burrow/ui";
 import { Group, Row, SwitchInput } from "./controls";
 
 export function MeModeGroup({ settings }: { settings: Settings }) {

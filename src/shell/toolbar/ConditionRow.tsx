@@ -1,7 +1,7 @@
 import { X } from "lucide-react";
 import { useId, useState } from "react";
 import type { Condition, FilterField, FilterOptions, Op } from "../../api";
-import { PopUpButton } from "../../components/menu/PopUpButton";
+import { PopUpButton } from "@burrow/ui";
 import { choicesFor, DEFAULT_DAYS, newCondition, OP_NAMES, opsFor, pickedValues, shownOp, startValue, takesDays, takesKeys, takesList, takesNoValue, withValues } from "./conditionEditing";
 import { KeysInput } from "./KeysInput";
 import { ValuePicker } from "./ValuePicker";

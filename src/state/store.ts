@@ -1,6 +1,5 @@
 import { create, type StoreApi } from "zustand";
 import { commentDraftsSlice, type CommentDraftsSlice } from "./slices/commentDrafts";
-import { menuSlice, type MenuSlice } from "./slices/menu";
 import { narrowingSlice, type NarrowingSlice } from "./slices/narrowing";
 import { paletteSlice, type PaletteSlice } from "./slices/palette";
 import { issueViewSlice, type IssueViewSlice } from "./slices/issueView";
@@ -13,7 +12,7 @@ import { uiSlice, type UiSlice } from "./slices/ui";
 export { fail } from "./requests";
 
 /** Every slice's members; modules add theirs with `declare module "../state/store" { interface Store { … } }`. */
-export interface Store extends UiSlice, NarrowingSlice, PlacesSlice, PickedSlice, SpaceSheetSlice, IssueViewSlice, PaletteSlice, MenuSlice, CommentDraftsSlice, IssueFormSlice {}
+export interface Store extends UiSlice, NarrowingSlice, PlacesSlice, PickedSlice, SpaceSheetSlice, IssueViewSlice, PaletteSlice, CommentDraftsSlice, IssueFormSlice {}
 
 type SetStore = StoreApi<Store>["setState"];
 type GetStore = StoreApi<Store>["getState"];
@@ -47,6 +46,5 @@ registerSlice(pickedSlice);
 registerSlice(spaceSheetSlice);
 registerSlice(issueViewSlice);
 registerSlice(paletteSlice);
-registerSlice(menuSlice);
 registerSlice(commentDraftsSlice);
 registerSlice(issueFormSlice);

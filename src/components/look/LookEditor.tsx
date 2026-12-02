@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
+import { SegmentedControl } from "@burrow/ui";
 import { BufferedInput } from "../settings/fields";
 import { LIST_ICONS, lineIcon } from "./icons";
 import { type Look, Tile } from "./Tile";
@@ -21,6 +22,8 @@ export const TILE_COLORS = [
 ] as const;
 
 type Kind = "icons" | "glyph";
+const KINDS: readonly Kind[] = ["icons", "glyph"];
+const KIND_NAMES: Record<Kind, string> = { icons: "Icon", glyph: "Letter or emoji" };
 
 interface Props {
   look: Look;
@@ -37,14 +40,7 @@ export function LookEditor({ look, fallback, colorOptional = false, onChange }: 
     <div className="look-editor">
       <div className="look-editor__head">
         <Tile icon={look.icon} color={look.color ?? (colorOptional ? null : "1")} fallback={fallback} size={32} />
-        <div className="segmented" role="group" aria-label="Icon kind">
-          <button type="button" aria-pressed={kind === "icons"} onClick={() => setKind("icons")}>
-            Icon
-          </button>
-          <button type="button" aria-pressed={kind === "glyph"} onClick={() => setKind("glyph")}>
-            Letter or emoji
-          </button>
-        </div>
+        <SegmentedControl<Kind> label="Icon kind" options={KINDS} labels={KIND_NAMES} value={kind} onChange={setKind} />
         <button type="button" className="link-btn look-editor__reset" disabled={look.icon === null} onClick={() => onChange({ ...look, icon: null })}>
           Reset
         </button>

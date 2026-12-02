@@ -2,7 +2,7 @@ import { DEFAULT_LIST_ICON } from "../../components/look/icons";
 import { type HTMLAttributes, type MouseEvent, useState } from "react";
 import { api, type ListNode, type SpaceNode } from "../../api";
 import { InlineRename } from "../../components/InlineRename";
-import { openContextMenu } from "../../components/menu";
+import { confirm, openContextMenu } from "@burrow/ui";
 import { LookButton } from "../../components/look/LookButton";
 import { Tile } from "../../components/look/Tile";
 import { usePinOf } from "../../queries/pins";
@@ -14,7 +14,6 @@ import { useSelectedClick } from "./useSelectedClick";
 import { DropLine } from "./DropLine";
 import { ListCount } from "./ListCount";
 import { useDragReorder } from "./useDragReorder";
-import { confirm } from "@burrow/ui";
 
 export const NEW_LIST_NAME = "New filter list";
 

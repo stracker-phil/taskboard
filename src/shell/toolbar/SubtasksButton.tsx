@@ -1,7 +1,7 @@
 import type { Ref } from "react";
 import type { SubtaskMode } from "../../api";
 import { SubtaskIcon } from "../../components/issue/SubtaskIcon";
-import { openMenu, type MenuEntry } from "../../components/menu";
+import { openMenu, type MenuEntry } from "@burrow/ui";
 
 const MODES: { mode: SubtaskMode; text: string; hint: string }[] = [
   { mode: "hidden", text: "Hide subtasks", hint: "Matching issues only" },

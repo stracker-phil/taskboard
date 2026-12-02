@@ -1,6 +1,6 @@
 import { api, type TransitionOption } from "../api";
 import { StatusSquare } from "../components/issue/StatusSquare";
-import { openMenu, type MenuAt, type MenuEntry, type MenuItem } from "../components/menu";
+import { openMenu, type MenuAt, type MenuEntry, type MenuItem } from "@burrow/ui";
 import { attempt } from "../state/requests";
 import { menuAnchor } from "./menuAnchor";
 import { runWrite } from "./runWrite";

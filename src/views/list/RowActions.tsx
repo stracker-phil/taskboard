@@ -1,7 +1,7 @@
 import { Copy, ExternalLink, Bookmark } from "lucide-react";
 import type { MouseEvent } from "react";
 import { useShortcuts } from "../../commands/useShortcuts";
-import type { MenuAt } from "../../components/menu";
+import type { MenuAt } from "@burrow/ui";
 
 export interface RowActionHandlers {
   copyKey: (key: string) => void;

@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, type Person } from "../../api";
-import { MenuHost } from "../../components/menu";
+import { MenuHost } from "@burrow/ui";
 import { createQueryClient } from "../../queries/queryClient";
 import { resetStore } from "../../state/store";
 import { ALEX, SAM } from "../../test/issues";

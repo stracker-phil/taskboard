@@ -4,7 +4,7 @@ import { copyWithToast } from "../../lib/clipboard";
 import { browseUrl } from "../../lib/jiraLinks";
 import { useConnection } from "../../queries/settings";
 import { attempt } from "../../state/requests";
-import type { MenuAt } from "../../components/menu";
+import type { MenuAt } from "@burrow/ui";
 import { runWrite } from "../../writes/runWrite";
 import { useJiraChange } from "../../writes/useJiraChanges";
 import { openStatusMenu } from "../../writes/statusMenu";

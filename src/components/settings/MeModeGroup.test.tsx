@@ -2,7 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { shownToasts } from "@burrow/ui";
+import { MenuHost, shownToasts } from "@burrow/ui";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
@@ -10,7 +10,6 @@ import { api, type MeRule } from "../../api";
 import { createQueryClient } from "../../queries/queryClient";
 import { resetStore } from "../../state/store";
 import { behaviour, settings } from "../../test/settings";
-import { MenuHost } from "../menu";
 import { MeModeGroup } from "./MeModeGroup";
 
 const mocked = vi.mocked(api, true);

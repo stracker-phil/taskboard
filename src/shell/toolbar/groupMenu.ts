@@ -1,5 +1,5 @@
 import type { GroupBy, Sort, SortBy } from "../../api";
-import type { MenuEntry } from "../../components/menu";
+import type { MenuEntry } from "@burrow/ui";
 
 export const GROUP_NAMES: Record<GroupBy, string> = {
   status: "Status",

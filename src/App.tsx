@@ -1,10 +1,9 @@
 import { useEffect } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useCommandKeys } from "./commands";
-import { MenuHost } from "./components/menu";
+import { ConfirmHost, MenuHost, TooltipHost, trackWindowFocus } from "@burrow/ui";
 import { Toasts } from "./components/Toasts";
 import { useErrorToasts } from "./lib/useErrorToasts";
-import { ConfirmHost, TooltipHost, trackWindowFocus } from "@burrow/ui";
 import { queryClient } from "./queries/queryClient";
 import { useAppearance } from "./lib/theme";
 import { useShownSpaceAccent } from "./shell/useShownSpaceAccent";

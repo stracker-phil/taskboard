@@ -646,14 +646,16 @@ a button. Only descriptions, comment bodies, bookmark reasons and empty-state te
 
 Every context menu and every pop-up button (Group, "…", "+ View", the pickers in Space settings) is one in-app
 menu ([ADR 0034](adr/0034-menus-are-drawn-in-the-page.md)); only the app's menu bar is native.
-`openMenu(entries, at, label)` or, for a right-click, `openContextMenu(e, entries, label)` from
-`components/menu` asks the store (`state/slices/menu.ts`); `MenuHost`, mounted once per window, draws it.
+`openMenu(entries, at, label)` or, for a right-click, `openContextMenu(e, entries, label)` from @burrow/ui
+asks for it; @burrow/ui's `MenuHost`, mounted once per window (`App.tsx`, `windows/settings/SettingsApp.tsx`),
+draws it with @burrow/ui's `menu.css`.
 
-- **Look**: the popover panel (12px radius, `--border`, `--shadow-popover`, 6px padding), rising in. Rows 30
-  high, 7px radius, 13px `--text`, an optional 18px leading icon or tile, the label, an optional hint or key
-  (12px `--text-muted`) and at the right a check (the current choice) or › (a submenu). The highlighted row takes
-  `--hover-bg`, a disabled one `--text-faint`, a destructive one (Delete, Stop tracking) `--danger-text`. A caps
-  caption (`popover__caps`) starts a group, a hairline separates groups.
+- **Look**: the popover panel (`--radius-lg`, `--border`, `--shadow-popover`, 6px padding), rising in. Rows
+  `--menu-row-h` high, `--radius-sm`, `--text`; in a menu with choices a check column first (the current choice
+  checked), then an optional 18px leading icon or tile, the label, an optional hint or key (`--text-muted`) and
+  › for a submenu. The highlighted row is filled with the accent (`--menu-highlight`, @burrow/ui's default), a
+  disabled one `--text-muted`, a destructive one (Delete, Stop tracking) `--danger-text`. A caption
+  (`menu__caption`) starts a group, a hairline separates groups.
 - **Placement** (@burrow/ui's `place`): a right-click's menu opens at the mouse, a button's under
   the button, a submenu beside its row; each flips to the other side when the window has no room and then
   shifts inside it, 6px from the edges.
@@ -662,16 +664,17 @@ menu ([ADR 0034](adr/0034-menus-are-drawn-in-the-page.md)); only the app's menu 
   second press on a menu's button closes it.
 - **Keys**: ↑ ↓ (wrapping), Home and End move through the enabled rows, ↩ or Space runs one, typing a letter
   jumps to the next row starting with it; → opens a submenu (hovering does too), ← closes it. A menu opened
-  from a button or a key starts on its first row. The command keys stay off while a menu has the focus.
+  from a button starts on its checked row, or its first without one. The command keys stay off while a menu has the focus.
 - **Roles**: `menu` and `menuitem`; a choice is `menuitemradio` (`menuitemcheckbox` for an on/off one) with
   `aria-checked`; a caption's rows are a `group` named by it; disabled rows are `aria-disabled`.
 - **Search**: a menu of many similar choices (the status and assignee menus) opens with a search field on top,
   focused (`openMenu(…, { search })`): typing narrows the rows to those containing the text (ignoring case, captions
   kept with their rows), the first match highlighted; ↑ ↓ move, ↩ runs the highlighted row, Esc closes. "No match
   for …" when nothing fits. The panel keeps the width it opened with.
-- **Pop-up buttons** (`components/menu/PopUpButton`) replace `<select>`: the current choice and a chevron
+- **Pop-up buttons** (@burrow/ui's `PopUpButton`) replace `<select>`: the current choice and a chevron
   (the filter's field and operator); its menu lists every choice with the current one checked, and the field
-  menu of a long list gets a search field. The container sets its width, so a choice never resizes it. Inside a
+  menu of a long list gets a search field. The condition row sets their widths (`condition-row__field`,
+  `condition-row__op`), so a choice never resizes them. Inside a
   popover, Escape and a press outside close the open menu first and leave the popover open (the menu layer joins
   @burrow/ui's overlay registry, which every sheet and popover consults).
 - **Choices are inline**: a short set of choices is a captioned group with the current one checked (the view
@@ -844,7 +847,7 @@ low strength), and both pass the same contrast checks.
 
 | Group | Tokens | Light |
 |---|---|---|
-| Surfaces | `--window-bg`, `--panel-bg`, `--panel-subtle-bg` (popover footers), `--fill-subtle` (key hints, tracks), `--fill-hover`, `--segmented-bg`, `--scrim` | `#EDEDEF`, white, `#FAFAFA`, `#F4F4F5`, `#E4E4E8`, `#EEEEF1`, black 38% |
+| Surfaces | `--window-bg`, `--panel-bg`, `--panel-subtle-bg` (popover footers), `--fill-subtle` (key hints, tracks), `--fill-hover`, `--scrim` | `#EDEDEF`, white, `#FAFAFA`, `#F4F4F5`, `#E4E4E8`, black 38% |
 | Text | `--text`, `--text-strong-body`, `--text-secondary`, `--text-tertiary`, `--text-muted`, `--text-faint` (decorative glyphs only), `--danger-text` (destructive menu rows), `--text-on-accent`, `--link`, `--link-hover` | zinc 900 → 400, white, blue 700, blue 900 |
 | Lines | `--border` (controls, the tree guide), `--border-strong` (selects, dashed adds), `--hairline` (section edges), `--row-hairline` (between rows), `--card-border` | `#E4E4E7`, `#D4D4D8`, `#EDEDF0`, `#F1F1F3`, `#E9E9EC` |
 | Accent | `--accent`, `--accent-text`, `--selection-bg`/`--selection-text`, `--accent-soft-bg`/`-border`/`-text`, `--button-primary-bg`/`-text`, `--spinner-track`, `--focus-ring`, `--focus-ring-color` (keyboard focus, accent 45%) | blue 600, blue 700, `#E3EBFD`, … |

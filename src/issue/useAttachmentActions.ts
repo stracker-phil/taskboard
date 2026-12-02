@@ -1,6 +1,6 @@
 import { useRef, useState, type MouseEvent } from "react";
 import { api } from "../api";
-import { openContextMenu } from "../components/menu";
+import { openContextMenu } from "@burrow/ui";
 import { attempt } from "../state/requests";
 import { toast } from "../components/Toasts";
 

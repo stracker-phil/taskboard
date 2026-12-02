@@ -1,6 +1,6 @@
 import type { ListNode } from "../../api";
 import { Tile } from "../../components/look/Tile";
-import { openContextMenu } from "../../components/menu";
+import { openContextMenu } from "@burrow/ui";
 import { attempt } from "../../state/requests";
 import { api } from "../../api";
 import { useShortcuts } from "../../commands/useShortcuts";

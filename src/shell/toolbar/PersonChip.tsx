@@ -1,7 +1,7 @@
 import { Users } from "lucide-react";
 import type { Person } from "../../api";
 import { Avatar } from "../../components/issue/Avatar";
-import { openMenu, type MenuAt, type MenuEntry } from "../../components/menu";
+import { openMenu, type MenuAt, type MenuEntry } from "@burrow/ui";
 import { useRequestNarrowing, useViewPeople } from "../../queries/views";
 
 interface Props {

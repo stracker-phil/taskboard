@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { GroupBy, Sort } from "../../api";
-import type { MenuEntry, MenuItem } from "../../components/menu";
+import type { MenuEntry, MenuItem } from "@burrow/ui";
 import { groupMenu } from "./groupMenu";
 
 const entriesOf = (entries: MenuEntry[]) => entries.filter((e): e is MenuItem => e !== "separator" && !("caption" in e));

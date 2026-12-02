@@ -1,5 +1,5 @@
 import { type RefObject, useEffect, useRef } from "react";
-import type { MenuEntry } from "../components/menu";
+import type { MenuEntry } from "@burrow/ui";
 
 /** A part of the page's own menus the palette lists, e.g. the toolbar's grouping or a view tab's menu. */
 export interface PaletteMenu {

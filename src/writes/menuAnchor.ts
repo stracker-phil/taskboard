@@ -1,4 +1,4 @@
-import type { MenuAt } from "../components/menu";
+import type { MenuAt } from "@burrow/ui";
 
 /** Where a key opens an issue's menu: under the first of its `attribute` buttons or cells that is in sight, else
  *  under its row or card, else near the top of the window. A cell hidden under the Preview isn't in sight. */
