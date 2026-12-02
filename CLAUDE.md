@@ -1,8 +1,8 @@
 # Taskboard
 
 The owner's task and project manager for macOS: a local-first Jira Cloud client that mirrors the owner's
-issues into memory and shows them in a fast ClickUp-style UI; the few changes it makes go to Jira first. The spec, the mockup and the
-step plan live in `docs/plan/` (gitignored); build only what the current step asks for.
+issues into memory and shows them in a fast ClickUp-style UI; the few changes it makes go to Jira first. The plans of
+work in progress or pending live in `docs/plan/` (gitignored); build only what the current step asks for.
 
 Taskboard is part of the owner's family of macOS apps and inherits its architecture, process and look from the
 family catalog (the `burrow:app-blueprint` skill from the Burrow plugin, `../burrow`). The sibling apps:
@@ -31,8 +31,9 @@ Read them; never write to them. Taskboard differs only where its job differs; ea
 - UI changes follow `docs/ux.md` and `.claude/rules/stable-controls.md`.
 - Demo data only: code, docs, tests, commits and screenshots never contain the owner's real data
   (`.claude/rules/demo-data.md`). The debug build runs on its own data folder with the demo seed.
-- The implementation plan lives in `docs/plan/` (gitignored). Work one step per session; set its status from
-  PENDING to DONE when it is committed.
+- The implementation plan lives in `docs/plan/` (gitignored), only for work in progress or pending: delete a
+  plan once all its steps are done. Work one step per session; set its status from PENDING to DONE when it is
+  committed.
 - Changes to the family catalog go through the owner (`burrow:app-blueprint`, mode `record`); never edit it from here.
 
 ## Docs
