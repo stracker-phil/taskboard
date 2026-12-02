@@ -5,8 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
 import { api } from "../api";
-import { installCommands, useCommandKeys } from ".";
-import { allCommands } from "./registry";
+import { listPageCommands } from "@burrow/ui";
+import { BUS_TWINS, installCommands, useCommandKeys } from ".";
 import { onSelectView } from "./viewKeys";
 
 const mocked = vi.mocked(api, true);
@@ -28,7 +28,7 @@ beforeEach(() => {
 
 describe("page commands", () => {
   it("registers view.select.1 to view.select.9 on ⌘1 to ⌘9", () => {
-    const select = allCommands().filter((c) => c.id.startsWith("view.select."));
+    const select = listPageCommands().filter((c) => c.id.startsWith("view.select."));
 
     expect(select.map((c) => [c.id, c.defaultBinding])).toEqual(
       Array.from({ length: 9 }, (_, i) => [`view.select.${i + 1}`, `Mod+${i + 1}`]),
@@ -55,9 +55,9 @@ describe("page commands", () => {
 
   describe("list keys", () => {
     it("binds list.previous to ⌥⌘[ and list.next to ⌥⌘]", () => {
-      const lists = allCommands().filter((c) => c.id === "list.previous" || c.id === "list.next");
+      const lists = listPageCommands().filter((c) => c.id === "list.previous" || c.id === "list.next");
 
-      expect(lists.map((c) => [c.id, c.defaultBinding, c.bus])).toEqual([
+      expect(lists.map((c) => [c.id, c.defaultBinding, BUS_TWINS[c.id]])).toEqual([
         ["list.previous", "Mod+Alt+[", "nav:previousList"],
         ["list.next", "Mod+Alt+]", "nav:nextList"],
       ]);

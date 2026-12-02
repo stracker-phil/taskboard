@@ -1,7 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { type MenuEntry, Modal } from "@burrow/ui";
+import { type MenuEntry, Modal, registerPageCommands } from "@burrow/ui";
 import { Settings as SettingsIcon } from "lucide-react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,7 +9,6 @@ vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await impo
 
 import { api, type IssueHit, type ListNode, type MenuCommand, type Nav, type PaletteResults, type SavedSearch, type SidebarTree } from "../api";
 import { installCommands, useCommandKeys } from "../commands";
-import { registerCommands } from "../commands/registry";
 import { createQueryClient } from "../queries/queryClient";
 import { NAV_KEY, SIDEBAR_KEY } from "../queries/sidebar";
 import { registerSettingsPage } from "../registry/settingsPages";
@@ -578,7 +577,7 @@ describe("CommandPalette", () => {
 
     it("runs the registered page command and closes", async () => {
       const run = vi.fn();
-      registerCommands([{ id: "test.next", title: "Next view", scope: "main", run }]);
+      registerPageCommands([{ id: "test.next", title: "Next view", scope: "main", run }]);
       await renderPalette({ menu: [NEXT] });
       await search(">next");
 
@@ -590,7 +589,7 @@ describe("CommandPalette", () => {
     });
 
     it("shows the command's key",async () => {
-      registerCommands([{ id: "test.next", title: "Next view", scope: "main", defaultBinding: "Mod+]", run: vi.fn() }]);
+      registerPageCommands([{ id: "test.next", title: "Next view", scope: "main", defaultBinding: "Mod+]", run: vi.fn() }]);
       await renderPalette({ menu: [NEXT] });
 
       await search(">next");
@@ -599,7 +598,7 @@ describe("CommandPalette", () => {
     });
 
     it("leaves the item out when its command is disabled", async () => {
-      registerCommands([{ id: "test.next", title: "Next view", scope: "main", when: () => false, run: vi.fn() }]);
+      registerPageCommands([{ id: "test.next", title: "Next view", scope: "main", when: () => false, run: vi.fn() }]);
       await renderPalette({ menu: [NEXT] });
 
       await search(">next");

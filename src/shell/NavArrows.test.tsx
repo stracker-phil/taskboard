@@ -1,13 +1,12 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
 import { api, type Nav } from "../api";
 import { installCommands, useCommandKeys } from "../commands";
-import { clearCommands } from "../commands/registry";
 import { createQueryClient } from "../queries/queryClient";
 import { resetStore, useStore } from "../state/store";
 import { nav as navOf } from "../test/nav";
@@ -41,8 +40,6 @@ beforeEach(() => {
   resetStore();
   installCommands("main");
 });
-
-afterEach(() => clearCommands());
 
 describe("NavArrows", () => {
   describe("availability", () => {

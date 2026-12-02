@@ -6,7 +6,7 @@ vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await impo
 
 import { api } from "../api";
 import { installCommands, useCommandKeys } from ".";
-import { allCommands } from "./registry";
+import { listPageCommands } from "@burrow/ui";
 import { onSelectTab } from "./tabKeys";
 
 const mocked = vi.mocked(api, true);
@@ -28,7 +28,7 @@ beforeEach(() => {
 
 describe("tab keys", () => {
   it("registers tab.select.1 to tab.select.9 on ⇧⌘1 to ⇧⌘9", () => {
-    const select = allCommands().filter((c) => c.id.startsWith("tab.select."));
+    const select = listPageCommands().filter((c) => c.id.startsWith("tab.select."));
 
     expect(select.map((c) => [c.id, c.defaultBinding])).toEqual(
       Array.from({ length: 9 }, (_, i) => [`tab.select.${i + 1}`, `Mod+Shift+${i + 1}`]),

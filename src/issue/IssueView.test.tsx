@@ -2,13 +2,12 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { shownToasts } from "@burrow/ui";
+import { bindingOf, getPageCommand, listPageCommands, pageCommandForKey, shownToasts } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
 import { api, type Capability, type IssueDetail, type Row, type ViewPlace } from "../api";
 import { installCommands } from "../commands";
-import { allCommands, bindingFor, getCommand, resolveKeydown } from "../commands/registry";
 import { issueKey } from "../queries/issues";
 import { createQueryClient } from "../queries/queryClient";
 import type { IssueOrigin } from "../state/slices/issueView";
@@ -26,6 +25,9 @@ import { webLink } from "../test/webLinks";
 import { IssueView } from "./IssueView";
 
 const mocked = vi.mocked(api, true);
+
+const keyCommand = (key: string, shiftKey = false, target: EventTarget | null = document.activeElement) =>
+  pageCommandForKey({ key, metaKey: false, ctrlKey: false, altKey: false, shiftKey, target });
 
 const ORIGIN: IssueOrigin = { listId: 11, viewId: 101 };
 const EPIC = issueDetail({ id: "10001", key: "NW-1001", issueType: "Epic", summary: "Checkout", isEpic: true, epic: null, commentCount: 1 });
@@ -259,8 +261,8 @@ describe("IssueView", () => {
     it("registers the issue.copyMarkdown command without a default key", () => {
       installCommands("main");
 
-      expect(allCommands().find((c) => c.id === "issue.copyMarkdown")?.title).toBe("Copy issue as Markdown");
-      expect(bindingFor("issue.copyMarkdown", {})).toBeNull();
+      expect(listPageCommands().find((c) => c.id === "issue.copyMarkdown")?.title).toBe("Copy issue as Markdown");
+      expect(bindingOf("issue.copyMarkdown", {})).toBeNull();
     });
 
     it("offers no Open in Jira without a site", async () => {
@@ -366,7 +368,7 @@ describe("IssueView", () => {
   });
 
   describe("stepping with J and K", () => {
-    const press = (id: string) => act(async () => void (await getCommand(id)?.run()));
+    const press = (id: string) => act(async () => void (await getPageCommand(id)?.run()));
     const stepTitle = (id: string) => title(`Step ${id}`);
 
     beforeEach(() => {
@@ -1173,7 +1175,7 @@ describe("IssueView", () => {
   });
 
   describe("issue keys", () => {
-    const press = (id: string) => act(async () => void (await getCommand(id)?.run()));
+    const press = (id: string) => act(async () => void (await getPageCommand(id)?.run()));
 
     beforeEach(() => {
       installCommands("main");
@@ -1303,7 +1305,7 @@ describe("IssueView", () => {
       renderIssue("10042");
       await title("Checkout: address validation for DACH postcodes");
 
-      const command = resolveKeydown({ key, metaKey: false, ctrlKey: false, altKey: false, shiftKey }, ["global", "main"]);
+      const command = keyCommand(key, shiftKey);
 
       expect(command?.id).toBe(id);
     });
@@ -1404,7 +1406,7 @@ describe("IssueView", () => {
       renderIssue("10042");
       await title("Checkout: address validation for DACH postcodes");
 
-      const command = resolveKeydown({ key, metaKey: false, ctrlKey: false, altKey: false, shiftKey: false }, ["global", "main"]);
+      const command = keyCommand(key);
 
       expect(command).toBeNull();
     });
@@ -1413,7 +1415,7 @@ describe("IssueView", () => {
       renderIssue("10042");
       await title("Checkout: address validation for DACH postcodes");
 
-      const command = resolveKeydown({ key: "m", metaKey: false, ctrlKey: false, altKey: false, shiftKey: false }, ["global", "main"]);
+      const command = keyCommand("m");
 
       expect(command?.id).toBe("issue.markSeen");
     });
@@ -1425,7 +1427,7 @@ describe("IssueView", () => {
       renderIssue("10042");
       await title("Checkout: address validation for DACH postcodes");
 
-      const command = resolveKeydown({ key, metaKey: false, ctrlKey: false, altKey: false, shiftKey: false }, ["global", "main"]);
+      const command = keyCommand(key);
 
       expect(command?.id).toBe(id);
     });
@@ -1434,7 +1436,7 @@ describe("IssueView", () => {
   describe("renaming the title", () => {
     const heading = () => screen.getByRole("heading", { level: 1, name: "Checkout: address validation for DACH postcodes" });
     const box = () => screen.getByRole("textbox", { name: "Title of NW-1042" });
-    const escape = () => resolveKeydown({ key: "Escape", metaKey: false, ctrlKey: false, altKey: false, shiftKey: false }, ["global", "main"]);
+    const escape = () => keyCommand("Escape", false, document.activeElement);
 
     beforeEach(() => {
       emulateContentEditable();
@@ -1447,7 +1449,7 @@ describe("IssueView", () => {
       await title("Checkout: address validation for DACH postcodes");
 
       await waitFor(async () => {
-        await act(async () => void (await getCommand("issue.rename")?.run()));
+        await act(async () => void (await getPageCommand("issue.rename")?.run()));
         expect(box()).toBeInTheDocument();
       });
     });
@@ -1458,7 +1460,7 @@ describe("IssueView", () => {
       await title("Checkout: address validation for DACH postcodes");
       await waitFor(() => expect(mocked.getSettings).toHaveBeenCalled());
 
-      await act(async () => void (await getCommand("issue.rename")?.run()));
+      await act(async () => void (await getPageCommand("issue.rename")?.run()));
 
       await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Changes to Jira are off. Turn them on in Settings → Connection."));
       expect(screen.queryByRole("textbox", { name: /Title of NW-/ })).not.toBeInTheDocument();

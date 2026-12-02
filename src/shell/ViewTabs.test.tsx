@@ -2,14 +2,13 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ConfirmHost, MenuHost, shownToasts } from "@burrow/ui";
+import { ConfirmHost, getPageCommand, MenuHost, shownToasts } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
 import { api, type Layout } from "../api";
 import { installCommands, useCommandKeys } from "../commands";
 import { runPageAction } from "../commands/pageActions";
-import { getCommand } from "../commands/registry";
 import { paletteMenus } from "../palette/menus";
 import { createQueryClient } from "../queries/queryClient";
 import { resetStore } from "../state/store";
@@ -699,7 +698,7 @@ describe("ViewTabs", () => {
         await renderTabs([LIST]);
 
         expect(run(id)).toBe(false);
-        expect(getCommand(id)?.when?.()).toBe(false);
+        expect(getPageCommand(id)?.when?.()).toBe(false);
         expect(mocked.navGo).not.toHaveBeenCalled();
       });
     });

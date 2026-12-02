@@ -1,13 +1,14 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { shownToasts } from "@burrow/ui";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MenuHost, openMenu, shownToasts } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
 import { api, type InboxRow } from "../api";
 import { installCommands, useCommandKeys } from "../commands";
+import { onIssueKeys, type IssueKeyHandlers } from "../commands/issueKeys";
 import { createQueryClient } from "../queries/queryClient";
 import { resetStore, useStore } from "../state/store";
 import { inboxOf, inboxRow, THREE_ROWS } from "../test/inbox";
@@ -19,8 +20,20 @@ const mocked = vi.mocked(api, true);
 
 function Harness() {
   useCommandKeys();
-  return <InboxButton />;
+  return (
+    <>
+      <InboxButton />
+      <MenuHost />
+    </>
+  );
 }
+
+let releaseIssueKeys: (() => void) | null = null;
+
+afterEach(() => {
+  releaseIssueKeys?.();
+  releaseIssueKeys = null;
+});
 
 async function openInbox(rows: InboxRow[] = THREE_ROWS) {
   const snapshot = inboxOf(rows);
@@ -194,6 +207,62 @@ describe("the open inbox's keys", () => {
 
       expect(mocked.inboxMarkAllSeen).toHaveBeenCalled();
       expect(screen.getByRole("dialog", { name: "Notifications" })).toBeInTheDocument();
+    });
+  });
+
+  describe("next to the issue list's keys", () => {
+    function takeListKeys() {
+      const handlers = { move: vi.fn(), hasSelection: () => true, peekOpen: () => false };
+      releaseIssueKeys = onIssueKeys(handlers as unknown as IssueKeyHandlers);
+      return handlers;
+    }
+
+    it("J and K move the inbox's selection and leave the list alone while the inbox is open", async () => {
+      const list = takeListKeys();
+      const dialog = await openInbox();
+
+      await userEvent.keyboard("jk");
+      await userEvent.keyboard("j");
+
+      expect(selectedIndex(dialog)).toBe(1);
+      expect(list.move).not.toHaveBeenCalled();
+    });
+
+    it("J moves the list again once the inbox is closed", async () => {
+      const list = takeListKeys();
+      await openInbox();
+      await userEvent.keyboard("{Escape}");
+      await waitFor(isClosed);
+
+      await userEvent.keyboard("j");
+
+      expect(list.move).toHaveBeenCalledWith(1);
+    });
+  });
+
+  describe("with a menu open above the inbox", () => {
+    it("Escape closes only the menu, a second Escape closes the inbox", async () => {
+      const dialog = await openInbox();
+      act(() => openMenu([{ text: "Sort by date", run: vi.fn() }], { x: 10, y: 10 }, "Sort"));
+      await screen.findByRole("menu");
+
+      await userEvent.keyboard("{Escape}");
+
+      await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+      expect(dialog).toBeInTheDocument();
+      expect(mocked.inboxClose).not.toHaveBeenCalled();
+      await userEvent.keyboard("{Escape}");
+      await waitFor(isClosed);
+    });
+
+    it("⇧⌘A does not mark everything read", async () => {
+      await openInbox();
+      act(() => openMenu([{ text: "Sort by date", run: vi.fn() }], { x: 10, y: 10 }, "Sort"));
+      await screen.findByRole("menu");
+
+      await userEvent.keyboard("{Meta>}{Shift>}a{/Shift}{/Meta}");
+
+      expect(mocked.inboxMarkAllSeen).not.toHaveBeenCalled();
     });
   });
 

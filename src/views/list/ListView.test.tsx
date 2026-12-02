@@ -2,13 +2,12 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MenuHost, shownToasts } from "@burrow/ui";
+import { getPageCommand, MenuHost, shownToasts } from "@burrow/ui";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, type IssueOpening, type Narrowing, type Row, type ViewData, type ViewPlace } from "../../api";
 import { installCommands } from "../../commands";
-import { getCommand } from "../../commands/registry";
 import { createQueryClient } from "../../queries/queryClient";
 import { NO_NARROWING } from "../../queries/views";
 import { resetStore, useStore } from "../../state/store";
@@ -215,7 +214,7 @@ describe("ListView", () => {
       await renderList(data(), "preview");
       await userEvent.click(await screen.findByText("Redesign the pricing page"));
 
-      await act(async () => void (await getCommand("issue.next")?.run()));
+      await act(async () => void (await getPageCommand("issue.next")?.run()));
       await pastDoubleClickInterval();
 
       expect(place()).toMatchObject({ selectedId: "2", peekOpen: false });
@@ -535,7 +534,7 @@ describe("ListView", () => {
       const NEXT = row({ id: "25", key: "NW-2006", summary: "Plan the support rota" });
       const tree = [TOP, MID, LEAF, DEEP, SIBLING, NEXT];
       const depthOf = (key: RegExp) => rowOf(key).style.getPropertyValue("--depth");
-      const press = (id: string) => act(async () => void (await getCommand(id)?.run()));
+      const press = (id: string) => act(async () => void (await getPageCommand(id)?.run()));
       const selectedKeys = () =>
         screen
           .getAllByRole("row")
@@ -714,7 +713,7 @@ describe("ListView", () => {
     });
 
     describe("keys", () => {
-      const press = (id: string) => act(async () => void (await getCommand(id)?.run()));
+      const press = (id: string) => act(async () => void (await getPageCommand(id)?.run()));
       const selectedKeys = () =>
         screen
           .getAllByRole("row")
@@ -891,7 +890,7 @@ describe("ListView", () => {
     const LAST = row({ id: "4", key: "NW-1004", summary: "Plan the content migration" });
     const rows = [OPEN, FOLLOW_UP, LAST];
 
-    const press = (id: string) => act(async () => void (await getCommand(id)?.run()));
+    const press = (id: string) => act(async () => void (await getPageCommand(id)?.run()));
     const selectedKeys = () =>
       screen
         .getAllByRole("row")
@@ -1126,7 +1125,7 @@ describe("ListView", () => {
     const SECOND = row({ id: "3", key: "NW-1003", summary: "Fix the footer links" });
     const rows = [OPEN, DONE, SECOND];
     const data = () => viewData([groupOf(rows)], rows);
-    const press = (id: string) => act(async () => void (await getCommand(id)?.run()));
+    const press = (id: string) => act(async () => void (await getPageCommand(id)?.run()));
     const box = (key: string) => screen.getByRole("checkbox", { name: `Pick ${key}` });
     const pickedKeys = () =>
       screen
@@ -1473,7 +1472,7 @@ describe("ListView", () => {
         await renderList(data(), "preview");
         await screen.findByRole("row", { name: /NW-1042/ });
 
-        expect(getCommand("issue.openInNewTab")?.when?.()).toBe(false);
+        expect(getPageCommand("issue.openInNewTab")?.when?.()).toBe(false);
       });
     });
 
@@ -1576,7 +1575,7 @@ describe("ListView", () => {
       await renderList(data(), "preview");
       await screen.findByRole("row", { name: /NW-1042/ });
 
-      expect(getCommand("issue.togglePick")?.when?.()).toBe(false);
+      expect(getPageCommand("issue.togglePick")?.when?.()).toBe(false);
     });
 
     it("opens the preview and drops the picks on Space", async () => {

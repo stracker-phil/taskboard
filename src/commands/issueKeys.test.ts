@@ -1,13 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getPageCommand, pageCommandForKey, setBindingOverrides } from "@burrow/ui";
 import { installCommands } from ".";
 import { onIssueKeys, type IssueKeyHandlers } from "./issueKeys";
 import { resetStore, useStore } from "../state/store";
-import { getCommand, resolveKeydown, setOverrides } from "./registry";
 
-const SCOPES = ["global", "main"];
+function press(key: string, mods: { meta?: boolean; shift?: boolean; target?: HTMLElement } = {}) {
+  return pageCommandForKey({ key, metaKey: !!mods.meta, shiftKey: !!mods.shift, ctrlKey: false, altKey: false, target: mods.target });
+}
 
-function press(key: string, mods: { meta?: boolean; shift?: boolean } = {}) {
-  return resolveKeydown({ key, metaKey: !!mods.meta, shiftKey: !!mods.shift, ctrlKey: false, altKey: false }, SCOPES);
+function textField(tag: "input" | "textarea" = "input") {
+  const field = document.createElement(tag);
+  document.body.append(field);
+  field.focus();
+  return field;
 }
 
 function handlers(patch: Partial<IssueKeyHandlers> = {}) {
@@ -47,7 +52,7 @@ function register(h: IssueKeyHandlers) {
 
 beforeEach(() => {
   installCommands("main");
-  setOverrides({});
+  setBindingOverrides({});
   resetStore();
 });
 
@@ -169,20 +174,14 @@ describe("issue keys", () => {
       expect(press("a", { meta: true })).toBeNull();
     });
 
-    it("leaves ⌘A to a focused text field", () => {
+    it("leaves ⌘A to a text field the key is pressed in", () => {
       register(handlers());
-      const input = document.createElement("input");
-      document.body.append(input);
-      input.focus();
 
-      expect(press("a", { meta: true })).toBeNull();
+      expect(press("a", { meta: true, target: textField() })).toBeNull();
     });
 
-    it("leaves ⌘A to an open dialog", () => {
-      register(handlers());
-      document.body.innerHTML = '<div role="dialog">Confirm</div>';
-
-      expect(press("a", { meta: true })).toBeNull();
+    it("keeps ⌘A from running above an open sheet or popover", () => {
+      expect(getPageCommand("issue.pickAll")?.aboveOverlays).toBe(false);
     });
 
     describe("Escape", () => {
@@ -227,20 +226,10 @@ describe("issue keys", () => {
         expect(press("Escape")).toBeNull();
       });
 
-      it("is left to a focused text field", () => {
+      it("is left to a text field the key is pressed in", () => {
         register(handlers({ hasPicks: () => true }));
-        const input = document.createElement("input");
-        document.body.append(input);
-        input.focus();
 
-        expect(press("Escape")).toBeNull();
-      });
-
-      it("is left to an open dialog", () => {
-        register(handlers({ hasPicks: () => true }));
-        document.body.innerHTML = '<div role="dialog">Confirm</div>';
-
-        expect(press("Escape")).toBeNull();
+        expect(press("Escape", { target: textField() })).toBeNull();
       });
     });
   });
@@ -287,30 +276,17 @@ describe("issue keys", () => {
       expect(press("Escape")).toBeNull();
     });
 
-    it("leaves Escape to an open dialog", () => {
+    it("leaves Escape to a text field, such as the title being renamed", () => {
       register(handlers());
-      document.body.innerHTML = '<div role="dialog">Confirm</div>';
 
-      expect(press("Escape")).toBeNull();
+      expect(press("Escape", { target: textField() })).toBeNull();
     });
 
-    it("leaves Escape to a focused text field, such as the title being renamed", () => {
+    it("closes the peek when Escape is pressed outside a text field", () => {
       register(handlers());
-      const input = document.createElement("input");
-      document.body.append(input);
-      input.focus();
+      textField().blur();
 
-      expect(press("Escape")).toBeNull();
-    });
-
-    it("closes the peek again once the text field has lost focus", () => {
-      register(handlers());
-      const input = document.createElement("input");
-      document.body.append(input);
-      input.focus();
-      input.blur();
-
-      expect(press("Escape")?.id).toBe("peek.close");
+      expect(press("Escape", { target: document.body })?.id).toBe("peek.close");
     });
   });
 
@@ -494,7 +470,7 @@ describe("issue keys", () => {
     });
 
     it("titles M's command as marking the issue read or unread", () => {
-      expect(getCommand("issue.markSeen")?.title).toBe("Mark the issue as read or unread");
+      expect(getPageCommand("issue.markSeen")?.title).toBe("Mark the issue as read or unread");
     });
 
     it("ignores M without a selected row", () => {
@@ -558,32 +534,18 @@ describe("issue keys", () => {
       expect(press("Escape")).toBeNull();
     });
 
-    it("leaves Escape to an open dialog", () => {
-      useStore.getState().openIssue("10042", { listId: 1, viewId: 1 });
-      document.body.innerHTML = '<div role="dialog">Confirm</div>';
-
-      expect(press("Escape")).toBeNull();
-    });
-
-    it("leaves Escape to a focused text field, such as the find", () => {
+    it("leaves Escape to a text field, such as the find", () => {
       register(handlers({ peekOpen: () => false }));
       useStore.getState().openIssue("10042", { listId: 1, viewId: 1 });
-      const input = document.createElement("input");
-      document.body.append(input);
-      input.focus();
 
-      expect(press("Escape")).toBeNull();
+      expect(press("Escape", { target: textField() })).toBeNull();
     });
 
-    it("goes back again once the text field has lost focus", () => {
+    it("goes back when Escape is pressed outside a text field", () => {
       register(handlers({ peekOpen: () => false }));
       useStore.getState().openIssue("10042", { listId: 1, viewId: 1 });
-      const input = document.createElement("input");
-      document.body.append(input);
-      input.focus();
-      input.blur();
 
-      expect(press("Escape")?.id).toBe("issue.back");
+      expect(press("Escape", { target: document.body })?.id).toBe("issue.back");
     });
 
     it("closes the peek, not the Issue view, while only the peek is open", () => {
@@ -609,13 +571,10 @@ describe("issue keys", () => {
       expect(press("c", { meta: true })).toBeNull();
     });
 
-    it("leaves ⌘C to a focused text field", () => {
+    it("leaves ⌘C to a text field the key is pressed in", () => {
       register(handlers());
-      const input = document.createElement("input");
-      document.body.append(input);
-      input.focus();
 
-      expect(press("c", { meta: true })).toBeNull();
+      expect(press("c", { meta: true, target: textField() })).toBeNull();
     });
 
     it("leaves ⌘C to selected text", () => {
@@ -648,26 +607,10 @@ describe("issue keys", () => {
       expect(h.openInJira).toHaveBeenCalled();
     });
 
-    it.each(["textarea", "input"])("⌘↩ leaves the key to a focused %s", (tag) => {
+    it.each(["textarea", "input"] as const)("⌘↩ leaves the key to a %s it is pressed in", (tag) => {
       register(handlers());
-      const field = document.createElement(tag);
-      document.body.append(field);
-      field.focus();
 
-      expect(press("Enter", { meta: true })).toBeNull();
-    });
-
-    it("⌘↩ opens Jira again once the text field has lost focus", () => {
-      const h = handlers();
-      register(h);
-      const field = document.createElement("textarea");
-      document.body.append(field);
-      field.focus();
-      field.blur();
-
-      void press("Enter", { meta: true })?.run();
-
-      expect(h.openInJira).toHaveBeenCalled();
+      expect(press("Enter", { meta: true, target: textField(tag) })).toBeNull();
     });
 
     it.each([
@@ -685,7 +628,7 @@ describe("issue keys", () => {
       const h = handlers();
       register(h);
 
-      void resolveKeydown({ key: "c", metaKey: true, shiftKey: true, ctrlKey: false, altKey: true }, SCOPES)?.run();
+      void pageCommandForKey({ key: "c", metaKey: true, shiftKey: true, ctrlKey: false, altKey: true })?.run();
 
       expect(h.copyAppLink).toHaveBeenCalled();
     });
@@ -693,7 +636,7 @@ describe("issue keys", () => {
     it("is disabled without a selected row", () => {
       register(handlers({ hasSelection: () => false }));
 
-      expect(getCommand("issue.copyAppLink")?.when?.()).toBe(false);
+      expect(getPageCommand("issue.copyAppLink")?.when?.()).toBe(false);
     });
   });
 
@@ -737,7 +680,7 @@ describe("issue keys", () => {
       off();
 
       expect(press("j")).toBeNull();
-      expect(getCommand("issue.openInJira")?.when?.()).toBe(false);
+      expect(getPageCommand("issue.openInJira")?.when?.()).toBe(false);
     });
 
     it("keeps a newer registration when an older one is released late", () => {

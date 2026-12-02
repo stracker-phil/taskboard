@@ -1,7 +1,7 @@
 /** The core settings pages and the rows the search finds on them. Modules register their own pages from their
  *  install function. */
 import { Activity, Bell, CircleDot, FolderKanban, Info, Keyboard, LayoutGrid, Palette, PlugZap, RefreshCw, ShieldCheck, SlidersHorizontal, TextCursorInput, Users } from "lucide-react";
-import { allCommands } from "../../commands/registry";
+import { listPageCommands } from "@burrow/ui";
 import { registerSettingsPage, type SettingsRow } from "../../registry/settingsPages";
 import { AppearancePage } from "./AppearancePage";
 import { AboutPage } from "./AboutPage";
@@ -62,7 +62,7 @@ const NOTIFICATION_ROWS: SettingsRow[] = [
 function shortcutRows(): SettingsRow[] {
   return [
     { id: "shortcuts-window", title: "In the Taskboard window" },
-    ...allCommands().map((command) => ({ id: shortcutAnchor(command.id), title: command.title })),
+    ...listPageCommands().map((command) => ({ id: shortcutAnchor(command.id), title: command.title })),
     { id: "shortcuts-menu", title: "In the menu" },
     ...MENU_KEYS.map((key) => ({ id: menuKeyAnchor(key.title), title: key.title })),
   ];

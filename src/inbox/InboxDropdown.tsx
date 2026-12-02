@@ -1,5 +1,5 @@
 import { useEffect, useRef, type RefObject } from "react";
-import { useOverlay } from "@burrow/ui";
+import { isTopOverlay, useOverlay } from "@burrow/ui";
 import { api } from "../api";
 import { holdUnread } from "../issue/useSeenAfter";
 import { useNav } from "../queries/sidebar";
@@ -56,6 +56,7 @@ export function InboxDropdown({ bell, onClose }: Props) {
     markAllRead,
     togglePreview: () => setPreviewing(!previewing),
     close: () => (previewing ? setPreviewing(false) : onClose()),
+    onTop: () => isTopOverlay(ref.current),
   });
   useDismiss(ref, bell, onClose, ".hover-peek--interactive");
 
@@ -101,6 +102,7 @@ function useInboxKeys(handlers: Parameters<typeof onInboxKeys>[0]) {
         markAllRead: () => latest.current.markAllRead(),
         togglePreview: () => latest.current.togglePreview(),
         close: () => latest.current.close(),
+        onTop: () => latest.current.onTop(),
       }),
     [],
   );

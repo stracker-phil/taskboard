@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { api, toAppError, type LaunchEvent, type Location } from "../api";
-import { getCommand } from "../commands/registry";
+import { runPageCommand } from "@burrow/ui";
 import { narrowingKey } from "./slices/narrowing";
 import { useStore } from "./store";
 import { toast } from "../components/Toasts";
@@ -34,12 +34,6 @@ async function handleLaunchEvents(events: LaunchEvent[]) {
   }
 }
 
-/** A menu item's page command runs when it can now (a menu can't know the page's state). */
-function runPageCommand(id: string) {
-  const command = getCommand(id);
-  if (command && (command.when?.() ?? true)) void command.run();
-}
-
 /** The main window's state from Rust: loads the window layout, takes the launch requests (now and on `launch`:
  *  errors, the command line's `open` and `me`, and `search` links),
  *  follows `toggle_sidebar` (the View menu and the `view:toggleSidebar` bus command) and runs the menus' page
@@ -53,7 +47,8 @@ export function useAppEvents() {
     const unlisten = [
       api.listen("launch", () => void drainLaunches()),
       api.listen("toggle_sidebar", toggleSidebar),
-      api.listen("page_command", runPageCommand),
+      // A menu can't know the page's state: the command runs when its key would.
+      api.listen("page_command", (id) => void runPageCommand(id)),
     ];
     return () => unlisten.forEach((p) => void p.then((fn) => fn()).catch(() => {}));
   }, []);

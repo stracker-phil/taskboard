@@ -2,13 +2,12 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MenuHost, shownToasts } from "@burrow/ui";
+import { getPageCommand, MenuHost, shownToasts } from "@burrow/ui";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, type Row, type View, type ViewData, type ViewPlace } from "../../api";
 import { installCommands } from "../../commands";
-import { getCommand } from "../../commands/registry";
 import { createQueryClient } from "../../queries/queryClient";
 import { NO_NARROWING } from "../../queries/views";
 import { resetStore, useStore } from "../../state/store";
@@ -67,7 +66,7 @@ const place = () => useStore.getState().places["11:101"];
 /** A preview opens once the double-click interval (500ms in the API mock) has passed. */
 const PREVIEW_WAIT = { timeout: 2000 };
 const pastDoubleClickInterval = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 700)));
-const press = (id: string) => act(async () => void (await getCommand(id)?.run()));
+const press = (id: string) => act(async () => void (await getPageCommand(id)?.run()));
 
 /** The header cell with this column name. */
 const header = (name: string) => screen.getByText(name).closest<HTMLElement>('[role="columnheader"]')!;
@@ -1039,7 +1038,7 @@ describe("TableView", () => {
       await renderTable(flat());
       await screen.findByText("Publish the launch notes");
 
-      expect(getCommand("issue.togglePick")?.when?.()).toBe(false);
+      expect(getPageCommand("issue.togglePick")?.when?.()).toBe(false);
     });
 
     it("shows no extra checkbox for the current row while rows are picked", async () => {
@@ -1171,7 +1170,7 @@ describe("TableView", () => {
         await renderTable(flat());
         await screen.findByText("Publish the launch notes");
 
-        expect(getCommand("issue.openInNewTab")?.when?.()).toBe(false);
+        expect(getPageCommand("issue.openInNewTab")?.when?.()).toBe(false);
       });
     });
 

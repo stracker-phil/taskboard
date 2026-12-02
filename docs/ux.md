@@ -425,7 +425,8 @@ changes Settings → Notifications counts in app make an issue unread; the other
   text. Empty: "You're all caught up."
 - Opening takes a snapshot: rows read while it is open stay, dimmed, in place; order and positions never change
   while it is open. The next open lists only what is unread then.
-- Keys (`inbox` scope, which shadows the window's while open; `inboxKeys.ts`): J/K and ↓/↑ select, M marks read or
+- Keys (`inbox` scope, which takes the issue keys' place while open and works above the popover it is, as long as
+  no menu or sheet shows over it; `inboxKeys.ts`): J/K and ↓/↑ select, M marks read or
   unread, Space previews, ↩ opens the issue in this tab and closes, ⌘↩ opens it in a new tab, ⇧⌘A marks all read, ⎋ closes. A
   press outside or the bell closes it too; focus moves in and back to the bell.
 - **Preview**: Space shows the selected issue's ⌥-hover card (`issue/hoverPeek/PeekCard.tsx`, shared, 380 × 360) to the
@@ -696,9 +697,9 @@ clamped to fewer lines) shows its whole text the same way, before any `title` ar
 can be cut (titles, names, epic chips, breadcrumbs) uses `text-overflow: ellipsis`, never a bare clip.
 
 A control whose action has a key ends its tooltip with that key as it is bound now, "Only my issues (⇧⌘M)":
-`commands/useShortcuts.ts` reads the binding and follows Settings → Shortcuts, so no tooltip spells a key
-itself. A control that acts on something else than the key does (a Space's "+" while another Space is open)
-leaves the key out.
+`commands/useShortcuts.ts` (over @burrow/ui's `bindingOf` and `withKey`) reads the binding and follows
+Settings → Shortcuts, so no tooltip spells a key itself. A control that acts on something else than the key
+does (a Space's "+" while another Space is open) leaves the key out.
 
 ## Motion
 
@@ -1053,8 +1054,9 @@ no separate Settings design; owner, 2026-10-28). Its colors are the `--settings-
 
 The app is fully keyboard controllable, and every action is also a menu item (owner, 2026-10-29). App-level
 actions are Rust commands ([ADR 0012](adr/0012-commands-live-in-rust.md)); what the page does is in the page's
-registry (`src/commands/`), and the menus reach it through the bus family `page:<id>`, which shows the main
-window and emits `page_command` (`state/useAppEvents.ts` runs the command when it can). Components offer
+registry, @burrow/ui's page commands (`registerPageCommands`, scopes and the commands in `src/commands/`), and the
+menus reach it through the bus family `page:<id>`, which shows the main window and emits `page_command`
+(`state/useAppEvents.ts` calls `runPageCommand`, which runs it when its key would). Components offer
 their actions while on screen with `usePageAction(id, run)` (`commands/pageActions.ts`), and their own menus
 to the palette with `usePaletteMenu(id, menu)` (`palette/menus.ts`). Settings → Shortcuts
 lists and rebinds the page's keys: a key another command holds is taken only after a Reassign sheet, a menu key
@@ -1064,7 +1066,7 @@ global shortcuts. A key pressed while an input method composes text (Japanese, C
 input method: the window's keys and every field's Return ignore it (`isComposing`). Keys are stored as
 `Mod+Ctrl+Alt+Shift+Key` and shown as macOS writes them, modifiers in the order ⌃⌥⇧⌘ (⇧⌘K, ⌥↩, ⌘Space):
 @burrow/ui's `parseBinding`, `formatBinding`, `chordOfEvent` and `chordLabel`; whether the window may answer a
-key at all (a text or recording field, a focused control, a held key) is its `keyVerdict`.
+key at all (a text or recording field, a focused control, a held key, an open overlay) is its `keyVerdict`.
 
 - **Menus** (`src-tauri/src/menu/`), in the Mac order: Taskboard, File, Edit, Go, List, Issue, View, Window, Help.
   File holds the core actions (New Filter List ⌘N, New View ⌘T; Refresh ⌘R, Full Sync ⇧⌘R; Refetch from Jira…,
@@ -1082,7 +1084,14 @@ key at all (a text or recording field, a focused control, a held key) is its `ke
   View is the window's appearance only (Toggle Sidebar ⌘\, Show Bookmarks Bar ⇧⌘B, Enter Full Screen; the debug build's Reload ⌥⌘R),
   never what the page shows. Window holds the tabs ([Window → Tabs](#window)). Help has Open Log Folder and Show Data Folder. Plain-letter keys stay off menu
   items so they never take a typed letter; Copy Key has no ⌘C there because Edit → Copy owns it.
-- Bare keys never fire in text fields; there only ⌘ and ⌃ combinations and Escape do.
+- Bare keys never fire in text fields; there only ⌘ and ⌃ combinations and Escape do (not ⌘↩, ⌘A, ⌘C and Escape of
+  the issue keys and Settings, which are `skipInText`).
+- Scopes (`commands/index.ts`): `main` is the Taskboard window, off while the command palette is open (it takes
+  every key); `issues` (the issue keys) and `inbox` lie in it and never apply at once, so they share J, K, ↩ and
+  Escape; `settings` is the Settings window. A command with ⌘, ⌃ or ⌥ in its default key also runs above a sheet
+  or popover (`aboveOverlays`); a bare key never changes what is behind one, and Escape is the overlay's own, so
+  in an open menu it closes only the menu. The same holds for a menu item's page command. Nothing repeats while
+  held.
 - Escape closes the topmost overlay only: a menu before the popover or sheet under it, the command palette
   before a sheet under it, the newest of stacked sheets first (@burrow/ui's overlay registry; the palette,
   menus, the condition value picker, the inbox and the Space popover join it).

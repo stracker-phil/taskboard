@@ -1,6 +1,6 @@
 import type { MenuCommand } from "../api";
-import { allCommands, bindingFor, getCommand, type Command } from "../commands/registry";
-import { chordLabel, type MenuEntry, type MenuItem } from "@burrow/ui";
+import { BUS_TWINS } from "../commands";
+import { bindingOf, chordLabel, getPageCommand, listPageCommands, type MenuEntry, type MenuItem, type PageCommand } from "@burrow/ui";
 import { settingsPages, type SettingsPage } from "../registry/settingsPages";
 import { runBusCommand } from "../state/requests";
 import { paletteMenus } from "./menus";
@@ -23,7 +23,7 @@ export interface PaletteCommand {
 const PAGE = "page:";
 const SETTINGS_SECTION = "Settings";
 
-const keyOf = (command: Command) => chordLabel(bindingFor(command.id)) || undefined;
+const keyOf = (command: PageCommand) => chordLabel(bindingOf(command.id)) || undefined;
 
 /** What the page offers at one moment. */
 export interface PageSnapshot {
@@ -36,17 +36,17 @@ export interface PageSnapshot {
 /** Taken before the palette is on screen: some commands only run while no dialog or text field has the focus. */
 export function snapshotPage(): PageSnapshot {
   return {
-    runnable: new Set(allCommands().flatMap((c) => (c.when?.() ?? true ? [c.id] : []))),
+    runnable: new Set(listPageCommands().flatMap((c) => (c.when?.() ?? true ? [c.id] : []))),
     own: [...paletteMenus().flatMap((m) => flatten(m, m.entries())), ...settingsCommands()],
   };
 }
 
 /** A menu item runs the page's command of the same id, or a Rust command (through the page's twin when one has a key
  *  of its own); a page command that couldn't run is left out. */
-function fromMenu(item: MenuCommand, page: PageSnapshot, twins: Map<string, Command>): PaletteCommand | null {
+function fromMenu(item: MenuCommand, page: PageSnapshot, twins: Map<string, PageCommand>): PaletteCommand | null {
   const base = { id: item.command, label: item.label, section: item.menu, checked: item.checked || undefined };
   if (item.command.startsWith(PAGE)) {
-    const command = getCommand(item.command.slice(PAGE.length));
+    const command = getPageCommand(item.command.slice(PAGE.length));
     if (!command || !page.runnable.has(command.id)) return null;
     return { ...base, shortcut: keyOf(command), run: () => void command.run() };
   }
@@ -87,6 +87,6 @@ function settingsCommands(): PaletteCommand[] {
 
 /** Everything the palette can run: the menus' items, then the page's own menus and the Settings pages. */
 export function collectCommands(menu: MenuCommand[], page: PageSnapshot): PaletteCommand[] {
-  const twins = new Map(allCommands().flatMap((c) => (c.bus ? [[c.bus, c] as const] : [])));
+  const twins = new Map(listPageCommands().flatMap((c) => (BUS_TWINS[c.id] ? [[BUS_TWINS[c.id], c] as const] : [])));
   return [...menu.flatMap((item) => fromMenu(item, page, twins) ?? []), ...page.own];
 }

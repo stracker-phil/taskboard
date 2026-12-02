@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Modal, useOverlay } from "@burrow/ui";
+import { MenuHost, Modal, openMenu, registerPageCommands, shownToasts, useOverlay } from "@burrow/ui";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -64,6 +64,12 @@ function takeRowKeys() {
   return handlers;
 }
 
+function takePeekKeys() {
+  const handlers = { closePeek: vi.fn(), hasSelection: () => true, peekOpen: () => true };
+  release = onIssueKeys(handlers as unknown as IssueKeyHandlers);
+  return handlers;
+}
+
 describe("keys behind an overlay", () => {
   beforeEach(() => resetStore());
 
@@ -91,6 +97,19 @@ describe("keys behind an overlay", () => {
   it("a ⌘ key still runs while a dialog is open", async () => {
     const handlers = takeRowKeys();
     await renderKeys(<Modal onClose={() => {}} label="Rename"><button type="button">OK</button></Modal>);
+
+    const unhandled = fireEvent.keyDown(document.body, { key: "c", metaKey: true, shiftKey: true });
+
+    expect(unhandled).toBe(false);
+    expect(handlers.copyUrl).toHaveBeenCalled();
+  });
+
+  it.each([
+    ["sheet", <Overlay key="s" kind="sheet" />],
+    ["popover", <Overlay key="p" kind="popover" />],
+  ])("a ⌘ key still runs while a %s is open", async (_name, overlay) => {
+    const handlers = takeRowKeys();
+    await renderKeys(overlay);
 
     const unhandled = fireEvent.keyDown(document.body, { key: "c", metaKey: true, shiftKey: true });
 
@@ -191,6 +210,85 @@ describe("keys in a text field", () => {
 
     expect(unhandled).toBe(false);
     expect(handlers.copyUrl).toHaveBeenCalled();
+  });
+});
+
+describe("Escape with a menu open", () => {
+  beforeEach(() => resetStore());
+
+  const openSortMenu = async () => {
+    act(() => openMenu([{ text: "Sort by date", run: vi.fn() }], { x: 10, y: 10 }, "Sort"));
+    await screen.findByRole("menu");
+  };
+
+  it("closes only the menu and leaves the preview open, a second Escape closes the preview", async () => {
+    const handlers = takePeekKeys();
+    await renderKeys(<MenuHost />);
+    await openSortMenu();
+
+    await userEvent.keyboard("{Escape}");
+
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+    expect(handlers.closePeek).not.toHaveBeenCalled();
+    await userEvent.keyboard("{Escape}");
+    expect(handlers.closePeek).toHaveBeenCalled();
+  });
+
+  it("closes only the menu and does not leave the Issue view", async () => {
+    useStore.getState().openIssue("10042", { listId: 11, viewId: 101 });
+    await renderKeys(<MenuHost />);
+    await openSortMenu();
+
+    await userEvent.keyboard("{Escape}");
+
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+    expect(useStore.getState().issueView).not.toBeNull();
+    await userEvent.keyboard("{Escape}");
+    expect(useStore.getState().issueView).toBeNull();
+  });
+});
+
+describe("Escape in a text field", () => {
+  it("leaves the preview open and the key to the field", async () => {
+    const handlers = takePeekKeys();
+    render(
+      <>
+        <Keys />
+        <input aria-label="Title" />
+      </>,
+    );
+    await waitFor(() => expect(mocked.listen).toHaveBeenCalledWith("keybindings_changed", expect.any(Function)));
+    const field = screen.getByRole("textbox", { name: "Title" });
+    field.focus();
+
+    const unhandled = fireEvent.keyDown(field, { key: "Escape" });
+
+    expect(unhandled).toBe(true);
+    expect(handlers.closePeek).not.toHaveBeenCalled();
+  });
+});
+
+describe("a command that fails", () => {
+  const boom = (run: () => void | Promise<void>) => registerPageCommands([{ id: "test.boom", title: "Boom", scope: "main", defaultBinding: "F9", run }]);
+
+  it("shows the error of a command that throws as a toast", async () => {
+    boom(() => {
+      throw new Error("Disk full");
+    });
+    await renderKeys();
+
+    fireEvent.keyDown(document.body, { key: "F9" });
+
+    expect(shownToasts()).toMatchObject([{ kind: "error", message: "Unexpected error: Disk full" }]);
+  });
+
+  it("shows the error of a command whose promise is rejected as a toast", async () => {
+    boom(() => Promise.reject(new Error("Network down")));
+    await renderKeys();
+
+    fireEvent.keyDown(document.body, { key: "F9" });
+
+    await waitFor(() => expect(shownToasts()).toMatchObject([{ kind: "error", message: "Unexpected error: Network down" }]));
   });
 });
 

@@ -1,10 +1,10 @@
 import { useEffect } from "react";
-import { isTextInput, keyVerdict, overlayTakesKeys } from "@burrow/ui";
-import { api } from "../api";
+import { installPageKeys, parseBinding, registerPageCommands, registerPageScope, setBindingOverrides, setPageCommandErrorHandler } from "@burrow/ui";
+import { api, toAppError } from "../api";
+import { toast } from "../components/Toasts";
 import { runBusCommand } from "../state/requests";
 import { useStore } from "../state/store";
-import { registerCommands, resolveKeydown, setOverrides, type Command } from "./registry";
-import { activeScopes, registerScope } from "./scopes";
+import type { Command } from "./registry";
 import { ISSUE_KEY_COMMANDS } from "./issueKeys";
 import { VIEW_KEY_COMMANDS } from "./viewKeys";
 import { TAB_KEY_COMMANDS } from "./tabKeys";
@@ -18,81 +18,75 @@ export type WindowName = "main" | "settings";
 
 let currentWindow: WindowName = "main";
 
-/** Registers the core scopes; safe to call again (tests and re-installs do). */
+const inboxOpen = () => useInboxState.getState().open;
+
+/** Registers the core scopes; safe to call again. Settings lists the Taskboard window's keys without running
+ *  them; the open palette takes every key of the window. `issues` and `inbox` never apply at once, so they
+ *  may share keys. */
 export function registerCoreScopes() {
-  registerScope({ id: "global", parent: null, label: "Every window", isActive: () => true });
-  // Settings lists the Taskboard window's keys without running them.
-  registerScope({ id: "main", parent: "global", label: "Taskboard window", isActive: () => currentWindow === "main" });
-  registerScope({ id: "settings", parent: "global", label: "Settings window", isActive: () => currentWindow === "settings" });
-  registerScope({ id: "inbox", parent: "main", label: "Notifications", isActive: () => currentWindow === "main" && useInboxState.getState().open, shadows: true });
+  registerPageScope({ id: "main", label: "Taskboard window", isActive: () => currentWindow === "main" && !useStore.getState().paletteOpen });
+  registerPageScope({ id: "issues", parent: "main", label: "Taskboard window", isActive: () => !inboxOpen() });
+  registerPageScope({ id: "inbox", parent: "main", label: "Notifications", isActive: inboxOpen });
+  registerPageScope({ id: "settings", label: "Settings window", isActive: () => currentWindow === "settings" });
 }
 
-/** Escape belongs to a field being typed in or an open sheet or popover before it closes the window. */
-const escapeIsFree = () => !isTextInput(document.activeElement) && !overlayTakesKeys();
+/** The Rust bus command a page command runs, by command id, which a menu item runs too; the palette lists the
+ *  two once, with the page command's key. */
+export const BUS_TWINS: Record<string, string> = {};
+
+const busCommand = (id: string, title: string, defaultBinding: string, bus: string, failure: string): Command => {
+  BUS_TWINS[id] = bus;
+  return { id, title, scope: "main", defaultBinding, run: () => runBusCommand(bus, failure) };
+};
 
 /** The windows' own keys. Settings (⌘,), Quit and Close Window are Rust commands with app menu keys only. The
  *  sidebar key is the menu item's too; the page claims it so it can be rebound, and runs the same bus command. */
 const APP_COMMANDS: Command[] = [
-  { id: "sidebar.toggle", title: "Toggle sidebar", scope: "main", defaultBinding: "Mod+\\", bus: "view:toggleSidebar", run: () => runBusCommand("view:toggleSidebar", "Could not toggle the sidebar") },
-  { id: "bookmarksBar.toggle", title: "Show Bookmarks Bar", scope: "main", defaultBinding: "Mod+Shift+B", bus: "view:toggleBookmarksBar", run: () => runBusCommand("view:toggleBookmarksBar", "Could not move the bookmarks") },
-  { id: "space.previous", title: "Previous Space", scope: "main", defaultBinding: "Mod+Alt+ArrowUp", bus: "nav:previousSpace", run: () => runBusCommand("nav:previousSpace", "Could not open the Space") },
+  busCommand("sidebar.toggle", "Toggle sidebar", "Mod+\\", "view:toggleSidebar", "Could not toggle the sidebar"),
+  busCommand("bookmarksBar.toggle", "Show Bookmarks Bar", "Mod+Shift+B", "view:toggleBookmarksBar", "Could not move the bookmarks"),
+  busCommand("space.previous", "Previous Space", "Mod+Alt+ArrowUp", "nav:previousSpace", "Could not open the Space"),
   { id: "palette.open", title: "Command palette", scope: "main", defaultBinding: "Mod+K", run: () => useStore.getState().setPaletteOpen(true) },
-  { id: "space.next", title: "Next Space", scope: "main", defaultBinding: "Mod+Alt+ArrowDown", bus: "nav:nextSpace", run: () => runBusCommand("nav:nextSpace", "Could not open the Space") },
-  { id: "list.previous", title: "Previous List", scope: "main", defaultBinding: "Mod+Alt+[", bus: "nav:previousList", run: () => runBusCommand("nav:previousList", "Could not open the list") },
-  { id: "list.next", title: "Next List", scope: "main", defaultBinding: "Mod+Alt+]", bus: "nav:nextList", run: () => runBusCommand("nav:nextList", "Could not open the list") },
+  busCommand("space.next", "Next Space", "Mod+Alt+ArrowDown", "nav:nextSpace", "Could not open the Space"),
+  busCommand("list.previous", "Previous List", "Mod+Alt+[", "nav:previousList", "Could not open the list"),
+  busCommand("list.next", "Next List", "Mod+Alt+]", "nav:nextList", "Could not open the list"),
   ...VIEW_KEY_COMMANDS,
   ...TAB_KEY_COMMANDS,
   ...PAGE_ACTION_COMMANDS,
   ...ISSUE_KEY_COMMANDS,
   ...ACTIVITY_KEY_COMMANDS,
   ...INBOX_KEY_COMMANDS,
-  { id: "settings.close", title: "Close Settings", scope: "settings", defaultBinding: "Escape", when: escapeIsFree, run: () => runBusCommand("window:close", "Could not close the window") },
+  { id: "settings.close", title: "Close Settings", scope: "settings", defaultBinding: "Escape", skipInText: true, run: () => runBusCommand("window:close", "Could not close the window") },
   { id: "settings.search", title: "Search Settings", scope: "settings", defaultBinding: "Mod+F", run: () => document.querySelector<HTMLInputElement>(".settings-nav-search")?.focus() },
 ];
+
+/** A ⌘, ⌃ or ⌥ key also works above a sheet or popover; a bare key never changes what is behind one, and Escape
+ *  is the overlay's own. */
+function withOverlayRule(command: Command): Command {
+  const chord = command.defaultBinding ? parseBinding(command.defaultBinding) : null;
+  return { ...command, aboveOverlays: command.aboveOverlays ?? (!!chord && (chord.mod || chord.ctrl || chord.alt)) };
+}
 
 /** Every window registers every command, so Settings can list them; a scope keeps a key to its window. */
 export function installCommands(windowName: WindowName) {
   currentWindow = windowName;
   registerCoreScopes();
-  registerCommands(APP_COMMANDS);
+  registerPageCommands(APP_COMMANDS.map(withOverlayRule));
 }
 
-/** A focused menu takes its own keys, ⌘ combinations and Escape included. */
-const inMenu = (target: EventTarget | null) => target instanceof Element && !!target.closest('[role="menu"]');
-
-/** The palette takes every key of the window behind it; a sheet or popover takes the keys without ⌘, ⌃ or ⌥, so a
- *  letter never changes the issue behind it. Escape keeps its own rules. */
-function takenByOverlay(c: Command, e: KeyboardEvent): boolean {
-  if (c.scope !== "main") return false;
-  if (useStore.getState().paletteOpen) return true;
-  const plain = !e.metaKey && !e.ctrlKey && !e.altKey && e.key !== "Escape";
-  return plain && overlayTakesKeys();
-}
-
-/** Capture-phase keydown handler for the window. */
-function handleKeydown(e: KeyboardEvent) {
-  if (inMenu(e.target)) return;
-  const c = resolveKeydown(e, activeScopes());
-  if (!c || takenByOverlay(c, e)) return;
-  // Overlays are `takenByOverlay`'s call. A held key is swallowed rather than passed on, so the native menu key
-  // equivalent does not repeat it either.
-  const verdict = keyVerdict(e, { aboveOverlays: true });
-  if (verdict === "pass") return;
-  e.preventDefault();
-  e.stopPropagation();
-  if (verdict === "run") void c.run();
-}
+const reportFailure = (error: unknown) => toast("error", `Unexpected error: ${toAppError(error).message}`);
 
 /** Routes the window's keys to the commands while mounted, with the user's overrides from Rust (`get_keybindings`,
  *  then `keybindings_changed`). */
 export function useCommandKeys() {
   useEffect(() => {
-    void api.getKeybindings().then(setOverrides, () => {});
-    const unlisten = api.listen("keybindings_changed", setOverrides);
-    window.addEventListener("keydown", handleKeydown, true);
+    setPageCommandErrorHandler(reportFailure);
+    void api.getKeybindings().then(setBindingOverrides, () => {});
+    const unlisten = api.listen("keybindings_changed", setBindingOverrides);
+    const uninstall = installPageKeys();
     return () => {
       void unlisten.then((fn) => fn()).catch(() => {});
-      window.removeEventListener("keydown", handleKeydown, true);
+      uninstall();
+      setPageCommandErrorHandler(null);
     };
   }, []);
 }

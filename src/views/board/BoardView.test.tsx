@@ -2,13 +2,12 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MenuHost, shownToasts } from "@burrow/ui";
+import { getPageCommand, MenuHost, shownToasts } from "@burrow/ui";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, type BoardData, type View } from "../../api";
 import { installCommands, useCommandKeys } from "../../commands";
-import { getCommand } from "../../commands/registry";
 import { createQueryClient } from "../../queries/queryClient";
 import { narrowingKey } from "../../state/slices/narrowing";
 import { resetStore, useStore } from "../../state/store";
@@ -469,7 +468,7 @@ describe("BoardView", () => {
         .map((b) => b.getAttribute("aria-label") ?? "")
         .filter((label) => !label.startsWith("Pick all "))
         .map((label) => label.replace("Pick ", ""));
-    const press = (id: string) => act(async () => void (await getCommand(id)?.run()));
+    const press = (id: string) => act(async () => void (await getPageCommand(id)?.run()));
 
     beforeEach(() => {
       installCommands("main");
@@ -665,7 +664,7 @@ describe("BoardView", () => {
       it("is disabled while no card is current", async () => {
         await renderBoard(BOARD_DATA);
 
-        expect(getCommand("issue.openInNewTab")?.when?.()).toBe(false);
+        expect(getPageCommand("issue.openInNewTab")?.when?.()).toBe(false);
       });
     });
 
@@ -737,11 +736,11 @@ describe("BoardView", () => {
 
     it("answers Esc only while cards are picked, as the Board has no preview", async () => {
       await renderBoard(BOARD_DATA);
-      expect(getCommand("peek.close")?.when?.()).toBe(false);
+      expect(getPageCommand("peek.close")?.when?.()).toBe(false);
 
       await press("issue.pickAll");
 
-      expect(getCommand("peek.close")?.when?.()).toBe(true);
+      expect(getPageCommand("peek.close")?.when?.()).toBe(true);
     });
 
     it("keeps the picks when J or K moves the current card", async () => {
@@ -795,7 +794,7 @@ describe("BoardView", () => {
     it("disables X while no card is current", async () => {
       await renderBoard(BOARD_DATA);
 
-      expect(getCommand("issue.togglePick")?.when?.()).toBe(false);
+      expect(getPageCommand("issue.togglePick")?.when?.()).toBe(false);
     });
 
     it("titles a pick box with its action", async () => {

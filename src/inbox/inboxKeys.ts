@@ -9,6 +9,8 @@ export interface InboxHandlers {
   togglePreview: () => void;
   /** Closes the preview, or the inbox when none shows. */
   close: () => void;
+  /** No menu or sheet shows above the inbox, so its keys are its own. */
+  onTop: () => boolean;
 }
 
 let handlers: InboxHandlers | null = null;
@@ -26,13 +28,14 @@ const key = (id: string, title: string, defaultBinding: string, run: (h: InboxHa
   title,
   scope: "inbox",
   defaultBinding,
-  when: () => handlers !== null,
+  aboveOverlays: true,
+  when: () => handlers?.onTop() ?? false,
   run: () => {
     if (handlers) run(handlers);
   },
 });
 
-/** The inbox's own keys: they win over the list's while it is open (`inbox` scope). */
+/** The open inbox's keys; they run above its own popover and take over the issue keys. */
 export const INBOX_KEY_COMMANDS: Command[] = [
   key("inbox.next", "Next notification", "J", (h) => h.move(1)),
   key("inbox.down", "Next notification (arrow)", "ArrowDown", (h) => h.move(1)),

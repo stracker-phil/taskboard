@@ -2,14 +2,13 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { shownToasts } from "@burrow/ui";
+import { pageCommandForKey, setBindingOverrides, shownToasts } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
 import { api, type IssueDetail } from "../api";
 import { installCommands } from "../commands";
 import { onIssueKeys } from "../commands/issueKeys";
-import { clearCommands, resolveKeydown, setOverrides } from "../commands/registry";
 import { emitEvent } from "../test/apiMock";
 import { emulateContentEditable } from "../test/contentEditable";
 import { createQueryClient } from "../queries/queryClient";
@@ -187,9 +186,6 @@ describe("Peek", () => {
     beforeEach(() => {
       installCommands("main");
     });
-    afterEach(() => {
-      clearCommands();
-    });
 
     it("shows the close button's key in its tooltip and the footer hints from the bindings", async () => {
       renderPeek();
@@ -200,7 +196,7 @@ describe("Peek", () => {
     });
 
     it("drops the close hint when its key is unbound and follows a rebound key", async () => {
-      setOverrides({ "peek.close": null, "issue.next": "N" });
+      setBindingOverrides({ "peek.close": null, "issue.next": "N" });
       renderPeek();
 
       expect(await screen.findByRole("button", { name: "Close" })).toHaveAttribute("title", "Close");
@@ -574,7 +570,7 @@ describe("Peek", () => {
   describe("Escape while renaming the title", () => {
     const noop = () => {};
     let release: () => void;
-    const escape = () => resolveKeydown({ key: "Escape", metaKey: false, ctrlKey: false, altKey: false, shiftKey: false }, ["global", "main"]);
+    const escape = () => pageCommandForKey({ key: "Escape", metaKey: false, ctrlKey: false, altKey: false, shiftKey: false, target: document.activeElement });
 
     beforeEach(() => {
       emulateContentEditable();
@@ -589,7 +585,6 @@ describe("Peek", () => {
     });
     afterEach(() => {
       release();
-      clearCommands();
     });
 
     it("does not close the Preview while the title is being edited, and does once the edit has ended", async () => {

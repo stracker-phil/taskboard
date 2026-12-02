@@ -1,13 +1,12 @@
 import { RotateCcw, Search, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { api, type Keybindings } from "../../api";
-import { allCommands, bindingFor, conflicts, holdersOf, withBinding, type Command } from "../../commands/registry";
-import { scopeLabel } from "../../commands/scopes";
+import { conflicts, withBinding } from "../../commands/registry";
 import { useKeybindings } from "../../queries/settings";
 import { attempt } from "../../state/requests";
 import { Group, Row } from "./controls";
 import { ShortcutRecorder } from "./ShortcutRecorder";
-import { chordLabel, confirm } from "@burrow/ui";
+import { bindingHolders, bindingOf, chordLabel, confirm, getPageScope, usePageCommands, type PageCommand } from "@burrow/ui";
 import { toast } from "../Toasts";
 
 /** The app menu's keys: fixed, listed so the page names every key. */
@@ -27,7 +26,7 @@ export const MENU_KEYS: { title: string; binding: string }[] = [
 export const shortcutAnchor = (commandId: string) => `shortcut:${commandId}`;
 export const menuKeyAnchor = (title: string) => `menu-key:${title}`;
 
-const matches = (command: Command, needle: string) => !needle || command.title.toLowerCase().includes(needle) || command.id.toLowerCase().includes(needle);
+const matches = (command: PageCommand, needle: string) => !needle || command.title.toLowerCase().includes(needle) || command.id.toLowerCase().includes(needle);
 
 /** A small button that keeps its place while hidden: invisible, out of the tab order and the accessibility tree. */
 function SlotButton({ shown, label, title, onClick, children }: { shown: boolean; label: string; title: string; onClick: () => void; children: ReactNode }) {
@@ -39,14 +38,14 @@ function SlotButton({ shown, label, title, onClick, children }: { shown: boolean
   );
 }
 
-type Change = (command: Command, binding: string | null) => void;
+type Change = (command: PageCommand, binding: string | null) => void;
 
-function ShortcutRow({ command, bindings, change }: { command: Command; bindings: Keybindings; change: Change }) {
-  const binding = bindingFor(command.id, bindings);
-  const fallback = bindingFor(command.id, {});
+function ShortcutRow({ command, bindings, change }: { command: PageCommand; bindings: Keybindings; change: Change }) {
+  const binding = bindingOf(command.id, bindings);
+  const fallback = bindingOf(command.id, {});
   const set = (next: string | null) => change(command, next);
   return (
-    <Row label={command.title} anchor={shortcutAnchor(command.id)} description={scopeLabel(command.scope)}>
+    <Row label={command.title} anchor={shortcutAnchor(command.id)} description={command.scope && getPageScope(command.scope)?.label}>
       {/* Both buttons keep their slot, shown or not, so a click never lands on the other one. */}
       <div className="shortcut-control">
         <SlotButton shown={binding !== fallback} label={`Reset ${command.title}`} title="Reset to default" onClick={() => set(fallback)}>
@@ -62,14 +61,14 @@ function ShortcutRow({ command, bindings, change }: { command: Command; bindings
 }
 
 /** Takes a key another command holds only after the owner confirms Reassign, in one save (ADR 0072). */
-async function reassign(bindings: Keybindings, command: Command, binding: string | null) {
+async function reassign(bindings: Keybindings, command: PageCommand, binding: string | null) {
   const label = binding ? chordLabel(binding) : null;
   const menuKey = label ? MENU_KEYS.find((key) => chordLabel(key.binding) === label) : undefined;
   if (menuKey) {
     toast("error", `${label} belongs to ${menuKey.title} in the menu.`);
     return;
   }
-  const holders = binding ? holdersOf(command, binding, bindings) : [];
+  const holders = binding ? bindingHolders(command.id, binding, bindings) : [];
   if (holders.length > 0) {
     const names = holders.map((holder) => `“${holder.title}”`).join(" and ");
     const confirmed = await confirm({
@@ -88,7 +87,7 @@ export function ShortcutsPage() {
   const [search, setSearch] = useState("");
   const change: Change = (command, binding) => void reassign(bindings, command, binding);
   const needle = search.trim().toLowerCase();
-  const list = allCommands().filter((command) => matches(command, needle));
+  const list = usePageCommands().filter((command) => matches(command, needle));
   const clashes = conflicts(bindings);
   return (
     <>

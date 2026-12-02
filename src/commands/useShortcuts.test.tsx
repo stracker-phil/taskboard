@@ -1,13 +1,13 @@
 import { act, render, screen } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { resetPageCommands, setBindingOverrides } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
 import { installCommands } from ".";
 import { InboxButton } from "../inbox/InboxButton";
 import { createQueryClient } from "../queries/queryClient";
-import { clearCommands, setOverrides } from "./registry";
 import { useShortcuts } from "./useShortcuts";
 
 function Probe() {
@@ -22,12 +22,7 @@ function Probe() {
 const probe = () => screen.getByRole("button");
 
 beforeEach(() => {
-  clearCommands();
   installCommands("main");
-});
-
-afterEach(() => {
-  clearCommands();
 });
 
 describe("useShortcuts", () => {
@@ -41,7 +36,7 @@ describe("useShortcuts", () => {
   it("follows a rebinding without remounting", () => {
     render(<Probe />);
 
-    act(() => setOverrides({ "toolbar.me": "Mod+Alt+M" }));
+    act(() => setBindingOverrides({ "toolbar.me": "Mod+Alt+M" }));
 
     expect(probe()).toHaveAttribute("title", "Only my issues (⌥⌘M)");
   });
@@ -49,14 +44,14 @@ describe("useShortcuts", () => {
   it("shows only the label once the command is unbound", () => {
     render(<Probe />);
 
-    act(() => setOverrides({ "toolbar.me": null }));
+    act(() => setBindingOverrides({ "toolbar.me": null }));
 
     expect(probe()).toHaveAttribute("title", "Only my issues");
     expect(probe()).toHaveTextContent("unbound");
   });
 
   it("shows only the label for a command that is not registered", () => {
-    clearCommands();
+    resetPageCommands();
     render(<Probe />);
 
     expect(probe()).toHaveAttribute("title", "Only my issues");
@@ -70,7 +65,7 @@ describe("useShortcuts", () => {
     );
     expect(screen.getByRole("button", { name: "Notifications" })).toHaveAttribute("title", "Notifications (⇧⌘U)");
 
-    act(() => setOverrides({ "inbox.toggle": "Mod+Alt+U" }));
+    act(() => setBindingOverrides({ "inbox.toggle": "Mod+Alt+U" }));
 
     expect(screen.getByRole("button", { name: "Notifications" })).toHaveAttribute("title", "Notifications (⌥⌘U)");
   });

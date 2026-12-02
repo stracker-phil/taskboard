@@ -1,5 +1,4 @@
 import { useStore } from "../state/store";
-import { isTextInput } from "@burrow/ui";
 import type { Command } from "./registry";
 
 /** What the shown view does with the issue keys; the List registers it while it is on screen. */
@@ -65,60 +64,62 @@ export function onIssueKeys(next: IssueKeyHandlers): () => void {
 }
 
 const selected = () => handlers?.hasSelection() ?? false;
-/** ⌘C copies the key only when nothing else would be copied: no text field focused, no text selected. */
-const nothingElseToCopy = () => !isTextInput(document.activeElement) && (window.getSelection()?.isCollapsed ?? true);
+/** ⌘C copies the key only when no text is selected (and no text field has the focus: `skipInText`). */
+const noTextSelected = () => window.getSelection()?.isCollapsed ?? true;
 
 export const ISSUE_KEY_COMMANDS: Command[] = [
-  { id: "issue.next", title: "Next issue", scope: "main", defaultBinding: "J", when: () => handlers !== null, run: () => handlers?.move(1) },
-  { id: "issue.next.arrow", title: "Next issue (arrow)", scope: "main", defaultBinding: "ArrowDown", when: () => handlers !== null, run: () => handlers?.move(1) },
-  { id: "issue.previous", title: "Previous issue", scope: "main", defaultBinding: "K", when: () => handlers !== null, run: () => handlers?.move(-1) },
-  { id: "issue.previous.arrow", title: "Previous issue (arrow)", scope: "main", defaultBinding: "ArrowUp", when: () => handlers !== null, run: () => handlers?.move(-1) },
-  { id: "issue.togglePick", title: "Pick the issue or drop it from the picks", scope: "main", defaultBinding: "X", when: () => selected() && handlers?.togglePick !== undefined, run: () => handlers?.togglePick?.() },
-  { id: "issue.pickNext", title: "Pick the next issue too", scope: "main", defaultBinding: "Shift+J", when: () => handlers?.extend !== undefined, run: () => handlers?.extend?.(1) },
-  { id: "issue.pickNext.arrow", title: "Pick the next issue too (arrow)", scope: "main", defaultBinding: "Shift+ArrowDown", when: () => handlers?.extend !== undefined, run: () => handlers?.extend?.(1) },
-  { id: "issue.pickPrevious", title: "Pick the previous issue too", scope: "main", defaultBinding: "Shift+K", when: () => handlers?.extend !== undefined, run: () => handlers?.extend?.(-1) },
-  { id: "issue.pickPrevious.arrow", title: "Pick the previous issue too (arrow)", scope: "main", defaultBinding: "Shift+ArrowUp", when: () => handlers?.extend !== undefined, run: () => handlers?.extend?.(-1) },
-  // ⌘A stays Edit → Select All in a text field and where no rows can be picked.
-  { id: "issue.pickAll", title: "Pick all issues", scope: "main", defaultBinding: "Mod+A", when: () => handlers?.pickAll !== undefined && !isTextInput(document.activeElement) && !document.querySelector("[role=dialog]"), run: () => handlers?.pickAll?.() },
-  { id: "group.collapse", title: "Collapse the issue's group", scope: "main", defaultBinding: "ArrowLeft", when: () => selected() && handlers?.setGroupOpen !== undefined, run: () => handlers?.setGroupOpen?.(false) },
-  { id: "group.expand", title: "Expand the issue's group", scope: "main", defaultBinding: "ArrowRight", when: () => selected() && handlers?.setGroupOpen !== undefined, run: () => handlers?.setGroupOpen?.(true) },
+  { id: "issue.next", title: "Next issue", scope: "issues", defaultBinding: "J", when: () => handlers !== null, run: () => handlers?.move(1) },
+  { id: "issue.next.arrow", title: "Next issue (arrow)", scope: "issues", defaultBinding: "ArrowDown", when: () => handlers !== null, run: () => handlers?.move(1) },
+  { id: "issue.previous", title: "Previous issue", scope: "issues", defaultBinding: "K", when: () => handlers !== null, run: () => handlers?.move(-1) },
+  { id: "issue.previous.arrow", title: "Previous issue (arrow)", scope: "issues", defaultBinding: "ArrowUp", when: () => handlers !== null, run: () => handlers?.move(-1) },
+  { id: "issue.togglePick", title: "Pick the issue or drop it from the picks", scope: "issues", defaultBinding: "X", when: () => selected() && handlers?.togglePick !== undefined, run: () => handlers?.togglePick?.() },
+  { id: "issue.pickNext", title: "Pick the next issue too", scope: "issues", defaultBinding: "Shift+J", when: () => handlers?.extend !== undefined, run: () => handlers?.extend?.(1) },
+  { id: "issue.pickNext.arrow", title: "Pick the next issue too (arrow)", scope: "issues", defaultBinding: "Shift+ArrowDown", when: () => handlers?.extend !== undefined, run: () => handlers?.extend?.(1) },
+  { id: "issue.pickPrevious", title: "Pick the previous issue too", scope: "issues", defaultBinding: "Shift+K", when: () => handlers?.extend !== undefined, run: () => handlers?.extend?.(-1) },
+  { id: "issue.pickPrevious.arrow", title: "Pick the previous issue too (arrow)", scope: "issues", defaultBinding: "Shift+ArrowUp", when: () => handlers?.extend !== undefined, run: () => handlers?.extend?.(-1) },
+  // ⌘A stays Edit → Select All in a text field, in a sheet or popover, and where no rows can be picked.
+  { id: "issue.pickAll", title: "Pick all issues", scope: "issues", defaultBinding: "Mod+A", skipInText: true, aboveOverlays: false, when: () => handlers?.pickAll !== undefined, run: () => handlers?.pickAll?.() },
+  { id: "group.collapse", title: "Collapse the issue's group", scope: "issues", defaultBinding: "ArrowLeft", when: () => selected() && handlers?.setGroupOpen !== undefined, run: () => handlers?.setGroupOpen?.(false) },
+  { id: "group.expand", title: "Expand the issue's group", scope: "issues", defaultBinding: "ArrowRight", when: () => selected() && handlers?.setGroupOpen !== undefined, run: () => handlers?.setGroupOpen?.(true) },
   // Escape in a text field (the title being renamed) leaves the field first. Picks go before the preview; picking
   // closes the preview, so the two never wait at once.
   {
     id: "peek.close",
     title: "Close the preview or drop the picked issues",
-    scope: "main",
+    scope: "issues",
     defaultBinding: "Escape",
-    when: () => ((handlers?.peekOpen() ?? false) || (handlers?.hasPicks?.() ?? false)) && !document.querySelector("[role=dialog]") && !isTextInput(document.activeElement),
+    skipInText: true,
+    when: () => (handlers?.peekOpen() ?? false) || (handlers?.hasPicks?.() ?? false),
     run: () => (handlers?.hasPicks?.() ? handlers.clearPicks?.() : handlers?.closePeek()),
   },
-  { id: "issue.copyKey", title: "Copy issue key", scope: "main", defaultBinding: "Mod+C", when: () => selected() && nothingElseToCopy(), run: () => handlers?.copyKey() },
-  { id: "issue.copyUrl", title: "Copy issue URL", scope: "main", defaultBinding: "Mod+Shift+C", when: selected, run: () => handlers?.copyUrl() },
-  { id: "issue.copyAppLink", title: "Copy Taskboard link", scope: "main", defaultBinding: "Mod+Alt+Shift+C", when: selected, run: () => handlers?.copyAppLink() },
-  { id: "issue.copyMarkdown", title: "Copy issue as Markdown", scope: "main", when: () => selected() && handlers?.copyMarkdown !== undefined, run: () => handlers?.copyMarkdown?.() },
-  { id: "issue.open", title: "Open the issue", scope: "main", defaultBinding: "Enter", when: () => selected() && handlers?.open !== undefined, run: () => handlers?.open?.() },
-  { id: "issue.openInNewTab", title: "Open the issue in a new tab", scope: "main", defaultBinding: "Mod+Shift+Enter", when: () => selected() && handlers?.openInNewTab !== undefined, run: () => handlers?.openInNewTab?.() },
-  { id: "issue.openEpic", title: "Open the issue's epic", scope: "main", defaultBinding: "E", when: selected, run: () => handlers?.openEpic() },
-  { id: "issue.togglePin", title: "Bookmark the issue or remove its bookmark", scope: "main", defaultBinding: "P", when: selected, run: () => handlers?.togglePin() },
-  { id: "issue.toggleMine", title: "Assign the issue to me or unassign it", scope: "main", defaultBinding: "I", when: selected, run: () => handlers?.toggleMine() },
-  { id: "issue.changeStatus", title: "Change the issue's status", scope: "main", defaultBinding: "D", when: selected, run: () => handlers?.changeStatus() },
-  { id: "issue.assignTo", title: "Assign the issue to someone", scope: "main", defaultBinding: "A", when: selected, run: () => handlers?.assignTo() },
-  { id: "issue.changePriority", title: "Change the issue's priority", scope: "main", defaultBinding: "Shift+P", when: selected, run: () => handlers?.changePriority() },
-  { id: "issue.comment", title: "Comment on the issue", scope: "main", defaultBinding: "C", when: () => handlers?.comment !== undefined, run: () => handlers?.comment?.() },
-  { id: "issue.linkIssue", title: "Link the issue to another one", scope: "main", defaultBinding: "L", when: () => handlers?.linkIssue !== undefined, run: () => handlers?.linkIssue?.() },
-  { id: "issue.addWebLink", title: "Add a web link to the issue", scope: "main", defaultBinding: "Shift+L", when: () => handlers?.addWebLink !== undefined, run: () => handlers?.addWebLink?.() },
-  { id: "issue.rename", title: "Rename the issue", scope: "main", defaultBinding: "F2", when: selected, run: () => handlers?.rename() },
-  { id: "issue.markSeen", title: "Mark the issue as read or unread", scope: "main", defaultBinding: "M", when: selected, run: () => handlers?.toggleRead() },
-  { id: "issue.togglePeek", title: "Open or close the preview", scope: "main", defaultBinding: "Space", when: () => selected() && handlers?.togglePeek !== undefined, run: () => handlers?.togglePeek?.() },
+  { id: "issue.copyKey", title: "Copy issue key", scope: "issues", defaultBinding: "Mod+C", skipInText: true, when: () => selected() && noTextSelected(), run: () => handlers?.copyKey() },
+  { id: "issue.copyUrl", title: "Copy issue URL", scope: "issues", defaultBinding: "Mod+Shift+C", when: selected, run: () => handlers?.copyUrl() },
+  { id: "issue.copyAppLink", title: "Copy Taskboard link", scope: "issues", defaultBinding: "Mod+Alt+Shift+C", when: selected, run: () => handlers?.copyAppLink() },
+  { id: "issue.copyMarkdown", title: "Copy issue as Markdown", scope: "issues", when: () => selected() && handlers?.copyMarkdown !== undefined, run: () => handlers?.copyMarkdown?.() },
+  { id: "issue.open", title: "Open the issue", scope: "issues", defaultBinding: "Enter", when: () => selected() && handlers?.open !== undefined, run: () => handlers?.open?.() },
+  { id: "issue.openInNewTab", title: "Open the issue in a new tab", scope: "issues", defaultBinding: "Mod+Shift+Enter", when: () => selected() && handlers?.openInNewTab !== undefined, run: () => handlers?.openInNewTab?.() },
+  { id: "issue.openEpic", title: "Open the issue's epic", scope: "issues", defaultBinding: "E", when: selected, run: () => handlers?.openEpic() },
+  { id: "issue.togglePin", title: "Bookmark the issue or remove its bookmark", scope: "issues", defaultBinding: "P", when: selected, run: () => handlers?.togglePin() },
+  { id: "issue.toggleMine", title: "Assign the issue to me or unassign it", scope: "issues", defaultBinding: "I", when: selected, run: () => handlers?.toggleMine() },
+  { id: "issue.changeStatus", title: "Change the issue's status", scope: "issues", defaultBinding: "D", when: selected, run: () => handlers?.changeStatus() },
+  { id: "issue.assignTo", title: "Assign the issue to someone", scope: "issues", defaultBinding: "A", when: selected, run: () => handlers?.assignTo() },
+  { id: "issue.changePriority", title: "Change the issue's priority", scope: "issues", defaultBinding: "Shift+P", when: selected, run: () => handlers?.changePriority() },
+  { id: "issue.comment", title: "Comment on the issue", scope: "issues", defaultBinding: "C", when: () => handlers?.comment !== undefined, run: () => handlers?.comment?.() },
+  { id: "issue.linkIssue", title: "Link the issue to another one", scope: "issues", defaultBinding: "L", when: () => handlers?.linkIssue !== undefined, run: () => handlers?.linkIssue?.() },
+  { id: "issue.addWebLink", title: "Add a web link to the issue", scope: "issues", defaultBinding: "Shift+L", when: () => handlers?.addWebLink !== undefined, run: () => handlers?.addWebLink?.() },
+  { id: "issue.rename", title: "Rename the issue", scope: "issues", defaultBinding: "F2", when: selected, run: () => handlers?.rename() },
+  { id: "issue.markSeen", title: "Mark the issue as read or unread", scope: "issues", defaultBinding: "M", when: selected, run: () => handlers?.toggleRead() },
+  { id: "issue.togglePeek", title: "Open or close the preview", scope: "issues", defaultBinding: "Space", when: () => selected() && handlers?.togglePeek !== undefined, run: () => handlers?.togglePeek?.() },
   {
     id: "issue.back",
     title: "Back from the Issue view",
-    scope: "main",
+    scope: "issues",
     defaultBinding: "Escape",
     // Escape in a text field (the find) clears or leaves it first.
-    when: () => useStore.getState().issueView !== null && !document.querySelector("[role=dialog]") && !isTextInput(document.activeElement),
+    skipInText: true,
+    when: () => useStore.getState().issueView !== null,
     run: () => useStore.getState().issueBack(),
   },
   // ⌘↩ in a text field is the field's (it sends a comment).
-  { id: "issue.openInJira", title: "Open issue in Jira", scope: "main", defaultBinding: "Mod+Enter", when: () => selected() && !isTextInput(document.activeElement), run: () => handlers?.openInJira() },
+  { id: "issue.openInJira", title: "Open issue in Jira", scope: "issues", defaultBinding: "Mod+Enter", skipInText: true, when: selected, run: () => handlers?.openInJira() },
 ];

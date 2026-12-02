@@ -1,13 +1,13 @@
 import { render } from "@testing-library/react";
 import { Settings as SettingsIcon } from "lucide-react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { type MenuEntry, shownToasts } from "@burrow/ui";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { type MenuEntry, registerPageCommands, setBindingOverrides, shownToasts } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
 import { api, type MenuCommand } from "../api";
-import { registerCoreScopes } from "../commands";
-import { clearCommands, registerCommands, setOverrides, type Command } from "../commands/registry";
+import { BUS_TWINS } from "../commands";
+import type { Command } from "../commands/registry";
 import { registerSettingsPage } from "../registry/settingsPages";
 import { resetStore } from "../state/store";
 import { collectCommands, snapshotPage } from "./commands";
@@ -32,8 +32,10 @@ const offer = (id: string, menu: PaletteMenu | null) => render(<Offer id={id} me
 beforeEach(() => {
   vi.clearAllMocks();
   resetStore();
-  clearCommands();
-  registerCoreScopes();
+});
+
+afterEach(() => {
+  delete BUS_TWINS["sync.refresh"];
 });
 
 describe("collectCommands", () => {
@@ -55,8 +57,9 @@ describe("collectCommands", () => {
     });
 
     it("runs the page's twin command instead, with the twin's key", () => {
-      const twin = command("sync.refresh", { bus: "sync:refresh", defaultBinding: "Mod+R" });
-      registerCommands([twin]);
+      BUS_TWINS["sync.refresh"] = "sync:refresh";
+      const twin = command("sync.refresh", { defaultBinding: "Mod+R" });
+      registerPageCommands([twin]);
 
       const [refresh] = collect([item({ accelerator: "CmdOrCtrl+Shift+R" })]);
       refresh.run();
@@ -72,7 +75,7 @@ describe("collectCommands", () => {
 
     it("runs the registered page command", () => {
       const next = command("view.next");
-      registerCommands([next]);
+      registerPageCommands([next]);
 
       collect([pageItem])[0].run();
 
@@ -81,10 +84,10 @@ describe("collectCommands", () => {
     });
 
     it("shows the command's key, a user override included", () => {
-      registerCommands([command("view.next", { defaultBinding: "Mod+]" })]);
+      registerPageCommands([command("view.next", { defaultBinding: "Mod+]" })]);
       expect(collect([pageItem])[0].shortcut).toBe("⌘]");
 
-      setOverrides({ "view.next": "Mod+Shift+N" });
+      setBindingOverrides({ "view.next": "Mod+Shift+N" });
       expect(collect([pageItem])[0].shortcut).toBe("⇧⌘N");
     });
 
@@ -93,14 +96,14 @@ describe("collectCommands", () => {
     });
 
     it("leaves the item out when the command could not run at snapshot time", () => {
-      registerCommands([command("view.next", { when: () => false })]);
+      registerPageCommands([command("view.next", { when: () => false })]);
 
       expect(collect([pageItem])).toEqual([]);
     });
 
     it("uses the snapshot, not the state when the entries are collected", () => {
       let enabled = true;
-      registerCommands([command("view.next", { when: () => enabled })]);
+      registerPageCommands([command("view.next", { when: () => enabled })]);
       const snapshot = snapshotPage();
       enabled = false;
 

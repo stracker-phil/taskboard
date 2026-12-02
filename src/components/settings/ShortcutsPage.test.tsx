@@ -7,8 +7,8 @@ import { ConfirmHost } from "@burrow/ui";
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api } from "../../api";
-import { registerCoreScopes } from "../../commands";
-import { clearCommands, registerCommands, type Command } from "../../commands/registry";
+import { registerPageCommands } from "@burrow/ui";
+import type { Command } from "../../commands/registry";
 import { Toasts } from "../Toasts";
 import { createQueryClient } from "../../queries/queryClient";
 import { resetStore } from "../../state/store";
@@ -35,12 +35,12 @@ beforeEach(() => {
   vi.clearAllMocks();
   resetStore();
   mocked.getKeybindings.mockResolvedValue({});
-  clearCommands();
-  registerCoreScopes();
-  registerCommands([
+  registerPageCommands([
     command("search.open", "Open Search", "main", "Mod+K"),
-    command("sidebar.toggle", "Toggle sidebar", "global", "Mod+B"),
+    command("sidebar.toggle", "Toggle sidebar", "main", "Mod+B"),
     command("issue.copy", "Copy Link", "main"),
+    command("issue.next", "Next Issue", "issues", "J"),
+    command("inbox.next", "Next Notification", "inbox"),
   ]);
 });
 
@@ -52,8 +52,8 @@ describe("ShortcutsPage", () => {
       expect(field("Open Search")).toHaveTextContent("⌘K");
       expect(field("Toggle sidebar")).toHaveTextContent("⌘B");
       expect(field("Copy Link")).toHaveTextContent("unbound");
-      expect(screen.getByText("Every window")).toBeInTheDocument();
       expect(screen.getAllByText("Taskboard window").length).toBeGreaterThan(0);
+      expect(screen.getByText("Notifications")).toBeInTheDocument();
     });
 
     it("shows a saved override instead of the default", async () => {
@@ -195,12 +195,29 @@ describe("ShortcutsPage", () => {
       expect(mocked.setKeybindings).toHaveBeenCalledWith({ "sidebar.toggle": "Mod+J", "search.open": null, "issue.copy": "Mod+K" });
     });
 
-    it("asks about a key held in an overlapping ancestor scope", async () => {
+    it("asks about a key held in the parent scope", async () => {
       await renderPage();
 
-      await record("Copy Link", "{Meta>}b{/Meta}");
+      await record("Next Issue", "{Meta>}b{/Meta}");
 
       expect(await screen.findByRole("alertdialog")).toHaveTextContent("⌘B is used by “Toggle sidebar”");
+    });
+
+    it("asks about a key held in a child scope", async () => {
+      await renderPage();
+
+      await record("Copy Link", "j");
+
+      expect(await screen.findByRole("alertdialog")).toHaveTextContent("J is used by “Next Issue”");
+    });
+
+    it("saves at once a key a sibling scope holds, since the two never apply together", async () => {
+      await renderPage();
+
+      await record("Next Notification", "j");
+
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      expect(mocked.setKeybindings).toHaveBeenCalledWith({ "inbox.next": "J" });
     });
 
     it("saves nothing when Cancel is chosen", async () => {
@@ -344,6 +361,14 @@ describe("ShortcutsPage", () => {
 
     it("shows no alert while every key is unique", async () => {
       await renderPage();
+
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("shows no alert for a key that sibling scopes share", async () => {
+      mocked.getKeybindings.mockResolvedValue({ "inbox.next": "J" });
+      await renderPage();
+      await screen.findByRole("button", { name: "Reset Next Notification" });
 
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });

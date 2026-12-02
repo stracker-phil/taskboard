@@ -1,33 +1,27 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { listPageCommands, pageCommandForKey, setBindingOverrides } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
 import { installCommands } from ".";
 import { resetStore, useStore } from "../state/store";
-import { allCommands, clearCommands, resolveKeydown, setOverrides } from "./registry";
-
-const SCOPES = ["global", "main"];
 
 /** ⌥ plus a digit the way macOS reports it: the composed character in `key`, the physical key in `code`. */
 function altDigit(n: number, composed: string) {
-  return resolveKeydown({ key: composed, code: `Digit${n}`, metaKey: false, shiftKey: false, ctrlKey: false, altKey: true }, SCOPES);
+  return pageCommandForKey({ key: composed, code: `Digit${n}`, metaKey: false, shiftKey: false, ctrlKey: false, altKey: true });
 }
 
 const openIssue = () => useStore.getState().openIssue("10042", { listId: 11, viewId: 101 });
 
 beforeEach(() => {
   installCommands("main");
-  setOverrides({});
+  setBindingOverrides({});
   resetStore();
-});
-
-afterEach(() => {
-  clearCommands();
 });
 
 describe("activity keys", () => {
   it("registers activity.all, activity.comments and activity.changes on ⌥1 to ⌥3", () => {
-    const filters = allCommands().filter((c) => c.id.startsWith("activity."));
+    const filters = listPageCommands().filter((c) => c.id.startsWith("activity."));
 
     expect(filters.map((c) => [c.id, c.defaultBinding])).toEqual([
       ["activity.all", "Alt+1"],
@@ -60,10 +54,10 @@ describe("activity keys", () => {
 
   it("follows a rebound key and frees the old one", async () => {
     openIssue();
-    setOverrides({ "activity.changes": "Alt+9" });
+    setBindingOverrides({ "activity.changes": "Alt+9" });
 
     expect(altDigit(3, "£")).toBeNull();
-    const command = resolveKeydown({ key: "ª", code: "Digit9", metaKey: false, shiftKey: false, ctrlKey: false, altKey: true }, SCOPES);
+    const command = altDigit(9, "ª");
     await command?.run();
 
     expect(useStore.getState().activityFilter).toBe("changes");

@@ -7,7 +7,8 @@ vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await impo
 import { api } from "../api";
 import { installCommands, useCommandKeys } from ".";
 import { PAGE_ACTION_COMMANDS, runPageAction, usePageAction } from "./pageActions";
-import { allCommands, bindingFor, conflicts, getCommand, setOverrides } from "./registry";
+import { bindingOf, getPageCommand, listPageCommands, setBindingOverrides } from "@burrow/ui";
+import { conflicts } from "./registry";
 
 const mocked = vi.mocked(api, true);
 
@@ -19,7 +20,7 @@ function Keys() {
 beforeEach(() => {
   vi.clearAllMocks();
   installCommands("main");
-  setOverrides({});
+  setBindingOverrides({});
 });
 
 describe("usePageAction", () => {
@@ -103,7 +104,7 @@ describe("page action commands", () => {
   it("is offered while a component registers its id, and runs that component's action", () => {
     const run = vi.fn();
     const { unmount } = renderHook(() => usePageAction("toolbar.me", run));
-    const command = getCommand("toolbar.me")!;
+    const command = getPageCommand("toolbar.me")!;
 
     expect(command.when?.()).toBe(true);
     void command.run();
@@ -114,7 +115,7 @@ describe("page action commands", () => {
   });
 
   it("binds Go to Recently Viewed to ⌘Y by default", () => {
-    expect(getCommand("go.viewed")?.defaultBinding).toBe("Mod+Y");
+    expect(getPageCommand("go.viewed")?.defaultBinding).toBe("Mod+Y");
   });
 
   it("runs the registered action when its default key is pressed", async () => {
@@ -139,7 +140,7 @@ describe("page action titles", () => {
     ["history.back", "Back"],
     ["history.forward", "Forward"],
   ])("name %s %s", (id, title) => {
-    expect(getCommand(id)?.title).toBe(title);
+    expect(getPageCommand(id)?.title).toBe(title);
   });
 
   it.each([
@@ -147,21 +148,21 @@ describe("page action titles", () => {
     ["history.forward", "Mod+]"],
     ["inbox.toggle", "Mod+Shift+U"],
   ])("binds %s to %s by default", (id, binding) => {
-    expect(getCommand(id)?.defaultBinding).toBe(binding);
+    expect(getPageCommand(id)?.defaultBinding).toBe(binding);
   });
 
   it("binds Show Notifications to no key, so a link or the palette opens the inbox without toggling it shut", () => {
-    expect(getCommand("inbox.open")?.defaultBinding).toBeUndefined();
+    expect(getPageCommand("inbox.open")?.defaultBinding).toBeUndefined();
   });
 
   it.each(["view.markAllSeen", "toolbar.unread"])("no longer has the command %s", (id) => {
-    expect(getCommand(id)).toBeUndefined();
+    expect(getPageCommand(id)).toBeUndefined();
   });
 });
 
 describe("default bindings of the main window", () => {
   it("parse for every command that has one", () => {
-    const unparsable = allCommands().filter((c) => c.defaultBinding && bindingFor(c.id) === null);
+    const unparsable = listPageCommands().filter((c) => c.defaultBinding && bindingOf(c.id) === null);
 
     expect(unparsable.map((c) => c.id)).toEqual([]);
   });
@@ -170,16 +171,16 @@ describe("default bindings of the main window", () => {
     expect(conflicts().map((c) => [c.binding, c.a.id, c.b.id])).toEqual([["Escape", "peek.close", "issue.back"]]);
   });
 
-  it("let the open notifications take J, K, M, Enter, Escape and ⇧⌘A from the main window without a conflict", () => {
-    const inboxKeys = allCommands().filter((c) => c.scope === "inbox");
+  it("let the open notifications share J, K, M, Enter, Escape and ⇧⌘A with the issue list without a conflict", () => {
+    const inboxKeys = listPageCommands().filter((c) => c.scope === "inbox");
 
-    expect(inboxKeys.map((c) => bindingFor(c.id))).toEqual(expect.arrayContaining(["J", "K", "M", "Enter", "Escape", "Mod+Shift+A"]));
+    expect(inboxKeys.map((c) => bindingOf(c.id))).toEqual(expect.arrayContaining(["J", "K", "M", "Enter", "Escape", "Mod+Shift+A"]));
     const clashing = conflicts().filter((c) => c.a.scope === "inbox" || c.b.scope === "inbox");
     expect(clashing).toEqual([]);
   });
 
   it("include the page actions, the issue keys, the view keys and the palette", () => {
-    const ids = allCommands().map((c) => c.id);
+    const ids = listPageCommands().map((c) => c.id);
 
     expect(ids).toEqual(expect.arrayContaining(["palette.open", "view.select.1", "issue.markSeen", "issue.togglePeek", ...PAGE_ACTION_COMMANDS.map((c) => c.id)]));
   });

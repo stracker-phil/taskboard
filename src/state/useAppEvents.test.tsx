@@ -1,13 +1,12 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { shownToasts } from "@burrow/ui";
+import { registerPageCommands, shownToasts, useOverlay } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
 import { api } from "../api";
 import { installCommands } from "../commands";
 import { usePageAction } from "../commands/pageActions";
-import { clearCommands, registerCommands } from "../commands/registry";
 import { emitEvent } from "../test/apiMock";
 import { nav } from "../test/nav";
 import { view } from "../test/views";
@@ -28,7 +27,6 @@ const pageCommand = (id: string) => act(() => emitEvent(api, "page_command", id)
 beforeEach(() => {
   vi.clearAllMocks();
   resetStore();
-  clearCommands();
 });
 
 const origin = { listId: 3, viewId: 7 };
@@ -143,7 +141,7 @@ describe("useAppEvents launch events", () => {
 describe("useAppEvents page_command", () => {
   it("runs the command with that id", async () => {
     const run = vi.fn();
-    registerCommands([{ id: "test.menu", title: "Menu item", scope: "main", run }]);
+    registerPageCommands([{ id: "test.menu", title: "Menu item", scope: "main", run }]);
     await mountEvents();
 
     pageCommand("test.menu");
@@ -153,7 +151,7 @@ describe("useAppEvents page_command", () => {
 
   it("runs the command while its condition allows it", async () => {
     const run = vi.fn();
-    registerCommands([{ id: "test.menu", title: "Menu item", scope: "main", when: () => true, run }]);
+    registerPageCommands([{ id: "test.menu", title: "Menu item", scope: "main", when: () => true, run }]);
     await mountEvents();
 
     pageCommand("test.menu");
@@ -163,12 +161,70 @@ describe("useAppEvents page_command", () => {
 
   it("skips the command while its condition does not allow it", async () => {
     const run = vi.fn();
-    registerCommands([{ id: "test.menu", title: "Menu item", scope: "main", when: () => false, run }]);
+    registerPageCommands([{ id: "test.menu", title: "Menu item", scope: "main", when: () => false, run }]);
     await mountEvents();
 
     pageCommand("test.menu");
 
     expect(run).not.toHaveBeenCalled();
+  });
+
+  it("skips a command of a scope that is not showing", async () => {
+    const run = vi.fn();
+    registerPageCommands([{ id: "test.menu", title: "Menu item", scope: "settings", run }]);
+    await mountEvents();
+
+    pageCommand("test.menu");
+
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("skips a command of the main window while the command palette is open", async () => {
+    const run = vi.fn();
+    registerPageCommands([{ id: "test.menu", title: "Menu item", scope: "main", aboveOverlays: true, run }]);
+    await mountEvents();
+    act(() => useStore.getState().setPaletteOpen(true));
+
+    pageCommand("test.menu");
+
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  describe("while a sheet is open", () => {
+    beforeEach(() => {
+      installCommands("main");
+      renderHook(() => useOverlay("sheet"));
+    });
+
+    it("runs a ⌘ command, as its key would", async () => {
+      const run = vi.fn();
+      renderHook(() => usePageAction("view.save", run));
+      await mountEvents();
+
+      pageCommand("view.save");
+
+      expect(run).toHaveBeenCalled();
+    });
+
+    it("skips a command that has no key", async () => {
+      const run = vi.fn();
+      renderHook(() => usePageAction("toolbar.meOptions", run));
+      await mountEvents();
+
+      pageCommand("toolbar.meOptions");
+
+      expect(run).not.toHaveBeenCalled();
+    });
+
+    it("skips a bare-key command", async () => {
+      const run = vi.fn();
+      registerPageCommands([{ id: "test.bare", title: "Bare", scope: "main", defaultBinding: "B", aboveOverlays: false, run }]);
+      await mountEvents();
+
+      pageCommand("test.bare");
+
+      expect(run).not.toHaveBeenCalled();
+    });
   });
 
   it("ignores an id no command has", async () => {
@@ -197,7 +253,7 @@ describe("useAppEvents page_command", () => {
 
   it("stops listening when the window's hook unmounts", async () => {
     const run = vi.fn();
-    registerCommands([{ id: "test.menu", title: "Menu item", scope: "main", run }]);
+    registerPageCommands([{ id: "test.menu", title: "Menu item", scope: "main", run }]);
     const view = await mountEvents();
 
     view.unmount();
