@@ -187,7 +187,8 @@ src-tauri/
   src/window/ menu/          the main and Settings windows (window/settings.rs: Burrow's `settings_window`), the
                              native app menu on Burrow's `menu` (menu/items.rs: `menus`, the table for the
                              current place; bar.rs: plan and show through `MenuBar`; place.rs: the place it reads;
-                             palette.rs: the plan's items for the palette)
+                             palette.rs: the plan's items for the palette; shortcuts.rs: its keys for Settings →
+                             Shortcuts and resting them while a key is recorded)
   src/dev/                   debug builds only: window frame, background launch, eval (Burrow's `dev`, prefix
                              `TASKBOARD`); fake.rs the fake Jira's server
   src/diagnostics/           Settings → Status: what the connection, the sync and this Mac report

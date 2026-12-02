@@ -1065,9 +1065,12 @@ differ from Taskboard's earlier own. The surfaces come from the palette's `--set
   - **Shortcuts** (@burrow/ui's `ShortcutsPage`, `components/settings/ShortcutsPage.tsx`): every page command and its
     key, rebindable, grouped by scope under the scope's label (In the Taskboard window, In issue lists and the Issue
     view, In the notifications inbox, In the Settings window), then In the menu with the app menu's fixed keys
-    (`MENU_KEYS`) as key caps; a filter field on top. A key another command holds is taken after the Reassign
-    question, a menu key is refused on the row ("⌘R belongs to Refresh in the menu."), Reset shows only off the
-    default; a banner above the page names keys two commands share.
+    as key caps (`menu_keys`, from the menu plan's `Plan::shortcuts()`; items the page lists as its own commands
+    are left out); a filter field on top. A key another command holds is taken after the Reassign question, a menu
+    key is refused on the row ("⌘R belongs to Refresh in the menu."), Reset shows only off the default; a banner
+    above the page names keys two commands share. While a row records, the menu's keys rest (`pause_menu_keys`,
+    Burrow's `MenuBar::pause_keys`: no accelerators, macOS's own items left out), so ⌘Q or a ⌘ key of the menu
+    reaches the recorder.
   - **Status** (`components/settings/status/`, @burrow/ui's `DiagnosticsGroups`): `diagnostics_get` reports groups of
     rows, each a value and maybe a bus command as a button: *Jira* (site, account, API token and its expiry),
     *Sync* (state, tracked projects, last full sync, cached issues, "Jira data": in memory, with its size), *This Mac* (version, data and log folders

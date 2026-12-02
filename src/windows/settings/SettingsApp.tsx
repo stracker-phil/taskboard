@@ -3,6 +3,7 @@ import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { api } from "../../api";
 import { useCommandKeys } from "../../commands";
 import { SETTINGS_PAGES } from "../../components/settings/pages";
+import { useLoadedMenuKeys } from "../../components/settings/ShortcutsPage";
 import { OpenSettingsPage } from "../../components/settings/openSettingsPage";
 import {
   ConfirmHost,
@@ -47,6 +48,7 @@ function useOpenSettings(open: (id: string) => void) {
 
 function SettingsRoot() {
   const [shown, setShown] = useState(initialShown);
+  useLoadedMenuKeys();
   const openId = useCallback((id: string) => setShown(shownFor(id)), []);
   // Keeps the reveal: the window matches a picked search hit against the reveal it was picked under.
   const openPage = useCallback((page: string) => setShown((before) => ({ ...before, page })), []);

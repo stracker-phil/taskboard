@@ -6,7 +6,7 @@ import { ConfirmHost, registerPageCommands } from "@burrow/ui";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
-import { api } from "../../api";
+import { api, type MenuKey } from "../../api";
 import type { Command } from "../../commands/registry";
 import { createQueryClient } from "../../queries/queryClient";
 import { resetStore } from "../../state/store";
@@ -22,6 +22,13 @@ const command = (id: string, title: string, scope: string, defaultBinding?: stri
   run: () => {},
   ...extra,
 });
+
+const menuKeys: MenuKey[] = [
+  { menu: "File", label: "Refresh", command: "sync:refresh", binding: "Mod+R" },
+  { menu: "Taskboard (Debug)", label: "Quit Taskboard", command: "app:quit", binding: "Mod+Q" },
+  { menu: "View", label: "Toggle Sidebar", command: "view:toggleSidebar", binding: "Mod+\\" },
+  { menu: "Go", label: "Command Palette…", command: "page:palette.open", binding: "Mod+K" },
+];
 
 const commands = [
   command("search.open", "Open Search", "main", "Mod+K"),
@@ -40,6 +47,7 @@ async function renderPage() {
     </QueryClientProvider>,
   );
   await screen.findByText("Open Search");
+  await screen.findByText("Refresh");
 }
 
 const field = (title: string) => screen.getByRole("button", { name: `Record shortcut for ${title}` });
@@ -55,6 +63,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   resetStore();
   mocked.getKeybindings.mockResolvedValue({});
+  mocked.menuKeys.mockResolvedValue(menuKeys);
   unregister();
   unregister = registerPageCommands(commands);
 });
@@ -109,15 +118,7 @@ describe("ShortcutsPage", () => {
 
   describe("the menu's fixed keys", () => {
     it.each([
-      ["Settings", "⌘,"],
-      ["Toggle Sidebar", "⌘\\"],
       ["Refresh", "⌘R"],
-      ["Full Sync", "⇧⌘R"],
-      ["Close Tab or Window", "⌘W"],
-      ["New Tab", "⇧⌘T"],
-      ["Previous Tab", "⇧⌘["],
-      ["Next Tab", "⇧⌘]"],
-      ["Reopen Closed Tab", "⌥⌘T"],
       ["Quit Taskboard", "⌘Q"],
     ])("lists %s as the key caps %s without a recorder", async (title, key) => {
       await renderPage();
@@ -127,14 +128,54 @@ describe("ShortcutsPage", () => {
       expect(within(row).getByRole("img", { name: key })).toBeInTheDocument();
       expect(within(row).queryByRole("button")).not.toBeInTheDocument();
     });
+
+    it.each([
+      ["a page item", "Command Palette…"],
+      ["a bus command a page command runs", "Toggle Sidebar"],
+    ])("leaves out %s", async (_kind, title) => {
+      await renderPage();
+
+      const menu = screen.getByRole("region", { name: "In the menu" });
+      expect(within(menu).queryByText(title)).not.toBeInTheDocument();
+    });
   });
 
   describe("shortcutRows", () => {
-    it("names every command by its id and every menu key by its title", () => {
+    it("names every command by its id and every listed menu key by its title", async () => {
+      await renderPage();
+
       const rows = shortcutRows(commands);
 
       expect(rows).toContainEqual({ id: "search.open", title: "Open Search" });
-      expect(rows).toContainEqual({ id: "menu-key:Refresh", title: "Refresh" });
+      expect(rows).toContainEqual({ id: "menu-key:sync:refresh", title: "Refresh" });
+      expect(rows).not.toContainEqual({ id: "menu-key:view:toggleSidebar", title: "Toggle Sidebar" });
+    });
+  });
+
+  describe("resting the menu's keys while recording", () => {
+    it("rests them when a recorder starts recording", async () => {
+      await renderPage();
+
+      await userEvent.click(field("Copy Link"));
+
+      expect(mocked.pauseMenuKeys).toHaveBeenLastCalledWith(true);
+    });
+
+    it("gives them back when recording is cancelled with Escape", async () => {
+      await renderPage();
+      await userEvent.click(field("Copy Link"));
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(mocked.pauseMenuKeys).toHaveBeenLastCalledWith(false);
+    });
+
+    it("gives them back when a key is recorded", async () => {
+      await renderPage();
+
+      await record("Copy Link", "{Meta>}{Shift>}l{/Shift}{/Meta}");
+
+      expect(mocked.pauseMenuKeys).toHaveBeenLastCalledWith(false);
     });
   });
 
@@ -235,6 +276,15 @@ describe("ShortcutsPage", () => {
       expect(await screen.findByText("⌘R belongs to Refresh in the menu.")).toBeInTheDocument();
       expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
       expect(mocked.setKeybindings).not.toHaveBeenCalled();
+    });
+
+    it("does not refuse a key that only a page item of the menu holds", async () => {
+      await renderPage();
+
+      await record("Copy Link", "{Meta>}k{/Meta}");
+
+      expect(await screen.findByRole("alertdialog")).toHaveTextContent("⌘K is used by “Open Search”");
+      expect(screen.queryByText(/belongs to Command Palette/)).not.toBeInTheDocument();
     });
 
     it("lets a command take back its own default that the menu holds too", async () => {

@@ -7,6 +7,7 @@ mod bar;
 mod items;
 pub mod palette;
 pub mod place;
+pub mod shortcuts;
 
 pub use bar::{clicked, refresh, show_first};
 pub use items::menus;

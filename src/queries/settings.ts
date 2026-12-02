@@ -11,6 +11,7 @@ export const SETTINGS_KEYS = {
   notificationIssueTypes: ["notificationIssueTypes"],
   peopleFields: ["peopleFields"],
   keybindings: ["keybindings"],
+  menuKeys: ["menuKeys"],
   capabilities: ["capabilities"],
   changePermissions: ["changePermissions"],
 } as const;
@@ -63,6 +64,14 @@ export const usePeopleFields = () =>
     queryFn: api.notificationPeopleFields,
     refetchOnMount: "always",
     meta: { failure: "Could not load the people fields" },
+  });
+/** The app menu's keys; fixed while the app runs. */
+export const useMenuKeys = () =>
+  useQuery({
+    queryKey: SETTINGS_KEYS.menuKeys,
+    queryFn: api.menuKeys,
+    staleTime: Infinity,
+    meta: { failure: "Could not load the menu's shortcuts" },
   });
 export const useKeybindings = () =>
   useQuery({

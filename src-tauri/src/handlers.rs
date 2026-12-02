@@ -54,6 +54,8 @@ pub fn handlers() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         search::search_remember,
         search::search_forget,
         crate::menu::palette::menu_commands,
+        crate::menu::shortcuts::menu_keys,
+        crate::menu::shortcuts::pause_menu_keys,
         pins::pin_create,
         pins::pin_remove,
         pins::pin_rename,

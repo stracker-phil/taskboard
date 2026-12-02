@@ -10,33 +10,33 @@ import {
   type ShortcutGroup,
   type ShortcutItem,
 } from "@burrow/ui";
-import { api, type Keybindings } from "../../api";
+import { api, type Keybindings, type MenuKey } from "../../api";
+import { BUS_TWINS } from "../../commands";
 import { conflicts, withBinding } from "../../commands/registry";
-import { useKeybindings } from "../../queries/settings";
+import { useKeybindings, useMenuKeys } from "../../queries/settings";
 import { attempt } from "../../state/requests";
-
-/** The app menu's keys: fixed, listed so the page names every key. */
-export const MENU_KEYS: { title: string; binding: string }[] = [
-  { title: "Settings", binding: "Mod+," },
-  { title: "Toggle Sidebar", binding: "Mod+\\" },
-  { title: "Refresh", binding: "Mod+R" },
-  { title: "Full Sync", binding: "Mod+Shift+R" },
-  { title: "Close Tab or Window", binding: "Mod+W" },
-  { title: "New Tab", binding: "Mod+Shift+T" },
-  { title: "Previous Tab", binding: "Mod+Shift+[" },
-  { title: "Next Tab", binding: "Mod+Shift+]" },
-  { title: "Reopen Closed Tab", binding: "Mod+Alt+T" },
-  { title: "Quit Taskboard", binding: "Mod+Q" },
-];
 
 /** The scopes in the order the page lists them. */
 const SCOPE_ORDER = ["main", "issues", "inbox", "settings"];
 
 const MENU_GROUP = { id: "menu", title: "In the menu", description: "These keys belong to the app menu and can't be changed." };
 
-const menuItem = (key: { title: string; binding: string }): ShortcutItem => ({
-  id: `menu-key:${key.title}`,
-  title: key.title,
+/** The menu's keys as the Settings window last loaded them: the search reads its rows outside React. */
+let loadedMenuKeys: readonly MenuKey[] = [];
+
+/** The menu's keys, kept for the Settings search too; the Settings window mounts it so search knows them early. */
+export function useLoadedMenuKeys(): readonly MenuKey[] {
+  const { data } = useMenuKeys();
+  if (data) loadedMenuKeys = data;
+  return data ?? loadedMenuKeys;
+}
+
+/** A menu key the page doesn't list as a command: neither a `page:` item nor a bus command a page command runs. */
+const ownKey = (key: MenuKey) => !key.command.startsWith("page:") && !Object.values(BUS_TWINS).includes(key.command);
+
+const menuItem = (key: MenuKey): ShortcutItem => ({
+  id: `menu-key:${key.command}`,
+  title: key.label,
   binding: key.binding,
   defaultBinding: key.binding,
   fixed: true,
@@ -53,7 +53,7 @@ const commandItem = (command: PageCommand, bindings: Keybindings): ShortcutItem 
 const listed = (commands: readonly PageCommand[]) => commands.filter((command) => !command.fallbackFor);
 
 /** Every command's key by scope, then the menu's fixed keys. */
-function shortcutGroups(commands: readonly PageCommand[], bindings: Keybindings): ShortcutGroup[] {
+function shortcutGroups(commands: readonly PageCommand[], bindings: Keybindings, menuKeys: readonly MenuKey[]): ShortcutGroup[] {
   const byScope = SCOPE_ORDER.map((scope) => ({
     id: scope,
     title: getPageScope(scope)?.label ?? scope,
@@ -61,20 +61,22 @@ function shortcutGroups(commands: readonly PageCommand[], bindings: Keybindings)
       .filter((command) => command.scope === scope)
       .map((command) => commandItem(command, bindings)),
   }));
-  return [...byScope.filter((group) => group.rows.length > 0), { ...MENU_GROUP, rows: MENU_KEYS.map(menuItem) }];
+  return [...byScope.filter((group) => group.rows.length > 0), { ...MENU_GROUP, rows: menuKeys.filter(ownKey).map(menuItem) }];
 }
 
 /** What the Settings search finds on the page: every row, by the same id as its anchor. */
 export function shortcutRows(commands: readonly PageCommand[]): SettingsRow[] {
-  return shortcutGroups(commands, {}).flatMap((group) => group.rows.map((row) => ({ id: row.id, title: row.title })));
+  return shortcutGroups(commands, {}, loadedMenuKeys).flatMap((group) => group.rows.map((row) => ({ id: row.id, title: row.title })));
 }
 
-/** A menu item holds the key, unless it is the command's own default (the sidebar key is the menu's too). */
-function menuRefusal(item: ShortcutItem, binding: string): string | undefined {
+/** A menu item holds the key, unless it is the command's own default (the sidebar key is the menu's too). Bus twins
+ *  count: their menu item keeps its key when the page command is rebound. `page:` items don't, as the page's
+ *  holders already cover their commands. */
+function menuRefusal(menuKeys: readonly MenuKey[], item: ShortcutItem, binding: string): string | undefined {
   const label = chordLabel(binding);
   if (label === chordLabel(item.defaultBinding)) return undefined;
-  const menuKey = MENU_KEYS.find((key) => chordLabel(key.binding) === label);
-  return menuKey && `${label} belongs to ${menuKey.title} in the menu.`;
+  const menuKey = menuKeys.find((key) => !key.command.startsWith("page:") && chordLabel(key.binding) === label);
+  return menuKey && `${label} belongs to ${menuKey.label} in the menu.`;
 }
 
 function Conflicts({ bindings }: { bindings: Keybindings }) {
@@ -96,6 +98,7 @@ function Conflicts({ bindings }: { bindings: Keybindings }) {
 export function ShortcutsPage() {
   const { data: bindings = {} } = useKeybindings();
   const commands = usePageCommands();
+  const menuKeys = useLoadedMenuKeys();
   const save = (item: ShortcutItem, binding: string | null, takenFrom: string[]) => {
     const command = commands.find((candidate) => candidate.id === item.id);
     if (!command) return;
@@ -106,10 +109,11 @@ export function ShortcutsPage() {
     <>
       <Conflicts bindings={bindings} />
       <BurrowShortcutsPage
-        groups={shortcutGroups(commands, bindings)}
+        groups={shortcutGroups(commands, bindings, menuKeys)}
         holders={(item, binding) => bindingHolders(item.id, binding, bindings)}
-        refuse={menuRefusal}
+        refuse={(item, binding) => menuRefusal(menuKeys, item, binding)}
         onChange={save}
+        onRecordingChange={(recording) => void attempt(api.pauseMenuKeys(recording), "Could not rest the menu's shortcuts")}
       />
     </>
   );
