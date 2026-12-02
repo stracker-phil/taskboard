@@ -24,7 +24,7 @@ own name, identifier, data, socket and URL scheme
 | Config dir | `~/Library/Application Support/com.philippstracker.taskboard/` | `….taskboard.debug/` | `lib.rs` `config_dir()` |
 | Logs | `~/Library/Logs/com.philippstracker.taskboard/` | `….taskboard.debug/` | Tauri's `app_log_dir`; Burrow's `log::private_log_dir()` (registered first in `app.rs`) makes it 0700 and the log files 0600 before `log::log_plugin()` opens them (5 MB per file, three kept) |
 | Signing certificate | `TASKBOARD_SIGN_IDENTITY`, else an `Apple Development` certificate, else `Taskboard Local Signing` | the same | `scripts/create-signing-cert.sh`, `scripts/sign-app.sh` |
-| Env vars | `TASKBOARD_SIGN_IDENTITY` | also `TASKBOARD_WINDOW_FRAME`, `TASKBOARD_BACKGROUND`, `TASKBOARD_DEV_TERMINAL` | `scripts/sign-app.sh`; `dev/`; `scripts/dev/launch.sh` |
+| Env vars | `TASKBOARD_SIGN_IDENTITY` | also `TASKBOARD_WINDOW_FRAME`, `TASKBOARD_BACKGROUND`, `TASKBOARD_DEV_TERMINAL` | `scripts/sign-app.sh`; `dev/mod.rs` `PREFIX` (Burrow's `dev` builds the names from it); `scripts/dev/launch.sh` |
 | Store on `window` | none | `window.taskboard` (`VITE_DEV_HOOKS=1`) | `src/main.tsx`, `src/vite-env.d.ts`, the dev scripts |
 | Author, license | Philipp Stracker, MIT | | `Cargo.toml`, `package.json`, `LICENSE` |
 

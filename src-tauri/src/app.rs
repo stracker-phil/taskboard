@@ -89,7 +89,7 @@ pub fn start(
             start_sync(app.handle(), &state);
             take_initial(app.handle(), initial);
             #[cfg(debug_assertions)]
-            apply_dev_frame(app);
+            crate::dev::apply_window_frame(app.handle());
             #[cfg(debug_assertions)]
             crate::dev::start_fake_jira(app.handle().clone());
             if let Some(listener) = listener {
@@ -345,18 +345,6 @@ fn follow_links(app: &AppHandle, urls: Vec<tauri::Url>) {
             remote::links::open(&app, url.as_str()).await;
         });
     }
-}
-
-#[cfg(debug_assertions)]
-fn apply_dev_frame(app: &tauri::App) {
-    let (Some((x, y, w, h)), Some(window)) = (
-        crate::dev::window_frame(),
-        app.get_webview_window(window::MAIN),
-    ) else {
-        return;
-    };
-    let _ = window.set_position(tauri::LogicalPosition::new(x, y));
-    let _ = window.set_size(tauri::LogicalSize::new(w, h));
 }
 
 /// Bound before the app is built, so a client connecting meanwhile waits instead of finding no instance.

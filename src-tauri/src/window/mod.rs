@@ -68,11 +68,11 @@ pub fn hide_main(app: &AppHandle) {
 
 /// Hides the main window or Settings on close and returns true, so the close doesn't proceed.
 pub fn close_requested(app: &AppHandle, label: &str) -> bool {
-    let ours = label == MAIN || label == settings::LABEL;
-    if ours {
+    if label == MAIN {
         hide(app, label);
+        return true;
     }
-    ours
+    settings::WINDOW.close_requested(app, label)
 }
 
 fn focused_window(app: &AppHandle) -> Option<WebviewWindow> {
@@ -93,7 +93,6 @@ pub fn close_focused(app: &AppHandle) {
     }
 }
 
-/// Shows the main window and shows or hides its sidebar.
 /// Shows the main window and asks its page to run one of its own commands (`page:<id>` from the menus).
 pub fn run_page_command(app: &AppHandle, id: &str) {
     show_main(app);
@@ -102,6 +101,7 @@ pub fn run_page_command(app: &AppHandle, id: &str) {
     }
 }
 
+/// Shows the main window and shows or hides its sidebar.
 pub fn toggle_sidebar(app: &AppHandle) {
     show_main(app);
     if let Err(e) = app.emit_to(MAIN, TOGGLE_SIDEBAR_EVENT, ()) {
