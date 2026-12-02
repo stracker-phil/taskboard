@@ -39,6 +39,9 @@ at the end of every step.
   keep the version equal in `Cargo.toml`, `tauri.conf.json` and `package.json`; each `#[ts(export)]` type has an
   `export_bindings_*` test (`bun run types`). What Daybook calls (`taskboard open <KEY>`, the `issue/<KEY>` link) is
   pinned in `cli/tests.rs` and `links.rs` ([ADR 0070](adr/0070-daybook-reaches-taskboard-through-its-cli-and-links.md)).
+- **No network** (`tests/no_network.rs`): Burrow's `no_network` check on `Cargo.toml` and `cargo tree`; only
+  the Jira gateway's `reqwest` (and the `hyper` it resolves to) may appear
+  ([ADR 0013](adr/0013-network-only-to-listed-hosts.md), [ADR 0025](adr/0025-all-jira-traffic-goes-through-one-allowlisted-gateway.md)).
 - **Performance** (`tests/performance.rs`, ignored): `synthetic(5000)` synced from the fake Jira into a temp
   database; the median of 20 `view_rows` runs (Everything by status, by project, with a text narrowing) stays
   under 50 ms and of 20 `sidebar_tree` runs under 20 ms. The limits hold for the release profile

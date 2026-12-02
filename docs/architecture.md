@@ -35,7 +35,8 @@ These rules hold everywhere in the code. Keep them when you change things.
 11. **Debug is a separate app on demo data** ([ADR 0011](adr/0011-debug-build-is-a-separate-app-with-demo-data.md));
     nothing in the repo carries real data ([`demo-data.md`](../.claude/rules/demo-data.md)).
 12. **Local first** ([ADR 0013](adr/0013-network-only-to-listed-hosts.md)): offline by default, network only
-    to listed hosts, tokens in the Keychain.
+    to listed hosts, tokens in the Keychain. `tests/no_network.rs` (Burrow's `no_network`) allows `reqwest` as the
+    only declared network crate and `reqwest` and `hyper` as the resolved ones.
 13. **Shared code comes from Burrow** ([ADR 0077](adr/0077-shared-code-comes-from-burrow.md)): `@burrow/ui`,
     `burrow-core` and `burrow-tauri` at a pinned tag; Taskboard keeps one thin wrapper where it adds its texts,
     log, store or `AppError`, never a copy.
@@ -220,8 +221,8 @@ The webviews show company content (Jira's HTML), so they are locked down
 - The CSP in `tauri.conf.json` allows only the bundled scripts and style sheets (`style-src-elem 'self'`; React's
   `style` attributes stay allowed), images from the app, `data:` and `inline-image:`, no frames, objects, forms or
   `<base>`.
-- `window/navigation.rs` (a plugin on every webview) blocks any navigation away from the app's own pages; web links
-  open in the browser through `open_url`.
+- Burrow's `navigation::guard()` (a plugin on every webview, registered in `app.rs`) blocks any navigation away
+  from the app's own pages; web links open in the browser through `open_url`.
 - Jira's HTML is sanitized before it is shown (`src/lib/jiraHtml.ts`).
 
 ## Platform
