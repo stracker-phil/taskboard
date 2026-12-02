@@ -5,7 +5,6 @@ use std::sync::Arc;
 
 use tauri::{AppHandle, Emitter, Manager, RunEvent, WindowEvent};
 use tauri_plugin_deep_link::DeepLinkExt;
-use tauri_plugin_log::{RotationStrategy, Target, TargetKind, TimezoneStrategy};
 
 use crate::cli::LogLevel;
 use crate::db::{ANNOUNCE_EVERY, Db, LocalPart, coalesce};
@@ -22,8 +21,6 @@ use crate::sync::schedule::{Focus, start_schedule};
 use crate::sync::{Job, SyncContext, SyncEngine, SyncEvent};
 use crate::{bus, ipc, menu, remote, window};
 
-const MAX_LOG_BYTES: u128 = 5 * 1024 * 1024;
-
 pub fn start(
     state: AppState,
     socket: PathBuf,
@@ -34,8 +31,9 @@ pub fn start(
     tauri::Builder::default()
         .manage(state)
         .manage(commands_bus())
-        .plugin(log_plugin())
-        .plugin(init_logging(log_level))
+        .plugin(burrow_tauri::log::private_log_dir())
+        .plugin(burrow_tauri::log::log_plugin())
+        .plugin(burrow_tauri::log::init_logging(log_level.into()))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(burrow_tauri::navigation::guard())
@@ -330,34 +328,6 @@ fn follow_links(app: &AppHandle, urls: Vec<tauri::Url>) {
             remote::links::open(&app, url.as_str()).await;
         });
     }
-}
-
-fn log_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
-    tauri_plugin_log::Builder::new()
-        .targets([
-            Target::new(TargetKind::Stdout),
-            Target::new(TargetKind::LogDir { file_name: None }),
-        ])
-        .rotation_strategy(RotationStrategy::KeepSome(3))
-        .max_file_size(MAX_LOG_BYTES)
-        .timezone_strategy(TimezoneStrategy::UseLocal)
-        // The dispatch caps every later `log::set_max_level`, so it lets everything through;
-        // `init_logging` sets the effective level.
-        .level(log::LevelFilter::Trace)
-        .level_for("tao", log::LevelFilter::Warn)
-        .level_for("wry", log::LevelFilter::Warn)
-        .level_for("tauri_runtime_wry", log::LevelFilter::Info)
-        .build()
-}
-
-/// Runs after `log_plugin`'s setup, which raises the max level to `Trace`, and applies the effective level.
-fn init_logging(level: LogLevel) -> tauri::plugin::TauriPlugin<tauri::Wry> {
-    tauri::plugin::Builder::new("log-level")
-        .setup(move |_, _| {
-            log::set_max_level(level.into());
-            Ok(())
-        })
-        .build()
 }
 
 #[cfg(debug_assertions)]

@@ -116,7 +116,8 @@ Target layout; folders appear with the code that needs them.
 ```
 src-tauri/
   src/main.rs lib.rs         entry; identity (IDENTIFIER, APP_NAME, LINK_SCHEME), argv, then app::start
-  src/app.rs handlers.rs     Tauri builder; every registered command (the install list)
+  src/app.rs handlers.rs     Tauri builder (the log plugins and navigation guard from Burrow); every registered
+                             command (the install list)
   src/commands.rs launch.rs  settings, key bindings, UI state, links, logs; launch events pulled by the page
   src/instance.rs ipc/       socket handoff to the running app, instance lock; ipc/: the wire types (protocol.rs),
                              the sending side (client.rs) and the listening side (server.rs)

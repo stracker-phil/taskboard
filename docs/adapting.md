@@ -22,7 +22,7 @@ own name, identifier, data, socket and URL scheme
 | Image scheme | `inline-image://` (inside the webview only) | the same | `issues::INLINE_IMAGE_SCHEME`, `app.rs`, `api.inlineImageUrl`, the CSP in `tauri.conf.json` |
 | Socket, lock | `taskboard.sock`, `taskboard.lock` in the config dir | the same in the debug config dir | `lib.rs`, `instance.rs`; `scripts/dev/js.sh` |
 | Config dir | `~/Library/Application Support/com.philippstracker.taskboard/` | `….taskboard.debug/` | `lib.rs` `config_dir()` |
-| Logs | `~/Library/Logs/com.philippstracker.taskboard/` | `….taskboard.debug/` | Tauri's `app_log_dir`; `lib.rs` `log_dir` names it before the app starts and makes it 0700 before the log plugin opens its file |
+| Logs | `~/Library/Logs/com.philippstracker.taskboard/` | `….taskboard.debug/` | Tauri's `app_log_dir`; Burrow's `log::private_log_dir()` (registered first in `app.rs`) makes it 0700 and the log files 0600 before `log::log_plugin()` opens them (5 MB per file, three kept) |
 | Signing certificate | `TASKBOARD_SIGN_IDENTITY`, else an `Apple Development` certificate, else `Taskboard Local Signing` | the same | `scripts/create-signing-cert.sh`, `scripts/sign-app.sh` |
 | Env vars | `TASKBOARD_SIGN_IDENTITY` | also `TASKBOARD_WINDOW_FRAME`, `TASKBOARD_BACKGROUND`, `TASKBOARD_DEV_TERMINAL` | `scripts/sign-app.sh`; `dev/`; `scripts/dev/launch.sh` |
 | Store on `window` | none | `window.taskboard` (`VITE_DEV_HOOKS=1`) | `src/main.tsx`, `src/vite-env.d.ts`, the dev scripts |
