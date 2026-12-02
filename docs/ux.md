@@ -42,12 +42,12 @@ The owner's rule (2026-10-30), for every control, list and popover:
 
 ## Window
 
-- **Frame** (`src/shell/Window.tsx`, `styles/shell.css`): a 264px sidebar (padding 16 12 3, gap 16) on
+- **Frame** (`src/shell/Window.tsx`, `styles/shell.css`): a 264px sidebar on
   `--window-bg`, beside the content panel: `--panel-bg`, inset 8px at the top and right (none toward the
   sidebar or the status bar below), 12px radius, `--shadow-panel`. Popovers anchor to the panel. The content column and every strip
   above the panel drag the window: each bar and the panel keep 8px of window above them (the column's 4px top
   padding plus a 34px strip's 4px around its 26px items), so there is always room to grab the window.
-- **Traffic lights** are the native ones, inside the sidebar's top 18px strip (`trafficLightPosition` 20, 24);
+- **Traffic lights** are the native ones, inside the sidebar's top strip (`trafficLightPosition` 20, 24);
   the strip and empty chrome drag the window. There is no icon rail, a [status bar](#status-bar) under the panel ([ADR 0060](adr/0060-a-status-bar-under-the-panel.md)), and no top bar but the
   bookmarks bar ([ADR 0047](adr/0047-the-bookmarks-bar-is-the-only-top-bar.md)) and, from a second tab, the tabs
   ([ADR 0050](adr/0050-tabs-in-the-main-window.md)).
@@ -108,11 +108,15 @@ The owner's rule (2026-10-30), for every control, list and popover:
 
 ## Sidebar
 
-`src/shell/Sidebar/` (`Sidebar.tsx` composes it), styled in `styles/sidebar.css`. The tree comes from
-`useSidebar` (`sidebar_tree`), the place from `useNav` (`nav_current`); a click runs `nav_go` through
-`useNavGo`. Top to bottom, 16px apart:
+`src/shell/Sidebar/` (`Sidebar.tsx` composes it on `@burrow/ui`'s `Sidebar` shell), styled in
+`styles/sidebar.css` on Burrow's `sidebar/sidebar.css`. The tree comes from `useSidebar` (`sidebar_tree`), the
+place from `useNav` (`nav_current`); a click runs `nav_go` through `useNavGo`. Search is the shell's fixed
+header, `SidebarFooter` its fixed footer, and Home and the Spaces (`.sb-rows`, 16px apart) scroll together in its
+body, the one scroll box. Top to bottom:
 
-- **Traffic-light strip** (18px, a drag region) for the native window buttons.
+- **Strip** (`.sidebar__strip`, a drag region) for the native window buttons: `--sidebar-strip-h` is 50px in
+  `styles/shell.css`, so the search starts 8px under the content panel's top. 12px side inset
+  (`--sidebar-inset`); 8px under the search.
 - **Search**: 34px, 9px radius, a `--border` frame on `--panel-bg`, `--text-muted`; Search icon 15/2, the
   label, a "⌘K" key hint (11px, `--fill-subtle`, 5px radius). A click opens the [command palette](#command-palette).
 - **Home** (`HomeRows`): Everything (`Layers2`), then the Home lists in Rust's order: Recently viewed
@@ -122,7 +126,7 @@ The owner's rule (2026-10-30), for every control, list and popover:
   17/1.8; the count 12px `--text-muted`, hidden while Rust has none.
 - **Counts** (`ListCount`): every list counts what its own filter returns, every status (its views' own conditions aside, [ADR 0067](adr/0067-every-count-is-what-its-list-shows.md)); Bookmarks counts its bookmarks. A list whose
   filter can't be used shows a warning marker with the reason instead.
-- **Spaces** (`SpacesSection`, scrolls): the "Spaces" header (12/600 `--text-muted`); Spaces are added in
+- **Spaces** (`SpacesSection`): the "Spaces" header (12/600 `--text-muted`); Spaces are added in
   Settings → Projects, not here. Each Space (`SpaceRow`): 36px, the shared 12px chevron (`DisclosureChevron`, the one of every disclosure) in `--text-muted` at 0.4
   opacity, full while the Space has the pointer or holds the shown level, the 22px
   tile (6px radius, 11/800 letter on `--space-tile-N`) and the name; no count (only filter lists count). Once it
@@ -141,8 +145,9 @@ The owner's rule (2026-10-30), for every control, list and popover:
   `space_update` or `list_set_look`) under it. A double-click renames as well. While the Issue view shows, a
   click on the selected one's name goes back to its view instead, like esc (`useSelectedClick`). The header and
   Home show the same tile.
-- **Footer** (`SidebarFooter`): 26px, in the status bar's row (the sidebar keeps 3px below it): the window's
-  [sidebar toggle](#window), then Settings 4px after it (26px, gear 16/1.8).
+- **Footer** (`SidebarFooter` in the shell's footer, under a `--hairline`): the status bar's 32px row
+  (`--sidebar-footer-h`): the window's [sidebar toggle](#window), then Settings 4px after it (26px, gear 16/1.8),
+  3px above the window's edge.
 - **Hover**: rows, "+", Settings and the sidebar toggle take `--fill-hover`; the selected row keeps
   its fill.
 - **Context menus** ([Menus](#menus)). A filter list: Rename, Icon and Color…, Duplicate, Add to Home or

@@ -11,20 +11,9 @@
   grid-template-columns: 1fr;
 }
 
-.sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-height: 0;
-  /* The footer ends in the status bar's row: 3px under its 26px items. */
-  padding: 16px 12px 3px;
-}
-
-/* The native traffic lights sit here (tauri.conf.json `trafficLightPosition`). */
-.sidebar__traffic-lights {
-  flex: none;
-  height: 18px;
-}
+/* Burrow's sidebar shell fitted to this frame: the search starts 8px under the panel's top (42px), the footer
+   shares the status bar's 32px row. */
+.shell { --sidebar-strip-h: 50px; --sidebar-footer-h: 32px; }
 
 /* The sidebar toggle never moves: in the bottom row, the sidebar footer's first item or the status bar's. */
 .sidebar-toggle {

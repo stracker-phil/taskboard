@@ -32,7 +32,7 @@ export function SpacesSection({ spaces, nav, activeSpace, open, setExpanded, ren
   };
 
   return (
-    <nav className="sb-spaces scroller" aria-label="Spaces" ref={containerRef}>
+    <nav className="sb-spaces" aria-label="Spaces" ref={containerRef}>
       <div className="sb-spaces__header">
         <span className="sb-spaces__title">Spaces</span>
       </div>

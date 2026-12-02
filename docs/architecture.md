@@ -184,7 +184,8 @@ src/
   api/index.ts types.gen.ts types.ts   the only IPC; generated and hand-written types
   queries/                   TanStack Query hooks and the event → query-key map (ADR 0018)
   state/store.ts slices/     UI-only state (zustand); slices/narrowing.ts the views' drafts and text filters
-  shell/                     the main window frame: sidebar and content panel; statusBar/ the status bar (ADR 0060)
+  shell/                     the main window frame: sidebar (on @burrow/ui's Sidebar shell) and content panel;
+                             statusBar/ the status bar (ADR 0060)
   shell/toolbar/             the view toolbar: Group menu, Columns popover, Subtasks menu, Filter popover, Me chip
                              and Me popover (useMeMode.ts),
                              text filter, Save View (useViewDraft.ts)

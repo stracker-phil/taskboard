@@ -14,6 +14,7 @@ import "@burrow/ui/popover/popover.css";
 import "@burrow/ui/toasts/toasts.css";
 import "@burrow/ui/menu/menu.css";
 import "@burrow/ui/segmented/segmented.css";
+import "@burrow/ui/sidebar/sidebar.css";
 import "./motion.css";
 import "./base.css";
 import "./controls.css";

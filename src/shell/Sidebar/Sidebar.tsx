@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { useHeightGlide } from "@burrow/ui";
+import { Sidebar as SidebarShell, useHeightGlide } from "@burrow/ui";
 import { useModes } from "../../queries/modes";
 import { Search } from "lucide-react";
 import { api, type SpaceNode } from "../../api";
@@ -15,7 +15,7 @@ import { HomeRows } from "./HomeRows";
 import { SidebarFooter } from "./SidebarFooter";
 import { SpacesSection } from "./SpacesSection";
 
-/** The main window's sidebar: the traffic-light strip, Search, Home, the Spaces tree and the footer. */
+/** The main window's sidebar on Burrow's shell: Search fixed on top, Home and the Spaces tree scrolling, the footer. */
 export function Sidebar() {
   const { data: tree } = useSidebar();
   const { data: nav } = useNav();
@@ -24,10 +24,10 @@ export function Sidebar() {
   const setPaletteOpen = useStore((s) => s.setPaletteOpen);
   const [renamingId, setRenamingId] = useState<number | null>(null);
   const { bookmarksBar } = useModes();
-  const asideRef = useRef<HTMLElement>(null);
+  const rowsRef = useRef<HTMLDivElement>(null);
   const { key, title } = useShortcuts();
   // The Home rows shrink or grow when the bookmarks move to the bar or back.
-  useHeightGlide(asideRef, bookmarksBar);
+  useHeightGlide(rowsRef, bookmarksBar);
   // The Space menu's "Client label…" popover opens from here.
   const [editingClient, setEditingClient] = useState<SpaceNode | null>(null);
 
@@ -51,35 +51,38 @@ export function Sidebar() {
   };
   usePageAction("list.new", tree ? () => void newList() : null);
 
+  const search = (
+    <button type="button" className="sb-search" title={title("Search", "palette.open")} onClick={() => setPaletteOpen(true)}>
+      <Search size={15} strokeWidth={2} aria-hidden="true" />
+      <span className="sb-search__label">Search</span>
+      {key("palette.open") && <kbd className="sb-kbd">{key("palette.open")}</kbd>}
+    </button>
+  );
+
   return (
-    <aside ref={asideRef} className="sidebar" aria-label="Sidebar">
-      <div className="sidebar__traffic-lights" data-tauri-drag-region />
-      <button type="button" className="sb-search" title={title("Search", "palette.open")} onClick={() => setPaletteOpen(true)}>
-        <Search size={15} strokeWidth={2} aria-hidden="true" />
-        <span className="sb-search__label">Search</span>
-        {key("palette.open") && <kbd className="sb-kbd">{key("palette.open")}</kbd>}
-      </button>
-      {tree && (
-        <HomeRows
-          rows={bookmarksBar ? [tree.everything, ...tree.home.filter((node) => node.kind !== "pinned")] : [tree.everything, ...tree.home, ...tree.pinnedLists]}
-          activeId={currentId}
-          open={(id) => void open(id)}
-        />
-      )}
-      {tree && nav && (
-        <SpacesSection
-          spaces={tree.spaces}
-          nav={nav}
-          activeSpace={activeSpace}
-          open={open}
-          setExpanded={(ids) => void setExpanded(ids)}
-          renamingId={renamingId}
-          setRenamingId={setRenamingId}
-          onEditClient={setEditingClient}
-        />
-      )}
-      <SidebarFooter />
+    <SidebarShell header={search} footer={<SidebarFooter />}>
+      <div ref={rowsRef} className="sb-rows">
+        {tree && (
+          <HomeRows
+            rows={bookmarksBar ? [tree.everything, ...tree.home.filter((node) => node.kind !== "pinned")] : [tree.everything, ...tree.home, ...tree.pinnedLists]}
+            activeId={currentId}
+            open={(id) => void open(id)}
+          />
+        )}
+        {tree && nav && (
+          <SpacesSection
+            spaces={tree.spaces}
+            nav={nav}
+            activeSpace={activeSpace}
+            open={open}
+            setExpanded={(ids) => void setExpanded(ids)}
+            renamingId={renamingId}
+            setRenamingId={setRenamingId}
+            onEditClient={setEditingClient}
+          />
+        )}
+      </div>
       {editingClient && <SpacePopover space={editingClient} onClose={() => setEditingClient(null)} />}
-    </aside>
+    </SidebarShell>
   );
 }

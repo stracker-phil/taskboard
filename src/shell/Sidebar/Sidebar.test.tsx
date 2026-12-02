@@ -1082,6 +1082,26 @@ describe("Sidebar", () => {
     });
   });
 
+  describe("layout", () => {
+    it("scrolls the Home and Spaces navigations in one box", async () => {
+      await renderSidebar();
+      const sidebar = screen.getByRole("complementary", { name: "Sidebar" });
+
+      const scrollers = sidebar.querySelectorAll<HTMLElement>(".scroller");
+      expect(scrollers).toHaveLength(1);
+      expect(scrollers[0]).toContainElement(screen.getByRole("navigation", { name: "Home" }));
+      expect(scrollers[0]).toContainElement(screen.getByRole("navigation", { name: "Spaces" }));
+    });
+
+    it("keeps the Search and Settings buttons outside the scrolling box", async () => {
+      await renderSidebar();
+      const scroller = screen.getByRole("complementary", { name: "Sidebar" }).querySelector<HTMLElement>(".scroller");
+
+      expect(scroller).not.toContainElement(screen.getByRole("button", { name: /^Search/ }));
+      expect(scroller).not.toContainElement(screen.getByRole("button", { name: "Settings" }));
+    });
+  });
+
   describe("footer", () => {
     it("opens Settings from the Settings button", async () => {
       await renderSidebar();
