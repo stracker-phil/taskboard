@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize, Serializer};
 use ts_rs::TS;
 
 use burrow_core::bus::BusError;
+use burrow_core::keybindings::KeyError;
 
 use crate::store::json_file::SaveError;
 
@@ -131,6 +132,17 @@ impl From<BusError> for AppError {
         match e {
             BusError::Unknown(_) => AppError::NotFound(e.to_string()),
             BusError::Disabled(_) => AppError::InvalidInput(e.to_string()),
+        }
+    }
+}
+
+impl From<KeyError> for AppError {
+    fn from(e: KeyError) -> Self {
+        match e {
+            KeyError::Save(e) => e.into(),
+            KeyError::NoCommand | KeyError::InvalidBinding(_) => {
+                AppError::InvalidInput(e.to_string())
+            }
         }
     }
 }
@@ -299,6 +311,14 @@ mod tests {
             let err = AppError::from(refusal.clone());
             assert_eq!(err.kind(), kind, "{refusal:?}");
             assert_eq!(err.to_string(), message, "{refusal:?}");
+        }
+    }
+
+    #[test]
+    fn unusable_key_bindings_convert_to_invalid_input() {
+        for error in [KeyError::InvalidBinding("x".into()), KeyError::NoCommand] {
+            let err = AppError::from(error);
+            assert_eq!(err.kind(), ErrorKind::InvalidInput);
         }
     }
 

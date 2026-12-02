@@ -1,82 +1,54 @@
-//! User shortcut overrides (`keybindings.json`): `{ "commandId": "Mod+Shift+X" | null }` for the
-//! keys the page resolves.
+//! The owner's shortcut overrides (`keybindings.json`) on Burrow's `KeybindingsStore`:
+//! `{ "commandId": "Mod+Shift+K" | null }`, `null` for a command left without a key. The defaults live in
+//! the page, so the store keeps whatever the page saves, in Burrow's stored form.
 
-use std::collections::BTreeMap;
 use std::path::Path;
 
-use super::json_store::JsonStore;
+use burrow_core::keybindings::{self, KeyDefaults, KeyEdit};
+
 use crate::error::{AppError, AppResult};
 
-/// `None` means the user unbound the command.
-pub type Keybindings = BTreeMap<String, Option<String>>;
+/// `None` means the owner unbound the command.
+pub type Keybindings = burrow_core::keys::KeyOverrides;
 
 pub struct KeybindingsStore {
-    store: JsonStore<Keybindings>,
+    store: keybindings::KeybindingsStore,
 }
 
 impl KeybindingsStore {
+    /// Reads bindings in any spelling and drops unreadable ones; the next change writes the stored form.
     pub fn open(dir: &Path) -> Self {
         Self {
-            store: JsonStore::open_with(dir.join("keybindings.json"), sanitize),
+            store: keybindings::KeybindingsStore::open(dir.join("keybindings.json"), &[]),
         }
     }
 
     pub fn get(&self) -> Keybindings {
-        self.store.read(Keybindings::clone)
+        self.store.overrides()
     }
 
-    /// Replaces all overrides; malformed entries are dropped (see `sanitize`).
+    /// Replaces all overrides and returns them as saved.
     pub async fn update(&self, bindings: Keybindings) -> AppResult<Keybindings> {
-        let bindings = sanitize(bindings);
+        let defaults = defaults_unequal_to(&bindings);
         self.store
-            .update_async(move |current| {
-                *current = bindings.clone();
-                bindings
-            })
+            .apply_async(KeyEdit::replace(bindings), defaults)
             .await
-            .map_err(AppError::from)
+            .map_err(AppError::from)?;
+        Ok(self.store.overrides())
     }
 }
 
-const MODIFIERS: &[&str] = &["Mod", "Ctrl", "Alt", "Shift"];
+/// Any valid binding: it only has to differ from a `null` override.
+const DEFAULT_FOR_UNBOUND: &str = "F24";
 
-/// Drops overrides whose command id or binding the webview could never match. Ids are not
-/// checked against the page's registry, which Rust does not know.
-pub fn sanitize(bindings: Keybindings) -> Keybindings {
-    bindings
-        .into_iter()
-        .filter(|(id, binding)| {
-            let valid = is_command_id(id) && binding.as_deref().is_none_or(|b| split(b).is_some());
-            if !valid {
-                log::warn!("Ignoring key binding {id:?} = {binding:?}");
-            }
-            valid
-        })
-        .collect()
-}
-
-fn is_command_id(id: &str) -> bool {
-    !id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '.')
-}
-
-/// `Mod+Shift+K` into its modifiers and key. A trailing `++` (or a bare `+`) is the `+` key.
-fn split(binding: &str) -> Option<(Vec<&str>, &str)> {
-    let (modifiers, key) = if binding == "+" {
-        ("", "+")
-    } else if let Some(modifiers) = binding.strip_suffix("++") {
-        (modifiers, "+")
-    } else {
-        binding.rsplit_once('+').unwrap_or(("", binding))
-    };
-    let modifiers: Vec<&str> = match modifiers {
-        "" => Vec::new(),
-        some => some.split('+').collect(),
-    };
-    let modifiers_valid = modifiers.iter().all(|m| MODIFIERS.contains(m));
-    let single_char = key.chars().count() == 1 && !key.trim().is_empty();
-    let named_key = !key.is_empty() && key.chars().all(|c| c.is_ascii_alphanumeric());
-    let key_valid = !MODIFIERS.contains(&key) && (single_char || named_key);
-    (modifiers_valid && key_valid).then_some((modifiers, key))
+/// `KeyEdit::replace` leaves out an override equal to its default, and without a default a `null` would
+/// count as one. Rust does not know the page's defaults, so each command gets one its override is not.
+/// Keyed by trimmed id, as Burrow keys the overrides.
+fn defaults_unequal_to(bindings: &Keybindings) -> KeyDefaults {
+    KeyDefaults::new(bindings.iter().map(|(id, binding)| {
+        let default = binding.is_none().then_some(DEFAULT_FOR_UNBOUND);
+        (id.trim().to_string(), default)
+    }))
 }
 
 #[cfg(test)]
@@ -84,10 +56,10 @@ mod tests {
     use super::*;
     use crate::test_support::temp_config_dir;
 
-    fn overrides(entries: &[(&str, Option<&str>)]) -> Keybindings {
+    fn bindings<const N: usize>(entries: [(&str, Option<&str>); N]) -> Keybindings {
         entries
-            .iter()
-            .map(|(id, binding)| (id.to_string(), binding.map(String::from)))
+            .into_iter()
+            .map(|(id, binding)| (id.to_string(), binding.map(str::to_string)))
             .collect()
     }
 
@@ -98,46 +70,55 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn override_persists_across_reopen() {
+    async fn saved_overrides_including_an_unbound_command_survive_a_reopen() {
         let dir = temp_config_dir();
-        KeybindingsStore::open(dir.path())
-            .update(overrides(&[("settings.toggle", Some("Mod+Shift+P"))]))
+        let saved = bindings([
+            ("settings.toggle", Some("Mod+Shift+P")),
+            ("window.hide", None),
+        ]);
+
+        let returned = KeybindingsStore::open(dir.path())
+            .update(saved.clone())
             .await
             .unwrap();
-        assert_eq!(
-            KeybindingsStore::open(dir.path()).get(),
-            overrides(&[("settings.toggle", Some("Mod+Shift+P"))])
-        );
+
+        assert_eq!(returned, saved);
+        assert_eq!(KeybindingsStore::open(dir.path()).get(), saved);
     }
 
     #[tokio::test]
-    async fn null_override_persists_as_an_unbound_command() {
+    async fn update_returns_and_persists_bindings_in_the_stored_form() {
         let dir = temp_config_dir();
         let store = KeybindingsStore::open(dir.path());
-        store
-            .update(overrides(&[("window.hide", None)]))
+
+        let returned = store
+            .update(bindings([
+                ("a.one", Some("shift+cmd+k")),
+                ("a.two", Some("CmdOrCtrl+Comma")),
+                ("a.three", Some("Hyper+K")),
+                ("a.four", Some("Mod+")),
+                ("", Some("Mod+J")),
+            ]))
             .await
             .unwrap();
-        let expected = overrides(&[("window.hide", None)]);
-        assert_eq!(store.get(), expected);
+
+        let expected = bindings([("a.one", Some("Mod+Shift+K")), ("a.two", Some("Mod+,"))]);
+        assert_eq!(returned, expected);
         assert_eq!(KeybindingsStore::open(dir.path()).get(), expected);
     }
 
     #[test]
-    fn sanitize_drops_bad_syntax_and_bad_ids() {
-        let cleaned = sanitize(overrides(&[
-            ("a.bad", Some("Mod+")),
-            ("b.bad", Some("Hyper+K")),
-            ("c.bad", Some("Mod+K+J")),
-            ("bad id!", Some("Mod+K")),
-            ("", Some("Mod+K")),
-            ("settings.toggle", Some("Mod+Shift+P")),
-            ("window.hide", None),
-            ("zoom.in", Some("Mod++")),
-        ]));
+    fn a_hand_edited_file_in_the_stored_form_keeps_valid_entries_and_drops_malformed_ones() {
+        let dir = temp_config_dir();
+        std::fs::write(
+            dir.path().join("keybindings.json"),
+            r#"{"settings.toggle": "Mod+Shift+P", "window.hide": null, "zoom.in": "Mod++", "bad.one": "Mod+"}"#,
+        )
+        .unwrap();
+
         assert_eq!(
-            cleaned,
-            overrides(&[
+            KeybindingsStore::open(dir.path()).get(),
+            bindings([
                 ("settings.toggle", Some("Mod+Shift+P")),
                 ("window.hide", None),
                 ("zoom.in", Some("Mod++")),
@@ -145,31 +126,32 @@ mod tests {
         );
     }
 
-    #[tokio::test]
-    async fn update_returns_the_sanitized_map_and_persists_it() {
-        let dir = temp_config_dir();
-        let store = KeybindingsStore::open(dir.path());
-        let saved = store
-            .update(overrides(&[
-                ("settings.toggle", Some("Mod+Shift+P")),
-                ("window.hide", Some("Hyper+K")),
-            ]))
-            .await
-            .unwrap();
-        let expected = overrides(&[("settings.toggle", Some("Mod+Shift+P"))]);
-        assert_eq!(saved, expected);
-        assert_eq!(KeybindingsStore::open(dir.path()).get(), expected);
-    }
-
     #[test]
-    fn hand_edited_file_with_a_malformed_entry_loads_without_it() {
+    fn a_hand_edited_file_in_another_spelling_reads_in_the_stored_form() {
         let dir = temp_config_dir();
         std::fs::write(
             dir.path().join("keybindings.json"),
-            r#"{"settings.toggle": "Mod+", "window.hide": "Mod+Q"}"#,
+            r#"{"palette.open": "Cmd+Shift+Up"}"#,
         )
         .unwrap();
-        let store = KeybindingsStore::open(dir.path());
-        assert_eq!(store.get(), overrides(&[("window.hide", Some("Mod+Q"))]));
+
+        assert_eq!(
+            KeybindingsStore::open(dir.path()).get(),
+            bindings([("palette.open", Some("Mod+Shift+ArrowUp"))])
+        );
+    }
+
+    #[tokio::test]
+    async fn ids_with_other_characters_are_kept() {
+        let dir = temp_config_dir();
+        let saved = bindings([("page:foo-bar", Some("Mod+Shift+B"))]);
+
+        let returned = KeybindingsStore::open(dir.path())
+            .update(saved.clone())
+            .await
+            .unwrap();
+
+        assert_eq!(returned, saved);
+        assert_eq!(KeybindingsStore::open(dir.path()).get(), saved);
     }
 }

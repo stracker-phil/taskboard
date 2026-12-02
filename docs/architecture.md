@@ -86,7 +86,8 @@ These rules hold everywhere in the code. Keep them when you change things.
 The config dir is `~/Library/Application Support/com.philippstracker.taskboard/` (debug:
 `….taskboard.debug/`). Settings, key bindings and window layout are small JSON files there, each a
 `JsonStore` over a `JsonFile` (`store/json_store.rs` and `store/json_file.rs` re-export Burrow's `json_store`,
-`json_file` and `fs`; a `SaveError` becomes `AppError::Io`): files 0600 in a 0700 folder, written atomically; a
+`json_file` and `fs`; a `SaveError` becomes `AppError::Io`; `store/keybindings.rs` wraps Burrow's `KeybindingsStore`,
+whose `KeyError` becomes `AppError::InvalidInput` or `Io`): files 0600 in a 0700 folder, written atomically; a
 missing file loads as defaults, unknown keys are ignored and a file that cannot be parsed is moved aside as
 `<name>.<timestamp>.corrupt`. A store saves a changed copy before it swaps it in; an unchanged value is not saved.
 
@@ -134,7 +135,7 @@ src-tauri/
   src/events.rs state.rs     every event name; AppState
   src/error.rs lock.rs       AppError (+ ErrorKind); poison-tolerant lock helpers (Burrow's `lock`)
   src/time.rs text.rs        stored timestamps (UTC text with milliseconds); HTML as plain text for search
-  src/store/                 JsonFile and JsonStore (Burrow's), settings/, keybindings, ui_state, modes (app-wide
+  src/store/                 JsonFile, JsonStore and keybindings (Burrow's), settings/, ui_state, modes (app-wide
                              Me, bookmarks bar), places (each view's place)
   src/bus/                   the command bus (Burrow's `bus`: app.rs `Bus`, `Command`, `spawn`, `run_command`;
                              commands.rs the app's registrations)

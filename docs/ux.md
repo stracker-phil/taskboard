@@ -1098,7 +1098,9 @@ is refused, and Reset shows only while a key differs from its default
 global shortcuts. A key pressed while an input method composes text (Japanese, Chinese, accents) belongs to the
 input method: the window's keys and every field's Return ignore it (`isComposing`). Keys are stored as
 `Mod+Ctrl+Alt+Shift+Key` and shown as macOS writes them, modifiers in the order ⌃⌥⇧⌘ (⇧⌘K, ⌥↩, ⌘Space):
-@burrow/ui's `parseBinding`, `formatBinding`, `chordOfEvent` and `chordLabel`; whether the window may answer a
+@burrow/ui's `parseBinding`, `formatBinding`, `chordOfEvent` and `chordLabel`. `keybindings.json` holds the overrides
+through burrow-core's `KeybindingsStore` (`src-tauri/src/store/keybindings.rs`): a hand-edited file in any spelling
+(`Cmd+Shift+Up`) loads, and the next change writes it back in the stored form. Whether the window may answer a
 key at all (a text or recording field, a focused control, a held key, an open overlay) is its `keyVerdict`.
 
 - **Menus** (`src-tauri/src/menu/`), in the Mac order: Taskboard, File, Edit, Go, List, Issue, View, Window, Help.
