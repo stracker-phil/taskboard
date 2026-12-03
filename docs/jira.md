@@ -200,7 +200,7 @@ The gateway maps answers to `AppError` ([ADR 0003](adr/0003-errors-as-kinds.md))
 | Answer | Kind |
 |---|---|
 | no token in the Keychain | `not_connected` |
-| the Keychain refuses (locked, denied) | `invalid_input` |
+| the Keychain fails (locked, denied) | `internal` |
 | 401, 403 | `auth` |
 | no connection, DNS failure, timeout | `offline` |
 | 400 on `search/jql`, `approximate-count`, `jql/parse` | `invalid_jql`, with Jira's messages |

@@ -21,7 +21,8 @@ token; the debug build is rebuilt many times a day and only talks to the fake Ji
 - `secrets.rs` is a thin wrapper on Burrow's `burrow_core::secrets`: the `SecretStore` trait, `Keychain` on
   generic passwords, `Remembered` (the read cache `JiraAccess` forgets when the connection is saved), and
   `Secret`, whose `Debug` prints `Secret(…)` and whose memory is wiped on drop. `MemorySecrets` stands in for tests.
-  A failure is a `SecretError`, which becomes `invalid_input` through `from_burrow_errors!`.
+  A failure is a `SecretError`, which becomes `internal` ("The Keychain failed: …") through its own `From` in
+  `error.rs`, not `from_burrow_errors!` (Burrow classes it `Unavailable`, which Taskboard maps to `invalid_input`).
 - **Release builds** use `release_keychain()`: service `Taskboard` (`RELEASE_SERVICE`, pinned by a test, since
   earlier versions saved the token under it), account = the email.
 - **Debug builds** use a `MemorySecrets` holding the demo account's demo token (`state.rs`
