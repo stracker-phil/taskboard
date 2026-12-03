@@ -1,13 +1,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { DiagnosticsGroups, type DiagnosticGroup, type StatusTone } from "@burrow/ui";
-import { api, type DiagnosticRow, type Diagnostics } from "../../../api";
+import { DiagnosticsGroups, type DiagnosticGroup } from "@burrow/ui";
+import { api, type Diagnostics } from "../../../api";
 import { SYNC_KEY } from "../../../queries/sync";
 import { attempt } from "../../../state/requests";
 
 /** Under the sync's key, so a sync state change reads it again. */
 const DIAGNOSTICS_KEY = [...SYNC_KEY, "diagnostics"] as const;
-
-const TONES: Record<DiagnosticRow["tone"], StatusTone> = { ok: "ok", warn: "warning", error: "error", info: "info" };
 
 /** The groups `diagnostics_get` reports, as the search finds them; their rows are values, not settings. */
 export const STATUS_GROUPS = [
@@ -29,8 +27,8 @@ function groupsOf(data: Diagnostics, onRan: () => void): DiagnosticGroup[] {
     rows: group.rows.map(({ label, value, tone, copyText, command, commandLabel }) => ({
       label,
       value,
-      tone: TONES[tone],
-      copyText: copyText ?? undefined,
+      tone,
+      copyText,
       action: command && commandLabel && (
         <button type="button" className="btn" onClick={() => void run(command, commandLabel)}>
           {commandLabel}

@@ -1,6 +1,7 @@
 //! Settings → Status's record of the changes sent to Jira (`writes::sent`) and its CSV export. Pure: no I/O.
 
-use super::groups::{DiagnosticGroup, DiagnosticRow, DiagnosticTone, group, row};
+use burrow_core::status::{StatusGroup, StatusRow, StatusTone};
+
 use crate::writes::sent::{KEEP_DAYS, SentChange};
 
 /// How many of the newest changes the page lists; Export writes them all.
@@ -8,9 +9,9 @@ pub const SHOWN: u32 = 50;
 
 /// One row per change in the order given (newest first), each labelled with its time (`local`) and issue; a
 /// refused one in red with Jira's answer.
-pub fn sent_group(changes: &[SentChange], local: impl Fn(&str) -> String) -> DiagnosticGroup {
+pub fn sent_group(changes: &[SentChange], local: impl Fn(&str) -> String) -> StatusGroup {
     let kept = format!("Kept for {KEEP_DAYS} days");
-    let export = row(&kept, shown_label(changes.len()), DiagnosticTone::Info)
+    let export = StatusRow::new(kept, shown_label(changes.len()), StatusTone::Info)
         .offering("app:exportChanges", "Export…");
     let rows = changes.iter().map(|change| {
         let label = format!(
@@ -19,19 +20,19 @@ pub fn sent_group(changes: &[SentChange], local: impl Fn(&str) -> String) -> Dia
             change.issue_key.as_deref().unwrap_or("Removed issue")
         );
         match &change.error {
-            None => row(&label, change.change.clone(), DiagnosticTone::Ok),
-            Some(error) => row(
+            None => StatusRow::new(&label, change.change.clone(), StatusTone::Ok),
+            Some(error) => StatusRow::new(
                 &label,
                 format!("{} · refused: {error}", change.change),
-                DiagnosticTone::Error,
+                StatusTone::Error,
             ),
         }
     });
-    group(
+    StatusGroup::new(
         "Changes Sent to Jira",
         std::iter::once(export)
             .chain(rows)
-            .collect::<Vec<DiagnosticRow>>(),
+            .collect::<Vec<StatusRow>>(),
     )
 }
 
@@ -99,15 +100,9 @@ mod tests {
             .collect()
     }
 
-    fn export_row(value: &str) -> DiagnosticRow {
-        DiagnosticRow {
-            label: "Kept for 180 days".into(),
-            value: value.into(),
-            tone: DiagnosticTone::Info,
-            command: Some("app:exportChanges".into()),
-            command_label: Some("Export…".into()),
-            copy_text: None,
-        }
+    fn export_row(value: &str) -> StatusRow {
+        StatusRow::new("Kept for 180 days", value, StatusTone::Info)
+            .offering("app:exportChanges", "Export…")
     }
 
     #[test]
@@ -147,14 +142,11 @@ mod tests {
 
         assert_eq!(
             group.rows[1],
-            DiagnosticRow {
-                label: "local 2026-10-28T11:00:00.000Z · NW-1042".into(),
-                value: "Assignee: Jamie Doe".into(),
-                tone: DiagnosticTone::Ok,
-                command: None,
-                command_label: None,
-                copy_text: None,
-            }
+            StatusRow::new(
+                "local 2026-10-28T11:00:00.000Z · NW-1042",
+                "Assignee: Jamie Doe",
+                StatusTone::Ok
+            )
         );
     }
 
@@ -172,14 +164,11 @@ mod tests {
 
         assert_eq!(
             group.rows[1],
-            DiagnosticRow {
-                label: "local t · NW-1042".into(),
-                value: "Priority: Low · refused: Not allowed".into(),
-                tone: DiagnosticTone::Error,
-                command: None,
-                command_label: None,
-                copy_text: None,
-            }
+            StatusRow::new(
+                "local t · NW-1042",
+                "Priority: Low · refused: Not allowed",
+                StatusTone::Error
+            )
         );
     }
 

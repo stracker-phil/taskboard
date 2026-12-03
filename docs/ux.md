@@ -1072,13 +1072,13 @@ differ from Taskboard's earlier own. The surfaces come from the palette's `--set
     above the page names keys two commands share. While a row records, the menu's keys rest (`pause_menu_keys`,
     Burrow's `MenuBar::pause_keys`: no accelerators, macOS's own items left out), so ⌘Q or a ⌘ key of the menu
     reaches the recorder.
-  - **Status** (`components/settings/status/`, @burrow/ui's `DiagnosticsGroups`): `diagnostics_get` reports groups of
+  - **Status** (`components/settings/status/`, @burrow/ui's `DiagnosticsGroups`): `diagnostics_get` reports Burrow's `StatusGroup`s of
     rows, each a value and maybe a bus command as a button: *Jira* (site, account, API token and its expiry),
     *Sync* (state, tracked projects, last full sync, cached issues, "Jira data": in memory, with its size), *This Mac* (version, data and log folders
     with Show, the command-line tool's path) and, last because it is long, *Changes Sent to Jira* (the newest 50,
     refused ones in red, with Export…). Only ok, warning and error values carry an icon; info values have none.
     Every value is a button that copies it (`StatusValue`, "Copied Data folder"; a path copies in full,
-    `DiagnosticRow.copy_text`): on hover or focus a clipboard icon takes the tone icon's place, or
+    `StatusRow::path`): on hover or focus a clipboard icon takes the tone icon's place, or
     appears left of an info value, so it shows whenever a click would copy. It reads again when the window comes
     to the front and after a sync.
   - **About** (System, @burrow/ui's `AboutPage`): the app icon (`icon`, `src-tauri/icons/128x128.png`) and

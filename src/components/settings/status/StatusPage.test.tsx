@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../../test/apiMock")).createApiMock() }));
 
-import { api, type DiagnosticRow, type Diagnostics } from "../../../api";
+import { api, type Diagnostics, type StatusReportRow } from "../../../api";
 import { createQueryClient } from "../../../queries/queryClient";
 import { resetStore } from "../../../state/store";
 import { Toasts } from "../../Toasts";
@@ -14,13 +14,10 @@ import { StatusPage } from "./StatusPage";
 
 const mocked = vi.mocked(api, true);
 
-const row = (patch: Partial<DiagnosticRow> = {}): DiagnosticRow => ({
+const row = (patch: Partial<StatusReportRow> = {}): StatusReportRow => ({
   label: "Connection",
   value: "Connected as Alex Morgan",
   tone: "ok",
-  command: null,
-  commandLabel: null,
-  copyText: null,
   ...patch,
 });
 
@@ -59,7 +56,7 @@ describe("StatusPage", () => {
   });
 
   describe("Changes Sent to Jira group", () => {
-    const sent = (patch: Partial<DiagnosticRow> = {}) => row({ label: "1 Nov, 14:02 · NW-12", tone: "info", ...patch });
+    const sent = (patch: Partial<StatusReportRow> = {}) => row({ label: "1 Nov, 14:02 · NW-12", tone: "info", ...patch });
 
     it("shows every row when two rows share a label", async () => {
       renderPage({
@@ -103,7 +100,7 @@ describe("StatusPage", () => {
 
   it.each([
     ["ok", "OK"],
-    ["warn", "Warning"],
+    ["warning", "Warning"],
     ["error", "Error"],
   ] as const)("marks a %s row with the %s icon", async (tone, name) => {
     renderPage({ groups: [{ title: "Jira", rows: [row({ tone })] }] });
@@ -169,7 +166,7 @@ describe("StatusPage", () => {
   });
 
   describe("command button", () => {
-    const withCommand = row({ label: "Notifications", value: "Denied", tone: "warn", command: "system:openNotificationSettings", commandLabel: "Open System Settings" });
+    const withCommand = row({ label: "Notifications", value: "Denied", tone: "warning", command: "system:openNotificationSettings", commandLabel: "Open System Settings" });
 
     it("runs the row's bus command when its button is pressed", async () => {
       renderPage({ groups: [{ title: "This Mac", rows: [withCommand] }] });
@@ -182,7 +179,7 @@ describe("StatusPage", () => {
     it("reads the diagnostics again after the command ran", async () => {
       renderPage({ groups: [{ title: "This Mac", rows: [withCommand] }] });
       await screen.findByText("Denied");
-      mocked.diagnosticsGet.mockResolvedValue({ groups: [{ title: "This Mac", rows: [{ ...withCommand, value: "Allowed", tone: "ok", command: null, commandLabel: null }] }] });
+      mocked.diagnosticsGet.mockResolvedValue({ groups: [{ title: "This Mac", rows: [row({ label: "Notifications", value: "Allowed", tone: "ok" })] }] });
 
       await userEvent.click(screen.getByRole("button", { name: "Open System Settings" }));
 
@@ -200,8 +197,8 @@ describe("StatusPage", () => {
     });
 
     it.each([
-      ["a command without a label", { command: "sync:run", commandLabel: null }],
-      ["a label without a command", { command: null, commandLabel: "Sync now" }],
+      ["a command without a label", { command: "sync:run" }],
+      ["a label without a command", { commandLabel: "Sync now" }],
       ["neither", {}],
     ])("has no button for %s", async (_name, patch) => {
       renderPage({ groups: [{ title: "Jira", rows: [row(patch)] }] });

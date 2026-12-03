@@ -1,81 +1,17 @@
 //! Builds the Settings → Status groups from facts the app gathers (`super`). Pure: no I/O.
 
+use std::path::{Path, PathBuf};
+
+use burrow_core::status::{StatusGroup, StatusRow, StatusTone};
 use serde::Serialize;
-use ts_rs::TS;
 
 use crate::connection::TokenExpiry;
 use crate::sync::{Job, SyncState};
 
-#[derive(Serialize, Clone, Debug, PartialEq, TS)]
-#[ts(export, export_to = "src/api/types.gen.ts")]
-#[serde(rename_all = "camelCase")]
+/// What `diagnostics_get` returns; its TS type is hand-written in `src/api/types.ts` (no ts-rs in Burrow).
+#[derive(Serialize, Clone, Debug, PartialEq)]
 pub struct Diagnostics {
-    pub groups: Vec<DiagnosticGroup>,
-}
-
-#[derive(Serialize, Clone, Debug, PartialEq, TS)]
-#[ts(export, export_to = "src/api/types.gen.ts")]
-#[serde(rename_all = "camelCase")]
-pub struct DiagnosticGroup {
-    pub title: String,
-    pub rows: Vec<DiagnosticRow>,
-}
-
-#[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq, TS)]
-#[ts(export, export_to = "src/api/types.gen.ts")]
-#[serde(rename_all = "camelCase")]
-pub enum DiagnosticTone {
-    Ok,
-    Warn,
-    Error,
-    Info,
-}
-
-#[derive(Serialize, Clone, Debug, PartialEq, TS)]
-#[ts(export, export_to = "src/api/types.gen.ts")]
-#[serde(rename_all = "camelCase")]
-pub struct DiagnosticRow {
-    pub label: String,
-    pub value: String,
-    pub tone: DiagnosticTone,
-    /// A bus command the page offers as a button.
-    pub command: Option<String>,
-    pub command_label: Option<String>,
-    /// What a click copies when it differs from `value`: the full path behind a shortened one.
-    pub copy_text: Option<String>,
-}
-
-pub(super) fn row(label: &str, value: impl Into<String>, tone: DiagnosticTone) -> DiagnosticRow {
-    DiagnosticRow {
-        label: label.into(),
-        value: value.into(),
-        tone,
-        command: None,
-        command_label: None,
-        copy_text: None,
-    }
-}
-
-impl DiagnosticRow {
-    pub(super) fn offering(mut self, command: &str, label: &str) -> Self {
-        self.command = Some(command.into());
-        self.command_label = Some(label.into());
-        self
-    }
-
-    fn copying(mut self, text: &str) -> Self {
-        if text != self.value {
-            self.copy_text = Some(text.into());
-        }
-        self
-    }
-}
-
-pub(super) fn group(title: &str, rows: Vec<DiagnosticRow>) -> DiagnosticGroup {
-    DiagnosticGroup {
-        title: title.into(),
-        rows,
-    }
+    pub groups: Vec<StatusGroup>,
 }
 
 const CONNECTION_PAGE: &str = "app:settings:connection";
@@ -89,44 +25,50 @@ pub struct JiraFacts {
     pub expiry: TokenExpiry,
 }
 
-pub fn jira_group(facts: &JiraFacts) -> DiagnosticGroup {
-    use DiagnosticTone::*;
+pub fn jira_group(facts: &JiraFacts) -> StatusGroup {
+    use StatusTone::*;
     if facts.site_url.is_empty() {
-        return group(
+        return StatusGroup::new(
             "Jira",
-            vec![row("Site", "Not set up", Warn).offering(CONNECTION_PAGE, "Set Up…")],
+            vec![
+                StatusRow::new("Site", "Not set up", Warning).offering(CONNECTION_PAGE, "Set Up…"),
+            ],
         );
     }
     let account = match &facts.display_name {
-        Some(name) => row("Account", format!("{name} ({})", facts.email), Ok),
-        None => row("Account", format!("{} · not tested yet", facts.email), Warn)
-            .offering(CONNECTION_PAGE, "Test…"),
+        Some(name) => StatusRow::new("Account", format!("{name} ({})", facts.email), Ok),
+        None => StatusRow::new(
+            "Account",
+            format!("{} · not tested yet", facts.email),
+            Warning,
+        )
+        .offering(CONNECTION_PAGE, "Test…"),
     };
     let token = match (facts.has_token, facts.expiry) {
-        (false, _) => {
-            row("API token", "Not in the Keychain", Error).offering(CONNECTION_PAGE, "Add…")
-        }
+        (false, _) => StatusRow::new("API token", "Not in the Keychain", Error)
+            .offering(CONNECTION_PAGE, "Add…"),
         (true, TokenExpiry::Expired) => {
-            row("API token", "Expired", Error).offering(CONNECTION_PAGE, "Replace…")
+            StatusRow::new("API token", "Expired", Error).offering(CONNECTION_PAGE, "Replace…")
         }
         (true, TokenExpiry::Soon { days: 0 }) => {
-            row("API token", "Expires today", Warn).offering(CONNECTION_PAGE, "Replace…")
+            StatusRow::new("API token", "Expires today", Warning)
+                .offering(CONNECTION_PAGE, "Replace…")
         }
-        (true, TokenExpiry::Soon { days }) => row(
+        (true, TokenExpiry::Soon { days }) => StatusRow::new(
             "API token",
             format!(
                 "Expires in {days} {}",
                 if days == 1 { "day" } else { "days" }
             ),
-            Warn,
+            Warning,
         )
         .offering(CONNECTION_PAGE, "Replace…"),
-        (true, TokenExpiry::Fine) => row("API token", "In the Keychain", Ok),
+        (true, TokenExpiry::Fine) => StatusRow::new("API token", "In the Keychain", Ok),
     };
-    group(
+    StatusGroup::new(
         "Jira",
         vec![
-            row("Site", facts.site_url.trim_end_matches('/'), Info),
+            StatusRow::new("Site", facts.site_url.trim_end_matches('/'), Info),
             account,
             token,
         ],
@@ -147,47 +89,49 @@ pub struct CacheFacts {
     pub bytes: u64,
 }
 
-pub fn sync_group(facts: &SyncFacts) -> DiagnosticGroup {
-    use DiagnosticTone::*;
-    let state = match &facts.state {
-        SyncState::Idle { .. } => match &facts.last_ok {
-            Some(at) => row("State", format!("Up to date · {at}"), Ok),
-            None => row("State", "Not synced yet", Info).offering("sync:full", "Sync Now"),
-        },
-        SyncState::Running { job } => row("State", running(*job), Info),
-        SyncState::Error { message, .. } => {
-            row("State", message.clone(), Error).offering("sync:refresh", "Retry")
-        }
-        SyncState::Offline { .. } => {
-            row("State", "Offline; retrying", Warn).offering("sync:refresh", "Retry")
-        }
-        SyncState::Paused { message } => {
-            row("State", message.clone(), Error).offering(CONNECTION_PAGE, "Fix…")
-        }
-    };
+pub fn sync_group(facts: &SyncFacts) -> StatusGroup {
+    use StatusTone::*;
+    let state =
+        match &facts.state {
+            SyncState::Idle { .. } => match &facts.last_ok {
+                Some(at) => StatusRow::new("State", format!("Up to date · {at}"), Ok),
+                None => StatusRow::new("State", "Not synced yet", Info)
+                    .offering("sync:full", "Sync Now"),
+            },
+            SyncState::Running { job } => StatusRow::new("State", running(*job), Info),
+            SyncState::Error { message, .. } => {
+                StatusRow::new("State", message.clone(), Error).offering("sync:refresh", "Retry")
+            }
+            SyncState::Offline { .. } => StatusRow::new("State", "Offline; retrying", Warning)
+                .offering("sync:refresh", "Retry"),
+            SyncState::Paused { message } => {
+                StatusRow::new("State", message.clone(), Error).offering(CONNECTION_PAGE, "Fix…")
+            }
+        };
     let projects = match facts.tracked {
-        0 => row("Projects", "None tracked", Warn).offering("app:settings:projects", "Choose…"),
-        1 => row("Projects", "1 tracked", Info),
-        n => row("Projects", format!("{n} tracked"), Info),
+        0 => StatusRow::new("Projects", "None tracked", Warning)
+            .offering("app:settings:projects", "Choose…"),
+        1 => StatusRow::new("Projects", "1 tracked", Info),
+        n => StatusRow::new("Projects", format!("{n} tracked"), Info),
     };
-    let last_full = row(
+    let last_full = StatusRow::new(
         "Last full sync",
         facts.last_full.clone().unwrap_or_else(|| "Never".into()),
         Info,
     )
     .offering("sync:full", "Full Sync");
-    let cached = row("Cached issues", facts.cached.to_string(), Info);
-    group(
+    let cached = StatusRow::new("Cached issues", facts.cached.to_string(), Info);
+    StatusGroup::new(
         "Sync",
         vec![state, projects, last_full, cached, cache_row(&facts.cache)],
     )
 }
 
-fn cache_row(cache: &CacheFacts) -> DiagnosticRow {
-    row(
+fn cache_row(cache: &CacheFacts) -> StatusRow {
+    StatusRow::new(
         "Jira data",
         format!("In memory · {}", megabytes(cache.bytes)),
-        DiagnosticTone::Info,
+        StatusTone::Info,
     )
 }
 
@@ -205,32 +149,34 @@ fn running(job: Job) -> &'static str {
 }
 
 pub struct LocalFacts {
-    pub data_dir: ShownPath,
-    pub log_dir: ShownPath,
+    pub data_dir: FoundPath,
+    pub log_dir: FoundPath,
     /// The binary `taskboard` CLI calls run.
-    pub cli_path: ShownPath,
+    pub cli_path: FoundPath,
+    /// Paths under it show as `~/…`.
+    pub home: Option<PathBuf>,
     pub version: String,
 }
 
-/// A path as the page shows it (`~/…`) and in full, which a click copies.
-pub struct ShownPath {
-    pub shown: String,
-    pub full: String,
+/// A path the app looked up, or why the lookup failed (shown in its place).
+pub type FoundPath = Result<PathBuf, String>;
+
+fn path_row(label: &str, path: &FoundPath, home: Option<&Path>) -> StatusRow {
+    match path {
+        Ok(path) => StatusRow::path(label, path, home),
+        Err(reason) => StatusRow::new(label, reason.clone(), StatusTone::Info),
+    }
 }
 
-fn path_row(label: &str, path: &ShownPath) -> DiagnosticRow {
-    row(label, path.shown.clone(), DiagnosticTone::Info).copying(&path.full)
-}
-
-pub fn local_group(facts: &LocalFacts) -> DiagnosticGroup {
-    use DiagnosticTone::*;
-    group(
+pub fn local_group(facts: &LocalFacts) -> StatusGroup {
+    let home = facts.home.as_deref();
+    StatusGroup::new(
         "This Mac",
         vec![
-            row("Version", facts.version.clone(), Info),
-            path_row("Data folder", &facts.data_dir).offering("app:data", "Show"),
-            path_row("Log folder", &facts.log_dir).offering("app:logs", "Show"),
-            path_row("Command-line tool", &facts.cli_path),
+            StatusRow::new("Version", facts.version.clone(), StatusTone::Info),
+            path_row("Data folder", &facts.data_dir, home).offering("app:data", "Show"),
+            path_row("Log folder", &facts.log_dir, home).offering("app:logs", "Show"),
+            path_row("Command-line tool", &facts.cli_path, home),
         ],
     )
 }
@@ -270,27 +216,36 @@ mod tests {
     fn expected(
         label: &str,
         value: &str,
-        tone: DiagnosticTone,
+        tone: StatusTone,
         offer: Option<(&str, &str)>,
-    ) -> DiagnosticRow {
-        DiagnosticRow {
-            label: label.into(),
-            value: value.into(),
-            tone,
-            command: offer.map(|(command, _)| command.into()),
-            command_label: offer.map(|(_, label)| label.into()),
-            copy_text: None,
+    ) -> StatusRow {
+        let row = StatusRow::new(label, value, tone);
+        match offer {
+            Some((command, button)) => row.offering(command, button),
+            None => row,
         }
     }
 
-    fn same_path(path: &str) -> ShownPath {
-        ShownPath {
-            shown: path.into(),
-            full: path.into(),
+    fn local_facts(
+        data_dir: FoundPath,
+        log_dir: FoundPath,
+        cli_path: FoundPath,
+        home: Option<&str>,
+    ) -> LocalFacts {
+        LocalFacts {
+            data_dir,
+            log_dir,
+            cli_path,
+            home: home.map(PathBuf::from),
+            version: "1.2.3".into(),
         }
     }
 
-    fn state_row(state: SyncState, last_ok: Option<&str>) -> DiagnosticRow {
+    fn found(path: &str) -> FoundPath {
+        Ok(PathBuf::from(path))
+    }
+
+    fn state_row(state: SyncState, last_ok: Option<&str>) -> StatusRow {
         let facts = sync(|f| {
             f.state = state;
             f.last_ok = last_ok.map(Into::into);
@@ -308,7 +263,7 @@ mod tests {
             [expected(
                 "Site",
                 "Not set up",
-                DiagnosticTone::Warn,
+                StatusTone::Warning,
                 Some((CONNECTION_PAGE, "Set Up…"))
             )]
         );
@@ -329,7 +284,7 @@ mod tests {
             let group = jira_group(&jira(|f| f.site_url = site.into()));
             assert_eq!(
                 group.rows[0],
-                expected("Site", shown, DiagnosticTone::Info, None),
+                expected("Site", shown, StatusTone::Info, None),
                 "{site}"
             );
         }
@@ -344,7 +299,7 @@ mod tests {
             expected(
                 "Account",
                 "Sam Example (sam@example.com)",
-                DiagnosticTone::Ok,
+                StatusTone::Ok,
                 None
             )
         );
@@ -359,7 +314,7 @@ mod tests {
             expected(
                 "Account",
                 "sam@example.com · not tested yet",
-                DiagnosticTone::Warn,
+                StatusTone::Warning,
                 Some((CONNECTION_PAGE, "Test…"))
             )
         );
@@ -367,7 +322,7 @@ mod tests {
 
     #[test]
     fn the_token_row_reflects_presence_and_expiry() {
-        use DiagnosticTone::*;
+        use StatusTone::*;
         let replace = Some((CONNECTION_PAGE, "Replace…"));
         let cases = [
             (
@@ -389,21 +344,21 @@ mod tests {
                 true,
                 TokenExpiry::Soon { days: 0 },
                 "Expires today",
-                Warn,
+                Warning,
                 replace,
             ),
             (
                 true,
                 TokenExpiry::Soon { days: 1 },
                 "Expires in 1 day",
-                Warn,
+                Warning,
                 replace,
             ),
             (
                 true,
                 TokenExpiry::Soon { days: 5 },
                 "Expires in 5 days",
-                Warn,
+                Warning,
                 replace,
             ),
             (true, TokenExpiry::Fine, "In the Keychain", Ok, None),
@@ -427,7 +382,7 @@ mod tests {
 
         assert_eq!(
             row,
-            expected("State", "Up to date · 09:00", DiagnosticTone::Ok, None)
+            expected("State", "Up to date · 09:00", StatusTone::Ok, None)
         );
     }
 
@@ -440,7 +395,7 @@ mod tests {
             expected(
                 "State",
                 "Not synced yet",
-                DiagnosticTone::Info,
+                StatusTone::Info,
                 Some(("sync:full", "Sync Now"))
             )
         );
@@ -456,7 +411,7 @@ mod tests {
             let row = state_row(SyncState::Running { job }, None);
             assert_eq!(
                 row,
-                expected("State", value, DiagnosticTone::Info, None),
+                expected("State", value, StatusTone::Info, None),
                 "{value}"
             );
         }
@@ -480,7 +435,7 @@ mod tests {
             expected(
                 "State",
                 "Jira answered with an unexpected page",
-                DiagnosticTone::Error,
+                StatusTone::Error,
                 Some(("sync:refresh", "Retry"))
             )
         );
@@ -502,7 +457,7 @@ mod tests {
             expected(
                 "State",
                 "Offline; retrying",
-                DiagnosticTone::Warn,
+                StatusTone::Warning,
                 Some(("sync:refresh", "Retry"))
             )
         );
@@ -522,7 +477,7 @@ mod tests {
             expected(
                 "State",
                 "Jira refused the API token",
-                DiagnosticTone::Error,
+                StatusTone::Error,
                 Some((CONNECTION_PAGE, "Fix…"))
             )
         );
@@ -530,12 +485,12 @@ mod tests {
 
     #[test]
     fn the_projects_row_counts_tracked_projects() {
-        use DiagnosticTone::*;
+        use StatusTone::*;
         let cases = [
             (
                 0,
                 "None tracked",
-                Warn,
+                Warning,
                 Some(("app:settings:projects", "Choose…")),
             ),
             (1, "1 tracked", Info, None),
@@ -560,7 +515,7 @@ mod tests {
                 expected(
                     "Last full sync",
                     value,
-                    DiagnosticTone::Info,
+                    StatusTone::Info,
                     Some(("sync:full", "Full Sync"))
                 ),
                 "{value}"
@@ -576,7 +531,7 @@ mod tests {
         assert_eq!(group.rows.len(), 5);
         assert_eq!(
             group.rows[3],
-            expected("Cached issues", "1234", DiagnosticTone::Info, None)
+            expected("Cached issues", "1234", StatusTone::Info, None)
         );
     }
 
@@ -592,7 +547,7 @@ mod tests {
             assert_eq!(group.rows.len(), 5);
             assert_eq!(
                 group.rows.last().unwrap(),
-                &expected("Jira data", shown, DiagnosticTone::Info, None),
+                &expected("Jira data", shown, StatusTone::Info, None),
                 "{bytes}"
             );
         }
@@ -600,34 +555,34 @@ mod tests {
 
     #[test]
     fn the_local_group_lists_four_rows_with_show_commands_for_the_folders() {
-        let group = local_group(&LocalFacts {
-            data_dir: same_path("/Users/example/Library/Application Support/Taskboard"),
-            log_dir: same_path("/Users/example/Library/Logs/Taskboard"),
-            cli_path: same_path("/Applications/Taskboard.app/Contents/MacOS/taskboard"),
-            version: "1.2.3".into(),
-        });
+        let group = local_group(&local_facts(
+            found("/Volumes/Demo/Taskboard"),
+            found("/Volumes/Demo/Logs/Taskboard"),
+            found("/Applications/Taskboard.app/Contents/MacOS/taskboard"),
+            Some("/Users/example"),
+        ));
 
         assert_eq!(group.title, "This Mac");
         assert_eq!(
             group.rows,
             [
-                expected("Version", "1.2.3", DiagnosticTone::Info, None),
+                expected("Version", "1.2.3", StatusTone::Info, None),
                 expected(
                     "Data folder",
-                    "/Users/example/Library/Application Support/Taskboard",
-                    DiagnosticTone::Info,
+                    "/Volumes/Demo/Taskboard",
+                    StatusTone::Info,
                     Some(("app:data", "Show"))
                 ),
                 expected(
                     "Log folder",
-                    "/Users/example/Library/Logs/Taskboard",
-                    DiagnosticTone::Info,
+                    "/Volumes/Demo/Logs/Taskboard",
+                    StatusTone::Info,
                     Some(("app:logs", "Show"))
                 ),
                 expected(
                     "Command-line tool",
                     "/Applications/Taskboard.app/Contents/MacOS/taskboard",
-                    DiagnosticTone::Info,
+                    StatusTone::Info,
                     None
                 ),
             ]
@@ -636,18 +591,12 @@ mod tests {
 
     #[test]
     fn a_shortened_path_shows_short_and_copies_the_full_path() {
-        let group = local_group(&LocalFacts {
-            data_dir: ShownPath {
-                shown: "~/Library/Application Support/Taskboard".into(),
-                full: "/Users/example/Library/Application Support/Taskboard".into(),
-            },
-            log_dir: ShownPath {
-                shown: "~/Library/Logs/Taskboard".into(),
-                full: "/Users/example/Library/Logs/Taskboard".into(),
-            },
-            cli_path: same_path("/Applications/Taskboard.app/Contents/MacOS/taskboard"),
-            version: "1.2.3".into(),
-        });
+        let group = local_group(&local_facts(
+            found("/Users/example/Library/Application Support/Taskboard"),
+            found("/Users/example/Library/Logs/Taskboard"),
+            found("/Applications/Taskboard.app/Contents/MacOS/taskboard"),
+            Some("/Users/example"),
+        ));
 
         let copied: Vec<(&str, &str, Option<&str>)> = group
             .rows
@@ -691,22 +640,49 @@ mod tests {
     }
 
     #[test]
-    fn a_row_with_copy_text_serializes_it_as_copy_text_camel_case() {
-        let copying = row("Data folder", "~/Taskboard", DiagnosticTone::Info)
-            .copying("/Users/example/Taskboard");
+    fn a_failed_path_lookup_shows_its_reason_without_copy_text() {
+        let group = local_group(&local_facts(
+            Err("No data folder".into()),
+            found("/Users/example/Library/Logs/Taskboard"),
+            Err("Not found".into()),
+            Some("/Users/example"),
+        ));
 
-        let json = serde_json::to_value(&copying).unwrap();
-
-        assert_eq!(json["copyText"], "/Users/example/Taskboard");
+        let rows: Vec<(&str, &str, Option<&str>, Option<&str>)> = group
+            .rows
+            .iter()
+            .map(|r| {
+                (
+                    r.label.as_str(),
+                    r.value.as_str(),
+                    r.copy_text.as_deref(),
+                    r.command.as_deref(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            rows,
+            [
+                ("Version", "1.2.3", None, None),
+                ("Data folder", "No data folder", None, Some("app:data")),
+                (
+                    "Log folder",
+                    "~/Library/Logs/Taskboard",
+                    Some("/Users/example/Library/Logs/Taskboard"),
+                    Some("app:logs")
+                ),
+                ("Command-line tool", "Not found", None, None),
+            ]
+        );
     }
 
     #[test]
     fn diagnostics_serialize_with_camel_case_fields_and_lowercase_tones() {
         let diagnostics = Diagnostics {
-            groups: vec![group(
+            groups: vec![StatusGroup::new(
                 "Jira",
                 vec![
-                    row("Site", "Not set up", DiagnosticTone::Warn)
+                    StatusRow::new("Site", "Not set up", StatusTone::Warning)
                         .offering("sync:full", "Sync Now"),
                 ],
             )],
@@ -720,10 +696,9 @@ mod tests {
                     "rows": [{
                         "label": "Site",
                         "value": "Not set up",
-                        "tone": "warn",
+                        "tone": "warning",
                         "command": "sync:full",
-                        "commandLabel": "Sync Now",
-                        "copyText": null
+                        "commandLabel": "Sync Now"
                     }]
                 }]
             })

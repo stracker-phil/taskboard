@@ -283,22 +283,6 @@ export type CustomField = { id: string, name: string, value: Cell | null,
  */
 html: string | null, };
 
-export type DiagnosticGroup = { title: string, rows: Array<DiagnosticRow>, };
-
-export type DiagnosticRow = { label: string, value: string, tone: DiagnosticTone, 
-/**
- * A bus command the page offers as a button.
- */
-command: string | null, commandLabel: string | null, 
-/**
- * What a click copies when it differs from `value`: the full path behind a shortened one.
- */
-copyText: string | null, };
-
-export type DiagnosticTone = "ok" | "warn" | "error" | "info";
-
-export type Diagnostics = { groups: Array<DiagnosticGroup>, };
-
 /**
  * What a drop did, or the moves to choose from when several statuses of the dropped-on type can follow.
  */

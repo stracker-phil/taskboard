@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
-import { api, type DiagnosticRow } from "../../api";
+import { api, type StatusReportRow } from "../../api";
 import { installCommands } from "../../commands";
 import { createQueryClient } from "../../queries/queryClient";
 import { resetStore } from "../../state/store";
@@ -14,7 +14,7 @@ import { SETTINGS_PAGES } from "./pages";
 
 const mocked = vi.mocked(api, true);
 
-const diagnosticRow = (label: string): DiagnosticRow => ({ label, value: "Fine", tone: "info", command: null, commandLabel: null, copyText: null });
+const diagnosticRow = (label: string): StatusReportRow => ({ label, value: "Fine", tone: "info" });
 const diagnostics = () => ({ groups: ["Jira", "Sync", "This Mac", "Changes Sent to Jira"].map((title) => ({ title, rows: [diagnosticRow(`${title} detail`)] })) });
 
 beforeEach(() => {

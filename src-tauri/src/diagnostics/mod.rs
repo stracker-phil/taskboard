@@ -3,15 +3,11 @@
 pub mod groups;
 mod sent;
 
-use std::path::PathBuf;
-
-use burrow_core::paths::tilde;
 use chrono::{DateTime, Local};
 use tauri::{AppHandle, Manager, State};
 
 use groups::{
-    CacheFacts, Diagnostics, JiraFacts, LocalFacts, ShownPath, SyncFacts, jira_group, local_group,
-    sync_group,
+    CacheFacts, Diagnostics, JiraFacts, LocalFacts, SyncFacts, jira_group, local_group, sync_group,
 };
 
 use crate::connection;
@@ -59,21 +55,11 @@ pub async fn diagnostics_get(
         },
     };
     let paths = app.path();
-    let home = paths.home_dir().ok();
-    let shown = |dir: Result<PathBuf, String>| match dir {
-        Ok(dir) => ShownPath {
-            shown: tilde(&dir, home.as_deref()),
-            full: dir.display().to_string(),
-        },
-        Err(e) => ShownPath {
-            shown: e.clone(),
-            full: e,
-        },
-    };
     let local_facts = LocalFacts {
-        data_dir: shown(paths.app_config_dir().map_err(|e| e.to_string())),
-        log_dir: shown(paths.app_log_dir().map_err(|e| e.to_string())),
-        cli_path: shown(std::env::current_exe().map_err(|e| e.to_string())),
+        data_dir: paths.app_config_dir().map_err(|e| e.to_string()),
+        log_dir: paths.app_log_dir().map_err(|e| e.to_string()),
+        cli_path: std::env::current_exe().map_err(|e| e.to_string()),
+        home: paths.home_dir().ok(),
         version: app.package_info().version.to_string(),
     };
     let sent_changes = state

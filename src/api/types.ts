@@ -1,10 +1,20 @@
 // Re-exports the IPC types generated from Rust (`bun run types`); everything defined below is frontend-only.
+import type { DiagnosticRow, StatusTone } from "@burrow/ui";
 import type { IssuesChanged, JiraActivity, LaunchEvent, LocalChanged, Modes, Nav, Settings, SyncProgress, SyncState, UiState } from "./types.gen";
 
 export type * from "./types.gen";
 
 /** Shortcut overrides by command id; `null` unbinds. Rust: the `Keybindings` alias (a map, so ts-rs can't export it). */
 export type Keybindings = Record<string, string | null>;
+
+/** A Settings → Status row as Rust sends it (`burrow_core::status::StatusRow`, which ts-rs can't export):
+ *  `DiagnosticsGroups`' row with the bus command its button runs in place of the button. */
+export type StatusReportRow = Omit<DiagnosticRow, "action" | "tone"> & { tone: StatusTone; command?: string; commandLabel?: string };
+
+/** What `diagnostics_get` reports: Settings → Status's groups (Rust: `diagnostics::groups::Diagnostics`). */
+export interface Diagnostics {
+  groups: { title: string; rows: StatusReportRow[] }[];
+}
 
 /** Until Rust's state loads. */
 export const EMPTY_UI_STATE: UiState = { sidebarHidden: false, activityWidth: null, activityFilter: "all", recentSearches: [] };
