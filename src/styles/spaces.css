@@ -1,6 +1,5 @@
 /* The Space editor (`components/SpaceEditor.tsx`): the color swatches, the Spaces settings page and the
    sidebar's small popover. */
-.space-icon-input.input { width: 44px; text-align: center; }
 .space-colors { display: flex; align-items: center; gap: 12px; }
 .space-swatches { display: flex; flex-wrap: wrap; gap: 6px; }
 .space-swatch { width: 18px; height: 18px; padding: 0; border: none; border-radius: 50%; }

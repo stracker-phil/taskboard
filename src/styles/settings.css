@@ -7,7 +7,7 @@
 /* The textarea of the scope query. */
 .settings__pane textarea.input { height: auto; padding: 6px 8px; line-height: 1.45; resize: vertical; }
 /* A form's buttons and its result line (form.tsx `ControlRow`). */
-.settings-row.control-row { gap: 8px; }
+.control-row { gap: 8px; }
 .button-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .settings-actions { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .settings-result { margin: 0; font-size: 11px; line-height: 1.35; user-select: text; -webkit-user-select: text; }

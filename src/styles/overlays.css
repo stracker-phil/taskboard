@@ -1,6 +1,6 @@
 /* Taskboard's additions to @burrow/ui's sheets and toasts, in every window. */
 /* A Space's settings over the main window: the Settings window's page in a wide sheet that scrolls inside. */
-.sheet.space-sheet {
+.space-sheet {
   --sheet-width: 640px;
   height: min(760px, 100%); gap: 0; padding: 0; overflow: hidden;
   background: var(--settings-bg); color: var(--settings-text);

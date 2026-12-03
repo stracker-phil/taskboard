@@ -2,23 +2,7 @@
 import "./palettes/light.css";
 import "./palettes/dark.css";
 import "./accents.css";
-// @burrow/ui's base, one file at a time: each later stylesheet comes in with the component that adopts it.
-import "@burrow/ui/styles/motion.css";
-import "@burrow/ui/styles/metrics.css";
-import "@burrow/ui/styles/base.css";
-import "@burrow/ui/styles/controls.css";
-import "@burrow/ui/tooltip/tooltip.css";
-import "@burrow/ui/error/crash.css";
-import "@burrow/ui/modal/modal.css";
-import "@burrow/ui/popover/popover.css";
-import "@burrow/ui/toasts/toasts.css";
-import "@burrow/ui/menu/menu.css";
-import "@burrow/ui/segmented/segmented.css";
-import "@burrow/ui/sidebar/sidebar.css";
-import "@burrow/ui/settings/settings.css";
-import "@burrow/ui/settings/pages.css";
-import "@burrow/ui/settings/appearance.css";
-import "@burrow/ui/palette/palette.css";
+import "@burrow/ui/styles.css";
 import "./motion.css";
 import "./base.css";
 import "./controls.css";

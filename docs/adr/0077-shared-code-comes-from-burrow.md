@@ -4,7 +4,7 @@
 
 Accepted (2026-12-02). Owner's request.
 
-Updated (2026-12-02): the adoption is done; Taskboard pins Burrow 0.3.2.
+Updated (2026-12-03): the adoption is done; Taskboard pins Burrow 0.5.0.
 
 ## Context
 
@@ -24,6 +24,9 @@ pieces.
   wrapper and an upgrade touches one file.
 - Shared modules never see `AppError`: each returns its own error, and `error.rs` converts it once
   (`From<SaveError>`, `From<BusError>`, `From<KeyError>`).
+- `src/styles/index.ts` imports `@burrow/ui/styles.css` whole, after the palettes and before Taskboard's own
+  stylesheets. Burrow's rules sit in the `burrow` cascade layer, so any unlayered rule of Taskboard wins over
+  them; an override never needs a longer selector or `!important` to beat Burrow.
 - `src/test-setup.ts` resets Burrow's window state (menu, toasts, questions, overlays, page commands) after
   every test.
 - An upgrade is one step, "Update Burrow to X.Y.Z", following the migration notes in Burrow's `CHANGELOG.md`.
@@ -39,5 +42,5 @@ pieces.
   (ADR 0013) is about what the running app reaches, not the build.
 - `burrow-tauri` brings `tauri-plugin-autostart` into the build even while Taskboard does not register it.
 - Taskboard's look and key labels follow the family's (`⇧⌘K`, the accent menu highlight).
-- Every module Taskboard had a copy of is Burrow's now; the pin is `v0.3.2` in `package.json` and
+- Every module Taskboard had a copy of is Burrow's now; the pin is `v0.5.0` in `package.json` and
   `src-tauri/Cargo.toml`. A Burrow export Taskboard has no copy of is adopted only as a feature of its own.

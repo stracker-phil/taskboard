@@ -15,7 +15,7 @@
   animation: fade-in var(--motion-base) var(--ease-out);
 }
 
-.inbox.popover { right: 0; width: 420px; max-height: 70vh; transform-origin: top right; animation: rise-in var(--motion-slow) var(--ease-out); }
+.inbox { right: 0; width: 420px; max-height: 70vh; transform-origin: top right; animation: rise-in var(--motion-slow) var(--ease-out); }
 .inbox:focus { outline: none; }
 .inbox__count { font-size: 12px; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
 .inbox__mark-all {
