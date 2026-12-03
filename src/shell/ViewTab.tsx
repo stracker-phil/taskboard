@@ -1,8 +1,8 @@
+import { InlineText } from "@burrow/ui";
 import { useOpenInTab } from "./openInTab";
 import type { HTMLAttributes, MouseEvent } from "react";
 import { api, type View } from "../api";
 import { useShortcuts } from "../commands/useShortcuts";
-import { InlineRename } from "../components/InlineRename";
 import { attempt } from "../state/requests";
 import { ViewTile } from "./viewLayouts";
 
@@ -43,11 +43,13 @@ export function ViewTab({ view, index, active, renaming, onOpen, onRename, onRen
     return (
       <div className="view-tab" data-active={active || undefined} {...dragProps}>
         {tile}
-        <InlineRename
+        <InlineText
           value={view.name}
           label="View name"
           onSave={(name) => void attempt(api.viewRename(view.id, name), "Could not rename the view")}
-          onDone={onRenameDone}
+          required
+          editing
+          onEditingChange={onRenameDone}
         />
       </div>
     );

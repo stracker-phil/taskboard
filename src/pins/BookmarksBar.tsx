@@ -1,9 +1,8 @@
 import { ChevronsRight, Folder, MessageSquare } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { api, type PinItem } from "../api";
-import { InlineRename } from "../components/InlineRename";
 import { StatusSquare } from "../components/issue/StatusSquare";
-import { openContextMenu, openMenu, type MenuEntry } from "@burrow/ui";
+import { InlineText, openContextMenu, openMenu, type MenuEntry } from "@burrow/ui";
 import { usePins } from "../queries/pins";
 import { useSidebar, useNavGo, useTabs } from "../queries/sidebar";
 import { useDragReorder } from "../shell/Sidebar/useDragReorder";
@@ -95,7 +94,7 @@ export function BookmarksBar() {
             >
               <PinIcon pin={pin} />
               {pin.id === renaming ? (
-                <InlineRename value={pinName(pin)} label="Bookmark name" onSave={(title) => rename(pin, title)} onDone={() => setRenaming(null)} className="bookmarks-bar__rename" />
+                <InlineText value={pinName(pin)} label="Bookmark name" onSave={(title) => rename(pin, title)} required editing onEditingChange={() => setRenaming(null)} className="bookmarks-bar__rename" />
               ) : (
                 <span className="bookmarks-bar__name">{pinName(pin)}</span>
               )}

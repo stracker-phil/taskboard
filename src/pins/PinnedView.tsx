@@ -4,9 +4,8 @@ import { Folder, MessageSquare, X } from "lucide-react";
 import { useEffect, useRef, useState, type HTMLAttributes, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { CopyKey } from "../components/issue/CopyKey";
 import { api, type PinItem } from "../api";
-import { InlineRename } from "../components/InlineRename";
 import { StatusSquare } from "../components/issue/StatusSquare";
-import { openContextMenu, useDocumentVisible } from "@burrow/ui";
+import { InlineText, openContextMenu, useDocumentVisible } from "@burrow/ui";
 import { PINS_KEY, usePins } from "../queries/pins";
 import { DropLine } from "../shell/Sidebar/DropLine";
 import { useDragReorder } from "../shell/Sidebar/useDragReorder";
@@ -173,7 +172,7 @@ function PinTable({ label, pins, onOpen, onUnpin, removed, onMenu, reorder, rena
           <span className="pin-table__name" role="cell">
             <Target pin={pin}>
               {pin.id === renaming && onRename && onRenameDone ? (
-                <InlineRename value={pinName(pin)} label="Bookmark name" onSave={(title) => onRename(pin, title)} onDone={onRenameDone} className="pin-table__rename" />
+                <InlineText value={pinName(pin)} label="Bookmark name" onSave={(title) => onRename(pin, title)} required editing onEditingChange={onRenameDone} className="pin-table__rename" />
               ) : (
                 <span className="pin-table__text" title={pin.title ? `${pinName({ ...pin, title: null })}` : undefined}>
                   {pinName(pin)}

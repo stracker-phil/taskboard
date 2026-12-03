@@ -1,17 +1,19 @@
 import type { LocalDays, SyncProgress, SyncState } from "../../api";
-import { clockTime, fullDateTime, shortWhen } from "../../lib/relativeTime";
+import { shortWhen } from "@burrow/ui";
+import { clockTime, fullDateTime } from "../../lib/relativeTime";
 
 /** The status bar's line for each sync state. */
 export function syncText(state: SyncState, progress: SyncProgress[], now: Date, days: LocalDays | undefined): string {
+  const when = (at: string) => shortWhen(at, { now, timeZone: days?.timeZone });
   switch (state.state) {
     case "idle":
-      return state.lastOk ? `Synced ${shortWhen(state.lastOk, now, days)}` : "Not synced yet";
+      return state.lastOk ? `Synced ${when(state.lastOk)}` : "Not synced yet";
     case "running": {
       const changes = state.job === "delta" ? progress.reduce((sum, p) => sum + p.fetched, 0) : 0;
       return changes > 0 ? `Syncing… ${changes} ${changes === 1 ? "change" : "changes"}` : "Syncing…";
     }
     case "offline":
-      return state.lastOk ? `Offline · synced ${shortWhen(state.lastOk, now, days)}` : "Offline";
+      return state.lastOk ? `Offline · synced ${when(state.lastOk)}` : "Offline";
     case "paused":
       return "Sync paused · token";
     case "error":

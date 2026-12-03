@@ -1,7 +1,7 @@
 import { DEFAULT_LIST_ICON } from "../components/look/icons";
+import { InlineText } from "@burrow/ui";
 import { useState } from "react";
 import { api } from "../api";
-import { InlineRename } from "../components/InlineRename";
 import { LookButton } from "../components/look/LookButton";
 import { Tile } from "../components/look/Tile";
 import { SpaceLookButton } from "../components/SpaceLookButton";
@@ -72,13 +72,9 @@ export function HeaderTitle({ level }: { level: Level }) {
 
 /** The title; a click turns it into a field. */
 function EditableTitle({ name, label, onSave }: { name: string; label: string; onSave: (name: string) => void }) {
-  const [renaming, setRenaming] = useState(false);
-  if (renaming) return <InlineRename className="content-header__rename" value={name} label={label} onSave={onSave} onDone={() => setRenaming(false)} />;
   return (
-    <h1 className="content-header__title">
-      <button type="button" className="content-header__name" title="Click to rename" onClick={() => setRenaming(true)}>
-        {name}
-      </button>
+    <h1 className="content-header__title" title="Click to rename">
+      <InlineText className="content-header__name" value={name} label={label} onSave={onSave} required />
     </h1>
   );
 }

@@ -1,8 +1,7 @@
 import { DEFAULT_LIST_ICON } from "../../components/look/icons";
 import { type HTMLAttributes, type MouseEvent, useState } from "react";
 import { api, type ListNode, type SpaceNode } from "../../api";
-import { InlineRename } from "../../components/InlineRename";
-import { confirm, openContextMenu } from "@burrow/ui";
+import { confirm, InlineText, openContextMenu } from "@burrow/ui";
 import { LookButton } from "../../components/look/LookButton";
 import { Tile } from "../../components/look/Tile";
 import { usePinOf } from "../../queries/pins";
@@ -108,11 +107,13 @@ function FilterListRow({ list, active, renaming, onOpen, onRename, onRenameDone,
     return (
       <div className="sb-row sb-list" {...dragProps}>
         {icon}
-        <InlineRename
+        <InlineText
           value={list.name}
           label="Filter list name"
           onSave={(name) => void attempt(api.listRename(list.id, name), "Could not rename the filter list")}
-          onDone={onRenameDone}
+          required
+          editing
+          onEditingChange={onRenameDone}
         />
       </div>
     );

@@ -1,7 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
+import { useAutoGrow } from "@burrow/ui";
 import { api, type Person } from "../api";
-import { useAutoGrow } from "../lib/useAutoGrow";
 import { useIssueMentionable } from "../queries/issues";
 import { attempt } from "../state/requests";
 import { useStore } from "../state/store";

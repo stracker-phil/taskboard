@@ -3,8 +3,7 @@ import { Plus } from "lucide-react";
 import { useState, type HTMLAttributes, type MouseEvent } from "react";
 import { api, type SpaceNode } from "../../api";
 import { useShortcuts } from "../../commands/useShortcuts";
-import { InlineRename } from "../../components/InlineRename";
-import { confirm, openContextMenu } from "@burrow/ui";
+import { confirm, InlineText, openContextMenu } from "@burrow/ui";
 import { SpaceLookButton } from "../../components/SpaceLookButton";
 import { renameSpace } from "../../components/spaceUpdates";
 import { attempt } from "../../state/requests";
@@ -79,7 +78,7 @@ export function SpaceRow({ space, active, holdsActive, expanded, renaming, onOpe
       />
       {renaming ? (
         <div className="sb-space__main">
-          <InlineRename value={space.name} label="Space name" onSave={(name) => renameSpace(space, name)} onDone={onRenameDone} />
+          <InlineText value={space.name} label="Space name" onSave={(name) => renameSpace(space, name)} required editing onEditingChange={onRenameDone} />
         </div>
       ) : (
         <button

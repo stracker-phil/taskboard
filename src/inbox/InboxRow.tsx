@@ -1,6 +1,6 @@
 import type { InboxRow as Row } from "../api";
 import { StatusSquare } from "../components/issue/StatusSquare";
-import { timeAgo } from "../lib/relativeTime";
+import { timeAgo } from "@burrow/ui";
 
 interface Props {
   row: Row;

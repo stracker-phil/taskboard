@@ -153,9 +153,11 @@ body, the one scroll box. Top to bottom:
   its fill.
 - **Context menus** ([Menus](#menus)). A filter list: Rename, Icon and Color…, Duplicate, Add to Home or
   Remove from Home, Delete. A Space: Rename, Icon and Color…, Client label…, Space Settings…, Stop tracking.
-- **Renaming** (`components/InlineRename.tsx`), everywhere a name is renamed: the name turns into a field with
-  a 2px `--focus-ring`; ↩ or leaving the field saves a changed, non-empty name, esc cancels. No rename uses a
-  dialog.
+- **Renaming** (@burrow/ui's `InlineText`, `required`), everywhere a name is renamed: the name turns into a
+  field of the row's text height with the text in place, Burrow's field look and focus ring; ↩ or leaving the
+  field saves a changed, non-empty name, esc keeps the old one; leaving the app keeps the field open. The
+  header's title is the `InlineText` itself, so the focus goes back to it; a row, tab or bookmark shows the
+  field only while renaming (`editing`), since a click on it opens. No rename uses a dialog.
 - **Reordering** (`useDragReorder`): drag a Space, or a filter list within its Space, with the mouse; after
   4px a 2px `--accent` line shows where it lands, and the drop runs `space_move` or `list_move` with the new
   index. The dragged row dims to half.
@@ -510,7 +512,7 @@ and views can be bookmarked; a filter list's bookmark puts it under Home.
 - **Own names and order.** Bookmarks keep the owner's order (`pin.position`; a new one goes last, bookmarking
   it again keeps its place): drag a row on the Bookmarks page to move it (`useDragReorder`, the drop line of the
   sidebar and the view tabs; `pin_move`). A row's context menu has Open, Rename Bookmark… (edited in place,
-  `InlineRename`; `pin_rename`), Use Original Name when it has its own, and Remove Bookmark. The own name shows
+  `InlineText`; `pin_rename`), Use Original Name when it has its own, and Remove Bookmark. The own name shows
   wherever the bookmark does (`pinName`), a bookmarked list's Home row too; the item's own name is the tooltip.
 
 ## States

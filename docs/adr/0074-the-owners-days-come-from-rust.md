@@ -17,8 +17,9 @@ built-in `Intl`, which the catalog allows, but also did its own day math: "today
 - Rust reports the owner's day boundaries: `local_days` returns where yesterday, today and tomorrow start (UTC
   text) and the IANA zone (`time::local_days`, in the Jira account's zone, UTC when unknown). The page reads it
   through `useLocalDays()`, again once tomorrow has begun and on `settings_changed`.
-- The page keeps no day math: `lib/time.ts` `dayOf` compares a timestamp with those boundaries;
-  `formatLocalTime` and `shortWhen` use it, and format with `Intl` in the reported zone (`formatter`).
+- The page keeps no day math of its own: `lib/time.ts` `dayOf` compares a timestamp with those boundaries;
+  `formatLocalTime` uses it and formats with `Intl` in the reported zone (`formatter`). The status bar's
+  `shortWhen` (@burrow/ui) counts calendar days in that zone (`timeZone`), the Mac's until the days have loaded.
 - Relative times that tick ("5 min ago") stay on the page; no date library.
 - Rejected: Rust formatting every label (the status bar's "5 min ago" would need a call per minute); a date
   library (moment, date-fns, dayjs); the Mac's zone for some labels and the Jira zone for others.
