@@ -17,7 +17,9 @@ the GitHub CLI (`gh`), signed in with their own account.
 
 - **Rust runs `gh`; Taskboard holds no GitHub token and opens no connection to GitHub.** `pull_requests/gh.rs`
   runs `gh pr view <n> --repo <owner>/<repo> --json …` with fixed arguments, no shell, no prompt and a 20 second
-  limit. It looks for `gh` in Homebrew's two places, since an app opened from the Finder has no shell `PATH`.
+  limit, through Burrow's `process::Run` on the blocking pool (a timeout stops gh's process group; output capped at
+  1 MB). It looks for `gh` in Homebrew's two folders (`find_tool`), since an app opened from the Finder has no
+  shell `PATH`.
 - **Only GitHub pull requests are asked about,** named by an address of the form
   `https://github.com/<owner>/<repo>/pull/<n>`; owner and repo must be plain GitHub names, so an untrusted link
   can't become a flag or a path (`pull_requests/github.rs`). GitLab and Bitbucket links show as pull requests

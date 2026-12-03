@@ -1,13 +1,11 @@
 //! Asks the GitHub CLI for a pull request's status (ADR 0061); Taskboard holds no GitHub token.
 
 use std::future::Future;
-use std::path::Path;
+use std::path::PathBuf;
 use std::pin::Pin;
-use std::process::Stdio;
 use std::time::Duration;
 
-use tokio::io::{AsyncRead, AsyncReadExt};
-use tokio::process::Command;
+use burrow_core::process::{Output, Run, RunError, find_tool};
 
 use super::github::GithubPr;
 use super::status::{GH_FIELDS, GhView, PrStatus, summarize};
@@ -22,12 +20,12 @@ pub trait StatusSource: Send + Sync {
     fn status<'a>(&'a self, pr: &'a GithubPr) -> StatusAnswer<'a>;
 }
 
-/// Homebrew's places: an app opened from the Finder doesn't get the shell's `PATH`.
-const GH_PATHS: &[&str] = &["/opt/homebrew/bin/gh", "/usr/local/bin/gh"];
+/// Homebrew's folders: an app opened from the Finder doesn't get the shell's `PATH`.
+const GH_FOLDERS: [&str; 2] = ["/opt/homebrew/bin", "/usr/local/bin"];
 const MAX_REASON_CHARS: usize = 200;
 const TIMEOUT: Duration = Duration::from_secs(20);
 /// Far above a pull request's JSON.
-const MAX_OUTPUT_BYTES: u64 = 1024 * 1024;
+const MAX_OUTPUT_BYTES: usize = 1024 * 1024;
 
 #[derive(Default)]
 pub struct GhCli;
@@ -35,13 +33,13 @@ pub struct GhCli;
 impl StatusSource for GhCli {
     fn status<'a>(&'a self, pr: &'a GithubPr) -> StatusAnswer<'a> {
         Box::pin(async move {
-            let gh = GH_PATHS
-                .iter()
-                .map(Path::new)
-                .find(|path| path.is_file())
+            let gh = find_tool(&GH_FOLDERS.map(PathBuf::from), "gh")
                 .ok_or_else(|| "The GitHub CLI (gh) isn't installed".to_owned())?;
-            let output = run(gh, pr).await?;
-            parse(&output)
+            let view = pr_view(gh, pr);
+            let ran = tokio::task::spawn_blocking(move || view.run())
+                .await
+                .map_err(|_| "gh failed".to_owned())?;
+            parse(answer(ran)?.as_bytes())
         })
     }
 }
@@ -59,8 +57,8 @@ fn parse(output: &[u8]) -> Result<PrStatus, Problem> {
     Ok(summarize(view))
 }
 
-async fn run(gh: &Path, pr: &GithubPr) -> Result<Vec<u8>, Problem> {
-    let mut child = Command::new(gh)
+fn pr_view(gh: PathBuf, pr: &GithubPr) -> Run {
+    Run::program(gh)
         .args([
             "pr",
             "view",
@@ -73,41 +71,26 @@ async fn run(gh: &Path, pr: &GithubPr) -> Result<Vec<u8>, Problem> {
         .env("GH_PROMPT_DISABLED", "1")
         .env("GH_NO_UPDATE_NOTIFIER", "1")
         .env("NO_COLOR", "1")
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .kill_on_drop(true)
-        .spawn()
-        .map_err(|e| format!("gh couldn't start: {e}"))?;
-    let (stdout, stderr) = (child.stdout.take(), child.stderr.take());
-    let (status, stdout, stderr) = tokio::time::timeout(TIMEOUT, async {
-        let (stdout, stderr) = tokio::join!(read_capped(stdout), read_capped(stderr));
-        let (stdout, stderr) = (stdout?, stderr?);
-        if stdout.len() as u64 >= MAX_OUTPUT_BYTES {
-            return Err("gh answered more than expected".to_owned());
-        }
-        let status = child.wait().await.map_err(|e| format!("gh failed: {e}"))?;
-        Ok((status, stdout, stderr))
-    })
-    .await
-    .map_err(|_| "gh took too long to answer".to_owned())??;
-    if status.success() {
-        Ok(stdout)
-    } else {
-        Err(problem(&String::from_utf8_lossy(&stderr)))
-    }
+        .timeout(TIMEOUT)
+        .max_output(MAX_OUTPUT_BYTES)
 }
 
-/// Reads at most `MAX_OUTPUT_BYTES` from a pipe.
-async fn read_capped(pipe: Option<impl AsyncRead + Unpin>) -> Result<Vec<u8>, Problem> {
-    let mut bytes = Vec::new();
-    if let Some(pipe) = pipe {
-        pipe.take(MAX_OUTPUT_BYTES)
-            .read_to_end(&mut bytes)
-            .await
-            .map_err(|e| format!("gh failed: {e}"))?;
+/// gh's JSON, or why there is none.
+fn answer(ran: Result<Output, RunError>) -> Result<String, Problem> {
+    let output = ran.map_err(|e| match e {
+        RunError::Spawn { source, .. } => format!("gh couldn't start: {source}"),
+        RunError::Wait { source, .. } => format!("gh failed: {source}"),
+        RunError::TimedOut { .. } => "gh took too long to answer".to_owned(),
+    })?;
+    // `Run` cuts the output at the cap; a cut answer would not parse.
+    if output.stdout.len() >= MAX_OUTPUT_BYTES {
+        return Err("gh answered more than expected".to_owned());
     }
-    Ok(bytes)
+    if output.success {
+        Ok(output.stdout)
+    } else {
+        Err(problem(&output.stderr))
+    }
 }
 
 /// gh's complaint as a short reason.
@@ -212,28 +195,81 @@ mod tests {
         }
     }
 
-    #[tokio::test]
-    async fn a_pipe_longer_than_the_cap_is_read_up_to_the_cap() {
-        let output = vec![b'x'; MAX_OUTPUT_BYTES as usize + 10];
-
-        let bytes = read_capped(Some(output.as_slice())).await.unwrap();
-
-        assert_eq!(bytes.len() as u64, MAX_OUTPUT_BYTES);
+    fn output(success: bool, stdout: &str, stderr: &str) -> Output {
+        Output {
+            success,
+            code: Some(if success { 0 } else { 1 }),
+            stdout: stdout.to_owned(),
+            stderr: stderr.to_owned(),
+        }
     }
 
-    #[tokio::test]
-    async fn a_pipe_shorter_than_the_cap_is_read_whole() {
-        let bytes = read_capped(Some(&b"{\"state\":\"OPEN\"}"[..]))
-            .await
-            .unwrap();
+    #[test]
+    fn a_run_that_could_not_start_says_why() {
+        let ran = Err(RunError::Spawn {
+            program: "gh".into(),
+            source: std::io::Error::new(std::io::ErrorKind::NotFound, "No such file or directory"),
+        });
 
-        assert_eq!(bytes, b"{\"state\":\"OPEN\"}");
+        assert_eq!(
+            answer(ran),
+            Err("gh couldn't start: No such file or directory".to_owned())
+        );
     }
 
-    #[tokio::test]
-    async fn no_pipe_reads_as_nothing() {
-        let bytes = read_capped(None::<&[u8]>).await.unwrap();
+    #[test]
+    fn a_run_that_could_not_be_waited_for_says_why() {
+        let ran = Err(RunError::Wait {
+            program: "gh".into(),
+            source: std::io::Error::other("interrupted"),
+        });
 
-        assert_eq!(bytes, Vec::<u8>::new());
+        assert_eq!(answer(ran), Err("gh failed: interrupted".to_owned()));
+    }
+
+    #[test]
+    fn a_run_past_its_timeout_says_gh_took_too_long() {
+        let ran = Err(RunError::TimedOut {
+            program: "gh".into(),
+            timeout: TIMEOUT,
+        });
+
+        assert_eq!(answer(ran), Err("gh took too long to answer".to_owned()));
+    }
+
+    #[test]
+    fn a_successful_run_gives_its_stdout() {
+        let stdout = "{\"state\":\"OPEN\"}";
+
+        assert_eq!(answer(Ok(output(true, stdout, ""))), Ok(stdout.to_owned()));
+    }
+
+    #[test]
+    fn a_failed_run_gives_the_reason_from_its_stderr() {
+        let ran = Ok(output(
+            false,
+            "",
+            "To get started with GitHub CLI, please run:  gh auth login\n",
+        ));
+
+        assert_eq!(
+            answer(ran),
+            Err("The GitHub CLI isn't signed in (gh auth login)".to_owned())
+        );
+    }
+
+    #[test]
+    fn stdout_at_the_cap_is_refused_and_one_byte_under_passes() {
+        let at_cap = "x".repeat(MAX_OUTPUT_BYTES);
+        let under_cap = "x".repeat(MAX_OUTPUT_BYTES - 1);
+
+        assert_eq!(
+            answer(Ok(output(true, &at_cap, ""))),
+            Err("gh answered more than expected".to_owned())
+        );
+        assert_eq!(
+            answer(Ok(output(true, &under_cap, ""))),
+            Ok(under_cap.clone())
+        );
     }
 }
