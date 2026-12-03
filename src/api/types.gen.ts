@@ -564,7 +564,7 @@ error: string | null,
  */
 projectFixed: boolean, 
 /**
- * The view's own conditions (ADR 0033), ANDed with the level's.
+ * The view's own conditions (ADR 0038), ANDed with the level's.
  */
 view: Array<Condition>, 
 /**
@@ -1302,7 +1302,7 @@ export type ViewPlace = { scrollTop: number,
  */
 toggled: { [key in string]: boolean }, 
 /**
- * Parents whose subtasks the owner collapsed in Hierarchy (ADR 0037); the others show them.
+ * Parents whose subtasks the owner collapsed in Hierarchy (ADR 0040); the others show them.
  */
 collapsedParents: Array<string>, selectedId: string | null, peekOpen: boolean, };
 

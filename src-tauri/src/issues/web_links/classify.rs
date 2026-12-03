@@ -21,7 +21,7 @@ pub struct Classified {
     pub host: Option<String>,
     /// `repo#481` for a pull request.
     pub reference: Option<String>,
-    /// https without credentials: the only links `open_url` opens (ADR 0027).
+    /// https without credentials: the only links `open_url` opens (ADR 0036).
     pub openable: bool,
 }
 

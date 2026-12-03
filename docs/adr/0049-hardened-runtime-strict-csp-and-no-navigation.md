@@ -24,4 +24,4 @@ webview.
 ## Consequences
 
 - Inline `<style>` elements, from a library or pasted content, are blocked; styles live in `src/styles/`.
-- The signing certificate is still local (ADR 0015), so there is no notarization.
+- The signing certificate is an Apple Development one, for this Mac only (ADR 0053), so there is no notarization.

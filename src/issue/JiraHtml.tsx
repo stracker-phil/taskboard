@@ -43,7 +43,7 @@ function slotsIn(root: HTMLElement): Slot[] {
 }
 
 /** Jira's HTML (a description, a comment) of one issue, sanitized; a link to an issue Taskboard holds opens it
- *  here, other links open in the default browser, and its attached images show inline (ADR 0039). */
+ *  here, other links open in the default browser, and its attached images show inline (ADR 0042). */
 export function JiraHtml({ html, issueId, className }: { html: string; issueId: string; className?: string }) {
   const { data: connection } = useConnection();
   const site = connection?.connection.siteUrl;

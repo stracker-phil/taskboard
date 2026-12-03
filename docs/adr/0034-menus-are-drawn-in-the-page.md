@@ -2,8 +2,8 @@
 
 ## Status
 
-Accepted (2026-10-29). Owner's request. Amends [0010](0010-native-macos-look.md) for context menus and pop-up
-buttons; the app's menu bar stays native.
+Accepted (2026-10-29). Owner's request. Context menus and pop-up buttons only; the app's menu bar stays native.
+2026-12-03: the menu comes from `@burrow/ui` ([ADR 0077](0077-shared-code-comes-from-burrow.md)).
 
 ## Context
 
@@ -15,9 +15,9 @@ show one.
 
 ## Decision
 
-- **One in-app menu.** `components/menu` draws every context menu and pop-up button's menu; the store slice
-  `state/slices/menu.ts` holds the open one, `MenuHost` (once per window) shows it, `openMenu` and
-  `openContextMenu` open it from anywhere. Entries carry an icon, a hint, a check, a danger style, a caption or
+- **One in-app menu.** `@burrow/ui`'s menu draws every context menu and pop-up button's menu: `MenuHost` (once
+  per window) shows the open one, `openMenu` and `openContextMenu` open it from anywhere. Entries carry an icon,
+  a hint, a check, a danger style, a caption or
   a submenu.
 - **It behaves like a macOS menu.** It opens at the mouse or under its button, stays inside the window, closes
   on Escape, a press outside, a scroll or leaving the window, moves with the arrow keys and letters, and gives

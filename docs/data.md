@@ -12,7 +12,7 @@ All in the config dir (`~/Library/Application Support/com.philippstracker.taskbo
 |---|---|---|
 | `local.sqlite` | The owner's setup: Spaces, filter lists, views, bookmarks (`pin`), status style overrides, read and unread marks (`issue_seen`), last views and interactions (`issue_activity`) | kept |
 | `cache` (in memory) | The tracker mirror (Jira today): spaces, issues, comments, people, versions, fields, change log, sync state, search index. An in-memory database, never a file ([ADR 0066](adr/0066-jira-data-lives-in-memory-only.md)); a `cache.sqlite` an earlier version left is deleted at launch | emptied; gone at every quit |
-| `settings.json`, `keybindings.json`, `ui_state.json`, `modes.json`, `places.json` | Settings, key overrides, window layout (the hidden sidebar, the activity column's width), the app-wide modes Rust applies to every view (`store/modes.rs`: Me mode in all views, the bookmarks bar; an old file's `unreadOnly` is ignored, [ADR 0059](adr/0059-the-inbox-replaces-unread-mode.md)), each view's remembered place (`store/`; no longer the Me chip or the text filter, [ADR 0038](adr/0038-filter-changes-are-drafts-until-the-view-is-saved.md): an old `onlyMine` seeds `view.only_mine` once at startup, `text` is ignored) | kept |
+| `settings.json`, `keybindings.json`, `ui_state.json`, `modes.json`, `places.json` | Settings, key overrides, window layout (the hidden sidebar, the activity column's width), the app-wide modes Rust applies to every view (`store/modes.rs`: Me mode in all views, the bookmarks bar; an old file's `unreadOnly` is ignored, [ADR 0059](adr/0059-the-inbox-lists-unread-issues.md)), each view's remembered place (`store/`; no longer the Me chip or the text filter, [ADR 0038](adr/0038-filter-changes-are-drafts-until-the-view-is-saved.md): an old `onlyMine` seeds `view.only_mine` once at startup, `text` is ignored) | kept |
 | `nav.json` | The main window's place: the open level and view, the open tabs and the active one, the last closed tabs' places, each level's last view, the expanded Spaces (`nav/`, `nav/tabs.rs`; a file without tabs is one tab); per tab the issue its Issue view shows and its Back and Forward steps, 100 each way (`nav/history.rs`, ADR 0052). A place that no longer exists falls back to the level's default view, then to Everything. Deleting a list or view drops what this file and `places.json` kept for it and the lists and views under it (`nav/forget.rs`), since ids are reused | kept |
 
 Attachments shown in Quick Look are downloaded to `~/Library/Caches/<bundle identifier>/attachments/<id>/<name>`
@@ -96,7 +96,7 @@ unique across sources (Jira's numeric ids; another source prefixes its own):
 |---|---|
 | `space` | a tracked project as the sidebar shows it: name, icon, color (`1`–`12`), client, position, `default_columns` for new views; its Space settings (`local/0007`): `layouts` (JSON array of the layouts its views offer; null = all), `default_layout` and `default_group` for new views |
 | `filter_list` | WHICH issues: the sidebar tree (`kind` everything, space, list, recent, pinned, viewed); a JSON filter ANDed with its ancestors |
-| `view` | HOW to show a list: one tab; layout, columns, grouping, sort; `filter` (`local/0012`): its own conditions, ANDed with its list's ([ADR 0033](adr/0033-views-can-hold-their-own-filter.md)); `subtasks` (`local/0013`): how subtasks show ([ADR 0037](adr/0037-views-choose-how-subtasks-show.md)); `only_mine` (`local/0014`): the saved Me chip ([ADR 0038](adr/0038-filter-changes-are-drafts-until-the-view-is-saved.md)); `person` (`local/0020`): the saved person chip |
+| `view` | HOW to show a list: one tab; layout, columns, grouping, sort; `filter` (`local/0012`): its own conditions, ANDed with its list's ([ADR 0038](adr/0038-filter-changes-are-drafts-until-the-view-is-saved.md)); `subtasks` (`local/0013`): how subtasks show ([ADR 0040](adr/0040-subtasks-are-the-children-of-a-views-results.md)); `only_mine` (`local/0014`): the saved Me chip ([ADR 0038](adr/0038-filter-changes-are-drafts-until-the-view-is-saved.md)); `person` (`local/0020`): the saved person chip |
 | `pin` | bookmarked issues, comments, filter lists and views (Bookmarks in the UI; `target_kind` `issue`, `comment`, `filter_list`, `view`), with an optional reason and expiry, an own `title` and the owner's order (`position`, `local/0019`; a new one goes last); active while not removed and not expired (`pins::active`); ended bookmarks stay in Recently removed for 7 days |
 | `write_log` | every change sent to Jira with Jira's refusal, if any, for 180 days (`writes::sent`, `local/0021`, [writes.md](writes.md#record-of-changes)) |
 | `status_style` | the owner's style of a status in every Space (`local/0026`, [ADR 0055](adr/0055-status-styles-are-chosen-app-wide-a-space-overrides.md)); no row = detected |
@@ -111,7 +111,7 @@ Project ids in `local` point into `cache`; SQLite can't enforce that across file
 
 ## Filter lists and views
 
-A filter (`filter::Filter`, [ADR 0024](adr/0024-filters-run-locally-in-sql-views-never-filter.md)) is stored as
+A filter (`filter::Filter`, [ADR 0024](adr/0024-filters-run-locally-in-sql.md)) is stored as
 JSON; no condition is stored as null:
 
 ```json
@@ -136,7 +136,7 @@ JSON; no condition is stored as null:
   `lastInteraction`).
 - `value`: a string, a list of strings or a number of days, as the operator needs.
 
-A view holds the same JSON in `view.filter` (migration `local/0012`, [ADR 0033](adr/0033-views-can-hold-their-own-filter.md)):
+A view holds the same JSON in `view.filter` (migration `local/0012`, [ADR 0038](adr/0038-filter-changes-are-drafts-until-the-view-is-saved.md)):
 its own conditions, ANDed with its level's chain, so two views of one list can show different issues. Only the
 view's issues are narrowed (`view_rows`, `view_board`, their groups and Board columns); the sidebar counts stay with the level. A view filter that can't be read or compiled is an error of that view only.
 `view_set_filter(id, filter)` compiles it under the level first and puts its custom fields in the list (`field_choice`);
@@ -155,7 +155,7 @@ each list's chain, every status ([ADR 0067](adr/0067-every-count-is-what-its-lis
 
 Built in (migration `local/0002`): Everything (one "All issues" view grouped by Space), and under Home
 Bookmarks (kind `pinned`; renamed by `local/0008`). The Unread list (kind `recent`) is gone since `local/0018`,
-with its views and bookmarks; the inbox lists the unread issues ([ADR 0059](adr/0059-the-inbox-replaces-unread-mode.md)).
+with its views and bookmarks; the inbox lists the unread issues ([ADR 0059](adr/0059-the-inbox-lists-unread-issues.md)).
 Recently viewed (kind `viewed`, `local/0025`, position -1 so it leads Home) holds one condition, `lastView`
 `withinLastHours` 24, which only `lists::list_set_window` changes (`withinLastHours` or `withinLastDays`, a count
 of at least 1); `list_conditions` reports it as `fixed`. Its "All issues" view is ungrouped, sorted by last view

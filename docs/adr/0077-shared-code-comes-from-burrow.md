@@ -39,7 +39,7 @@ pieces.
 ## Consequences
 
 - Building needs network access to GitHub once per new tag (Cargo and bun cache it). The no-network decision
-  (ADR 0013) is about what the running app reaches, not the build.
+  (ADR 0020) is about what the running app reaches, not the build.
 - `burrow-tauri` brings `tauri-plugin-autostart` into the build even while Taskboard does not register it.
 - Taskboard's look and key labels follow the family's (`⇧⌘K`, the accent menu highlight).
 - Every module Taskboard had a copy of is Burrow's now; the pin is `v0.5.0` in `package.json` and

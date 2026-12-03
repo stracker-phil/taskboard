@@ -16,7 +16,7 @@ export interface InlineImageProps {
 }
 
 /**
- * An image attached to the issue, inside rich text (ADR 0039, ADR 0042). The webview loads it from Rust's
+ * An image attached to the issue, inside rich text (ADR 0042). The webview loads it from Rust's
  * `inline-image:` scheme only once it is on screen; until it has loaded a neutral box of its size holds its
  * place, and when Rust has none it stays the "Attachment · name" chip. A click shows it in Quick Look; its
  * context menu is the attachment tile's.

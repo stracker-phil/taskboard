@@ -2,8 +2,8 @@
 
 ## Status
 
-Accepted (2026-10-28). Builds on [0013](0013-network-only-to-listed-hosts.md) and
-[0020](0020-jira-site-and-atlassian-gateway-are-the-hosts.md): they fix the hosts, this one fixes the requests.
+Accepted (2026-10-28). [0020](0020-jira-site-and-atlassian-gateway-are-the-hosts.md) fixes the hosts, this one
+fixes the requests.
 
 ## Context
 

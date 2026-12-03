@@ -5,8 +5,8 @@
 //! Jira's own rendering (`renderedFields`) goes through wiki markup and loses formatting: inline code comes back
 //! as `<tt>`, and `->text->` turns into strike-through. Rendering the ADF here keeps what the author wrote. Every
 //! text is escaped and only tags and classes the page's sanitizer allows are written; the page still sanitizes
-//! the result (ADR 0027). Nothing remote is referenced: an image attached to the issue becomes a placeholder
-//! the page fills (ADR 0039), other media become text chips (ADR 0020).
+//! the result (ADR 0036). Nothing remote is referenced: an image attached to the issue becomes a placeholder
+//! the page fills (ADR 0042), other media become text chips (ADR 0020).
 
 mod blocks;
 mod from_markdown;

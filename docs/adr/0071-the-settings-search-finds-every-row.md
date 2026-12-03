@@ -3,7 +3,7 @@
 ## Status
 
 Accepted (2026-11-12). Inherited from the family catalog (settings-window; reference: Launcher ADRs 0045 and
-0046). Extends [0010](0010-native-macos-look.md) for the Settings window.
+0046). Extends [0017](0017-the-main-window-follows-the-taskboard-mockup.md) for the Settings window.
 
 ## Context
 

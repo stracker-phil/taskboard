@@ -58,7 +58,7 @@ pub fn issues() -> Vec<IssueSpec> {
         issue("NW-1058", Story, ToDo, "Abandoned cart reminder email").to(JR).parent("NW-1005").fix("2.5.0").points(5.0).at("2026-10-23 10:00", "2026-10-26 09:30"),
         issue("NW-1040", Story, ToDo, "Contrast audit for product cards").to(AL).by(AL).parent("NW-1004").labels(&["frontend"]).fix("2.5.0").points(3.0).at("2026-10-09 13:00", "2026-10-20 14:00"),
         issue("NW-1059", Subtask, ToDo, "Add Liechtenstein postcode rule").to(AM).by(AM).parent("NW-1042").at("2026-10-28 11:50", "2026-10-28 11:50"),
-        // Subtasks with other statuses, people and sprints than their parents (ADR 0037)
+        // Subtasks with other statuses, people and sprints than their parents (ADR 0040)
         issue("NW-1060", Subtask, InReview, "Screen reader hint for the postcode field").to(MK).by(AM).parent("NW-1042").sprints(&[22]).at("2026-10-24 09:20", "2026-10-27 15:30"),
         issue("NW-1061", Subtask, ToDo, "Round totals on the server only").to(JR).by(AM).parent("NW-1047").sprints(&[22]).at("2026-10-24 10:00", "2026-10-26 11:15"),
         issue("NW-1062", Subtask, InProgress, "Drop the legacy totals cache").to(AM).by(AM).parent("NW-1047").at("2026-10-24 10:05", "2026-10-27 17:10"),

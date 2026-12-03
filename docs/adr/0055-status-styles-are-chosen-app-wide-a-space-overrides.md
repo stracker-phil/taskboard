@@ -2,8 +2,8 @@
 
 ## Status
 
-Accepted (2026-11-10). Owner's request after several weeks of use. Refines
-[0030](0030-a-space-carries-its-own-settings.md).
+Accepted (2026-11-10). Owner's request after several weeks of use. The status part of
+[0030](0030-a-space-carries-its-own-settings.md)'s Space settings.
 
 ## Context
 
@@ -18,12 +18,13 @@ those choices.
   styled alike to `status_style` and deletes those Space rows; conflicting choices stay per Space.
 - `status_style::Styles::of` resolves a style as the Space's choice, else the app's, else `detect`; `app_of`
   (a linked issue the cache doesn't hold) skips the Space. `filter::STATUS_CATEGORY` follows the same order, so
-  filters and the sidebar's open counts match what the rows show.
+  filters match what the rows show.
 - Settings → Statuses lists every status the tracked projects use (`status_styles_all`,
   `status_style_set_app`). A Space's Statuses section keeps its counts; its first menu item is "Default (the
   app style)". Both group the statuses by the style they show, and a changed status glides into its new group.
+- Rejected: styles per Space only (0030 as first written; the same status styled again in every Space, and a new
+  Space started with none).
 
 ## Consequences
 
 - One choice styles a status everywhere; a Space that means something else by a status still can.
-- Supersedes 0030's consequence "No app-wide Statuses page".

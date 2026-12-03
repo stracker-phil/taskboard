@@ -184,7 +184,7 @@ button.pull-request:hover { background: var(--row-hover-bg); }
 .jira-html .adf-status--red { background: var(--status-blocked-bg); color: var(--status-blocked-fg); }
 .jira-html .adf-status--purple { background: var(--status-review-bg); color: var(--status-review-fg); }
 .jira-html .adf-status--yellow { background: var(--banner-warn-bg); color: var(--banner-warn-text); }
-/* Images attached to the issue (ADR 0039): at most the content width, keeping their aspect ratio. */
+/* Images attached to the issue (ADR 0042): at most the content width, keeping their aspect ratio. */
 .jira-image-button { display: inline-block; max-width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; vertical-align: top; }
 .jira-image { display: block; max-width: 100%; height: auto; box-sizing: border-box; border: 1px solid var(--hairline); border-radius: 8px; }
 .jira-image--loading { display: inline-block; height: auto; background: var(--fill-subtle); vertical-align: top; }

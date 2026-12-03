@@ -43,9 +43,8 @@ dated to today; any email and token connect to it.
   `https://<site>.atlassian.net/_edge/tenant_info`, asked without credentials (`JiraClient::tenant_info`).
 - `browse_url(key)` is the issue's page on the site.
 
-The token lives in the Keychain (`secrets.rs`, service `APP_NAME`, account = the email;
-[ADR 0021](adr/0021-the-token-lives-in-the-keychain-through-secrets-rs.md)); the debug build keeps the demo token
-in memory instead ([ADR 0026](adr/0026-the-debug-build-keeps-its-demo-token-in-memory.md)). `JiraAccess` reads it
+The token lives in the Keychain (`secrets.rs`, service `APP_NAME`, account = the email); the debug build keeps
+the demo token in memory instead ([ADR 0021](adr/0021-the-token-lives-in-the-keychain-through-secrets-rs.md)). `JiraAccess` reads it
 once and keeps it in memory (`secrets::Remembered`) until the connection is saved again; `JiraClient` builds the
 header for every request from it and sends `Authorization: Basic base64(email:token)` (never to `_edge/tenant_info`). No command returns it; `net::redact` removes
 `Authorization` values, `Basic`/`Bearer` tokens and the email from the lines the client logs.
@@ -106,7 +105,7 @@ One method on `JiraClient` each (`jira/api.rs`), one `Endpoint` each; the answer
 | `comments` | `GET issue/{key}/comment`, every page, `expand=renderedBody` | `Comment` with ADF and HTML |
 | `remote_links` | `GET issue/{id}/remotelink` | `RemoteLink`: web links (url, title, application, relationship; the icon is read but never loaded) |
 | `changelog` | `GET issue/{id}/changelog`, every page by `startAt` (`maxResults=100`; only these two query keys are allowed) | `Changelog`, oldest first: id, author, time and the changed fields (`ChangeItem`: field name and id, `from`/`to` ids, `fromString`/`toString` texts). Asked when an issue is opened, at most every 5 minutes ([ADR 0031](adr/0031-issue-history-comes-from-the-changelog-on-demand.md)) |
-| `attachment_content` | `GET attachment/content/{id}?redirect=false` (the id digits only; `redirect` is the only query key) | the file's bytes in any format, through `Gateway::download` and `Http::download`: no redirect followed, at most `MAX_ATTACHMENT_BYTES` (50 MB, by `Content-Length` and while reading), a 5-minute timeout. For Quick Look ([ADR 0035](adr/0035-attachments-preview-in-quick-look.md)), Download and Save As… ([ADR 0075](adr/0075-attachments-download-to-the-owners-folders.md)) and inline images ([ADR 0039](adr/0039-inline-images-come-from-issue-attachments-through-rust.md)) |
+| `attachment_content` | `GET attachment/content/{id}?redirect=false` (the id digits only; `redirect` is the only query key) | the file's bytes in any format, through `Gateway::download` and `Http::download`: no redirect followed, at most `MAX_ATTACHMENT_BYTES` (50 MB, by `Content-Length` and while reading), a 5-minute timeout. For Quick Look, Download and Save As… ([ADR 0035](adr/0035-attachments-preview-in-quick-look.md)) and inline images ([ADR 0042](adr/0042-inline-images-load-through-an-app-scheme.md)) |
 | `check_jql` | `POST jql/parse?validation=strict` | Jira's messages; empty when valid |
 | `transitions` | `GET issue/{id}/transitions` | `Transition`: id, name, `to` status, `hasScreen`; kept for 60 s by `writes::Offers` ([writes.md](writes.md#offers)) |
 | `transition` (write) | `POST issue/{id}/transitions` with `{"transition": {"id": …}}` (`TransitionId`: digits) | nothing (`204`) |
@@ -127,8 +126,7 @@ only when it is `https` on the connected site's host and port (`issues::is_on_si
 [ADR 0035](adr/0035-attachments-preview-in-quick-look.md)). The `inline-image:` scheme (`issues::commands::inline_image`, `issues/inline_image.rs`) serves the page an
 image attachment of that issue for rich text: the same downloaded copy, read asynchronously, only PNG, JPEG, GIF
 or WebP whose magic bytes match the declared type (never SVG), at most `MAX_INLINE_IMAGE_BYTES` (10 MB);
-otherwise a 404 and the page keeps the chip ([ADR 0039](adr/0039-inline-images-come-from-issue-attachments-through-rust.md),
-[ADR 0042](adr/0042-inline-images-load-through-an-app-scheme.md)). Concurrent asks for one attachment download it
+otherwise a 404 and the page keeps the chip ([ADR 0042](adr/0042-inline-images-load-through-an-app-scheme.md)). Concurrent asks for one attachment download it
 once.
 `parse_jira_time` reads Jira's `2026-10-20T09:14:03.120+0200`.
 
@@ -162,7 +160,7 @@ ADF or it isn't a document. Search text still comes from the HTML (`text::html_t
   name, the newest created at or before the comment wins, else the newest. `adf::Media` carries the issue's
   attachments (`issues::media_files`) and the comment's time into `to_html` and `html_or`. Other media become a
   text chip, "Attachment · name" (`jira-chip`); `type: "external"` media a chip linking to the address. Nothing
-  remote is referenced ([ADR 0039](adr/0039-inline-images-come-from-issue-attachments-through-rust.md)).
+  remote is referenced ([ADR 0042](adr/0042-inline-images-load-through-an-app-scheme.md)).
 - **Unknown nodes** render their text or their children; a node that isn't an object is skipped.
 
 **Copy as Markdown** (`issue_markdown`, `issues/markdown/`): `mod.rs` reads the issue from the cache (the

@@ -12,7 +12,7 @@ const MODES: { mode: SubtaskMode; text: string; hint: string }[] = [
 /** The mode in a word, for the "…" menu. */
 export const MODE_NAMES: Record<SubtaskMode, string> = { hidden: "Hidden", hierarchy: "Under parent", list: "As items" };
 
-/** How the view shows subtasks (ADR 0037): one choice, checked. */
+/** How the view shows subtasks (ADR 0040): one choice, checked. */
 export function subtasksMenu(current: SubtaskMode, choose: (mode: SubtaskMode) => void): MenuEntry[] {
   return [{ caption: "Subtasks" }, ...MODES.map(({ mode, text, hint }) => ({ text, hint, checked: mode === current, run: () => choose(mode) }))];
 }

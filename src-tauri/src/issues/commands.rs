@@ -104,7 +104,7 @@ pub async fn attachment_preview(
     quick_look(&app, path).await
 }
 
-/// Saves the attachment to the Downloads folder under a free name and shows it in Finder (ADR 0075).
+/// Saves the attachment to the Downloads folder under a free name and shows it in Finder (ADR 0035).
 #[tauri::command]
 pub async fn attachment_download(
     app: AppHandle,
@@ -120,7 +120,7 @@ pub async fn attachment_download(
         .map_err(|e| AppError::Io(format!("Finder couldn't show the file: {e}")))
 }
 
-/// Asks where to save the attachment, then saves it there; false when the owner cancels (ADR 0075).
+/// Asks where to save the attachment, then saves it there; false when the owner cancels (ADR 0035).
 #[tauri::command]
 pub async fn attachment_save_as(
     app: AppHandle,

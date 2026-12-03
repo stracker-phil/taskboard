@@ -32,7 +32,7 @@ pub struct RemoteObject {
     pub icon: Option<RemoteIcon>,
 }
 
-/// Read but never loaded: the webview fetches nothing remote (ADR 0027).
+/// Read but never loaded: the webview fetches nothing remote (ADR 0036).
 #[derive(Deserialize, Debug, Clone, PartialEq, Default)]
 pub struct RemoteIcon {
     #[serde(default)]

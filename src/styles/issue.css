@@ -79,7 +79,7 @@
 .comment-count { display: inline-flex; flex: none; align-items: center; gap: 3px; font-size: 12px; color: var(--text-muted); }
 .subtask-count { display: inline-flex; flex: none; align-items: center; gap: 3px; font-size: 12px; color: var(--text-muted); }
 .subtask-icon { flex: none; color: var(--text-muted); }
-/* A parent's disclosure in Hierarchy (ADR 0037); it points right while the subtasks are collapsed. */
+/* A parent's disclosure in Hierarchy (ADR 0040); it points right while the subtasks are collapsed. */
 .subtask-caret {
   display: flex; flex: none; align-items: center; justify-content: center; width: 16px; height: 16px; padding: 0;
   border: 0; border-radius: 4px; background: transparent; color: var(--text-muted);

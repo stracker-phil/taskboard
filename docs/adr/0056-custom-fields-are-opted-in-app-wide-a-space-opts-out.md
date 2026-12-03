@@ -2,9 +2,9 @@
 
 ## Status
 
-Accepted (2026-11-10). Owner's request after several weeks of use. Refines
-[0030](0030-a-space-carries-its-own-settings.md) (where a field shows) and
-[0041](0041-an-issues-big-texts-live-beside-its-row.md) (which custom values the cache holds).
+Accepted (2026-11-10). Owner's request after several weeks of use. The custom field part of
+[0030](0030-a-space-carries-its-own-settings.md)'s Space settings; decides which custom values
+[0041](0041-an-issues-big-texts-live-beside-its-row.md)'s `issue.custom` holds.
 
 ## Context
 

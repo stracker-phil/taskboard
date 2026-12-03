@@ -2,10 +2,11 @@
 
 ## Status
 
-Accepted (2026-11-12). Owner's rule. Supersedes in part [0024](0024-filters-run-locally-in-sql-views-never-filter.md)
-(the sidebar counts open issues), [0038](0038-filter-changes-are-drafts-until-the-view-is-saved.md) and
-[0040](0040-subtasks-are-the-children-of-a-views-results.md) (the Filter popover's live count counts the results)
-and the "open counts" consequence of [0055](0055-status-styles-are-chosen-app-wide-a-space-overrides.md).
+Accepted (2026-11-12). Owner's rule.
+2026-12-03: the records it changed state it now ([0024](0024-filters-run-locally-in-sql.md),
+[0038](0038-filter-changes-are-drafts-until-the-view-is-saved.md),
+[0040](0040-subtasks-are-the-children-of-a-views-results.md),
+[0055](0055-status-styles-are-chosen-app-wide-a-space-overrides.md)).
 
 ## Context
 
@@ -17,11 +18,14 @@ reads as a false claim.
 
 - **A sidebar count is what the list's own filter returns**: its conditions and what it inherits (the Space,
   Recently viewed's time window), every status. A view's own conditions ("This view") don't change it
-  ([0033](0033-views-can-hold-their-own-filter.md): the sidebar stays list-level).
+  ([0038](0038-filter-changes-are-drafts-until-the-view-is-saved.md): the sidebar stays list-level).
 - **The view line's count** ("5 issues") is the rows the view shows, its own conditions and narrowing included.
 - **The Filter popover shows the view line's number** ("N issues match" while anything narrows, else "N issues"),
   so it always equals the rows below.
 - No count leaves out issues by status, and none counts in a way its label doesn't say.
+- Rejected: counting open issues only (the sidebar's and the popover's first rule; a count that disagrees with the
+  rows reads as a false claim); counting top-level issues only (gone with subtask modes,
+  [ADR 0040](0040-subtasks-are-the-children-of-a-views-results.md)).
 
 ## Consequences
 

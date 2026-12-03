@@ -12,7 +12,8 @@ an item.
   silent, Daybook's behavior applies.
 - **Light and fast.** The window opens instantly; nothing animates for show.
 - **Fully keyboard-usable.** Every action is a command with a rebindable shortcut and a palette entry.
-- **The sidebar decides which issues, the view tabs decide how.** Filters never live in a view.
+- **The sidebar decides which issues, the view tabs decide how.** A view only narrows its list further, with its
+  own filter ([ADR 0038](adr/0038-filter-changes-are-drafts-until-the-view-is-saved.md)).
 - **One word for each thing** in every label, menu item, palette title, toast and in the docs. Accessible names
   follow the visible labels.
 - **Demo data in every picture** ([demo-data.md](../.claude/rules/demo-data.md)).
@@ -49,7 +50,7 @@ The owner's rule (2026-10-30), for every control, list and popover:
   padding plus a 34px strip's 4px around its 26px items), so there is always room to grab the window.
 - **Traffic lights** are the native ones, inside the sidebar's top strip (`trafficLightPosition` 20, 24);
   the strip and empty chrome drag the window. There is no icon rail, a [status bar](#status-bar) under the panel ([ADR 0060](adr/0060-a-status-bar-under-the-panel.md)), and no top bar but the
-  bookmarks bar ([ADR 0047](adr/0047-the-bookmarks-bar-is-the-only-top-bar.md)) and, from a second tab, the tabs
+  bookmarks bar ([ADR 0047](adr/0047-the-bookmarks-bar-is-an-opt-in-top-bar.md)) and, from a second tab, the tabs
   ([ADR 0050](adr/0050-tabs-in-the-main-window.md)).
 - **Bookmarks bar** (`src/pins/BookmarksBar.tsx`, `styles/bookmarks-bar.css`; View → Show Bookmarks Bar ⇧⌘B,
   `view:toggleBookmarksBar`, checked while shown; `modes.json` `bookmarksBar`): the bookmarks in a 34px row on
@@ -390,7 +391,7 @@ open preview follows the click at once. A Board always opens the Issue view.
 An issue is unread while the sync recorded a change after the owner last read it, or while the owner marked it
 unread (`src-tauri/src/changes/`). The UI says read and unread; the code says seen and unseen.
 
-- Rows, cards and sidebar counts carry no unread marker ([ADR 0059](adr/0059-the-inbox-replaces-unread-mode.md));
+- Rows, cards and sidebar counts carry no unread marker ([ADR 0059](adr/0059-the-inbox-lists-unread-issues.md));
   the inbox lists what is unread. Changed epic children and related issues in the Issue view keep `--changed-bg`.
 - A row or card whose issue changes while it is on screen (a sync brought a change, or your own change settled:
   `Row.updatedAt` moved) flashes once: `useFlash` (@burrow/ui) adds `.flash` (@burrow/ui's
@@ -410,7 +411,7 @@ unread (`src-tauri/src/changes/`). The UI says read and unread; the code says se
 
 ## Inbox
 
-The one place that lists unread issues ([ADR 0059](adr/0059-the-inbox-replaces-unread-mode.md), `src/inbox/`). Only
+The one place that lists unread issues ([ADR 0059](adr/0059-the-inbox-lists-unread-issues.md), `src/inbox/`). Only
 changes Settings → Notifications counts in app make an issue unread; the others stay in its activity
 ([notifications.md](notifications.md#in-app-notifyrulessettle)).
 
@@ -591,7 +592,7 @@ view with its place intact).
   Finder"). A click or Space shows the file in Quick Look ([ADR 0035](adr/0035-attachments-preview-in-quick-look.md)):
   Rust downloads it first, while the badge spins and the meta line reads "Loading…"; a failure shows the error toast.
   The download button saves it to Downloads (a taken name gets " 2") and shows it in Finder
-  ([ADR 0075](adr/0075-attachments-download-to-the-owners-folders.md)); a saved file carries macOS's download mark
+  ([ADR 0035](adr/0035-attachments-preview-in-quick-look.md)); a saved file carries macOS's download mark
   (`issues/download.rs` `quarantine`), so Gatekeeper checks an app or installer before it first opens. The context menu has Quick Look, Download,
   Save As… (the save panel as a sheet; "Saved …"), a separator, Open in Browser and Copy link ("Copied the link to
   …"); the last two only for an address on the connected https site (`open_url`). Names are plain text.
@@ -625,11 +626,11 @@ view with its place intact).
   a refetch from Jira, which drops them, doesn't leave the pull requests and web links missing.
 - Rich text is rendered by Rust from ADF ([ADR 0036](adr/0036-rich-text-renders-from-adf-not-renderedfields.md),
   [jira.md](jira.md#rich-text-adf)) and sanitized (`lib/jiraHtml.ts`,
-  [ADR 0027](adr/0027-jira-html-is-sanitised-and-shows-no-remote-content.md)): a `<site>/browse/<key>` link to an
+  [ADR 0036](adr/0036-rich-text-renders-from-adf-not-renderedfields.md)): a `<site>/browse/<key>` link to an
   issue Taskboard holds opens it in the Issue view, on top of the one shown (`issue_at_link`, `useOpenIssueHere`);
   other links open in the browser, remote
   images and other attachments become chips, and only the renderer's `adf-*` class names and `jira-chip` survive.
-  An image attached to the issue shows inline ([ADR 0039](adr/0039-inline-images-come-from-issue-attachments-through-rust.md),
+  An image attached to the issue shows inline ([ADR 0042](adr/0042-inline-images-load-through-an-app-scheme.md),
   `InlineImage`): at most the content width, keeping its aspect ratio, radius 8 and a `--hairline` border; while
   it loads a `--fill-subtle` box of its size holds its place, and without an image it stays the chip
   "Attachment · name". It is loaded from Rust's `inline-image:` scheme ([ADR 0042](adr/0042-inline-images-load-through-an-app-scheme.md)) only once on screen (Issue view, preview, ⌥ Peek). A click shows it
@@ -761,7 +762,7 @@ under its button, Escape and a press outside close it, focus goes back to the bu
 - **Filter** (badge: the filter list's own conditions plus the view's): the *Filter* popover (440 wide,
   right-aligned): "Show issues where" and the view's row count (`useViewTotal`, the number `ViewCount` shows: "N issues match" while
   a condition, Me, the person chip, the text or the epic narrows, "N issues" before any); inherited conditions locked on `--fill-subtle` with a lock,
-  "from Space" or "this Space"; then two sections under small caps headings ([ADR 0033](adr/0033-views-can-hold-their-own-filter.md)):
+  "from Space" or "this Space"; then two sections under small caps headings ([ADR 0038](adr/0038-filter-changes-are-drafts-until-the-view-is-saved.md)):
   "All views of this list" (the filter list's own conditions, only on a filter list) and "This view" (the
   view's own conditions; Everything, a Space and Bookmarks show only this one). Recently viewed starts with
   "This page": its Last view condition with the field fixed, only "in last (hours)" and "in last" (days) to pick,
@@ -782,7 +783,7 @@ under its button, Escape and a press outside close it, focus goes back to the bu
   the view's subtasks on Hierarchy it shows the issue with everything under it.
 - **Me** chip (`MeChip.tsx`, one pill in two halves; on: `--accent-soft-*` with the `--avatar-1` avatar) and
   **Filter this view** (190 wide, filters by key or summary as you type; esc clears it). A click on "Me" toggles
-  Me mode ([ADR 0045](adr/0045-me-mode-is-a-set-of-rules-in-a-scope.md)): the issues assigned to me, plus what
+  Me mode ([ADR 0051](adr/0051-each-views-me-mode-has-its-own-rules.md)): the issues assigned to me, plus what
   the rules switched on add (a user field such as Reporter holds me, a comment mentions me, a subtask of one of my
   issues). The chevron (**Me Mode Options…**, `toolbar.meOptions`) opens the **Me popover** (`MePopover.tsx`):
   a switch per rule and *Applies to*. In a view's own Me mode the switches are a draft of that view, saved with
@@ -860,7 +861,7 @@ not, and the Summary header lines up with them; each level indents one caret's r
 Two palettes in `src/styles/palettes/` (`light.css`, `dark.css`), selected by `data-scheme` on `<html>`
 and the accent by `data-accent` (`@burrow/ui`'s `applyAppearance` before the first render in each window's `main.tsx`,
 then `useAppearance` in `App.tsx` and `SettingsApp.tsx`; the main window passes the shown Space's own accent over
-the app's): Settings → Appearance is Automatic (follows macOS, the default), Light or Dark (ADR 0028).
+the app's): Settings → Appearance is Automatic (follows macOS, the default), Light or Dark (ADR 0073).
 Every palette defines the same tokens; the dark one is designed (macOS dark grays, status fills kept, tints at
 low strength), and both pass the same contrast checks.
 

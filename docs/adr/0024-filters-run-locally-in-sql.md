@@ -1,8 +1,10 @@
-# 0024. Filters run locally in SQL; views never filter
+# 0024. Filters run locally in SQL
 
 ## Status
 
 Accepted (2026-10-28).
+2026-12-03: what views and counts do moved to their own records:
+[0038](0038-filter-changes-are-drafts-until-the-view-is-saved.md) (a view's own filter and drafts), [0067](0067-every-count-is-what-its-list-shows.md) (counts).
 
 ## Context
 
@@ -22,11 +24,11 @@ queried through the sync scope.
   Jira still lists.
 - **A stored filter that can't be read or compiled** (an unknown field, a broken file) puts that list in an error
   state; the rest of the tree still works.
-- **The sidebar counts open issues** of every level in one query (`COUNT(*) FILTER (WHERE …)` per node).
-- **Views hold no conditions**: layout, grouping, sort and columns only. The Me chip and the text field narrow
-  the moment and are never saved; a set worth keeping becomes a filter list.
-- Rejected: JQL per filter list (a request per count and per view; offline impossible); filters on views
-  (blurs which vs. how, the spec's core model).
+- **The sidebar counts every level in one query** (`COUNT(*) FILTER (WHERE …)` per node); what a count counts is
+  [0067](0067-every-count-is-what-its-list-shows.md)'s.
+- **Views can add conditions of their own**, compiled the same way
+  ([0038](0038-filter-changes-are-drafts-until-the-view-is-saved.md)).
+- Rejected: JQL per filter list (a request per count and per view; offline impossible).
 
 ## Consequences
 

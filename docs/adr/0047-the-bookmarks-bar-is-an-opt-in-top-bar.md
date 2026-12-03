@@ -1,12 +1,14 @@
-# 0047. The bookmarks bar is the only top bar
+# 0047. The bookmarks bar is an opt-in top bar
 
 ## Status
 
-Accepted (2026-11-01). Owner's request. Amends the Window rule in `docs/ux.md` ("There is no top bar").
+Accepted (2026-11-01). Owner's request.
+2026-12-03: title and context name the tab strip ([ADR 0050](0050-tabs-in-the-main-window.md)), the other top bar.
 
 ## Context
 
-The window has no top bar: the sidebar holds the traffic lights and everything to navigate. The owner wants their
+The window had no top bar (`docs/ux.md`'s Window rule): the sidebar holds the traffic lights and everything to
+navigate. The owner wants their
 bookmarks one click away, like a browser's favorites bar, without the sidebar's Bookmarks row in between, and
 with their own names and order.
 
@@ -20,6 +22,8 @@ with their own names and order.
   rows.
 - **Nothing jumps.** The bar's slot grows from 0 so the panel glides; the sidebar's Home rows glide when the
   bookmarks leave or return. Items fold into » by the window's width only.
+- **Beside the tab strip.** While two or more tabs are open, their strip is a second top bar in the same look
+  ([ADR 0050](0050-tabs-in-the-main-window.md)); nothing else goes above the panel.
 - **Own names and order** come from the bookmarks themselves (`pin.title`, `pin.position`), so the bar, the
   Bookmarks page and the sidebar always agree.
 

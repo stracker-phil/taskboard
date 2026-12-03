@@ -1,5 +1,5 @@
 //! A view: one tab of a sidebar level. It decides how issues show, and its own conditions narrow which
-//! (ADR 0033).
+//! (ADR 0038).
 
 use std::collections::BTreeMap;
 
@@ -134,7 +134,7 @@ pub struct View {
     pub position: i64,
     /// The tab a level opens with.
     pub is_default: bool,
-    /// The view's own conditions as stored JSON (ADR 0033), ANDed with its list's.
+    /// The view's own conditions as stored JSON (ADR 0038), ANDed with its list's.
     #[serde(skip)]
     #[ts(skip)]
     pub filter: Option<String>,

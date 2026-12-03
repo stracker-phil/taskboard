@@ -51,12 +51,12 @@ Document by file and symbol, never by line number.
 - Errors cross the boundary as `{ kind, message }` (ADR 0003). IPC types are generated with ts-rs (ADR 0004).
 - Commands live in a Rust bus; menus, shortcuts, palette, CLI and links run them by id (ADR 0012).
 - The CLI is the same binary and asks the running app over a Unix socket (ADR 0008).
-- No color literal outside `src/styles/palettes/` (ADR 0007); the look is native (ADR 0010, `docs/ux.md`).
+- No color literal outside `src/styles/palettes/` (ADR 0007); the look is native (ADR 0017, `docs/ux.md`).
 - Debug builds: `Taskboard (Debug)`, `com.philippstracker.taskboard.debug`, own data and socket, demo seed,
   dev hooks; never installed (ADR 0011).
 - Two SQLite files through rusqlite, the Jira cache in memory (ADR 0019, 0066); reads through TanStack Query
-  (ADR 0018); Automatic, Light or Dark with an accent choice (ADR 0028, 0073); only the Jira hosts, through one
-  gateway (ADR 0013, 0020, 0025); a Dock app whose window close keeps it running (ADR 0016).
+  (ADR 0018); Automatic, Light or Dark with an accent choice (ADR 0073); only the Jira hosts, through one
+  gateway (ADR 0020, 0025); a Dock app whose window close keeps it running (ADR 0016).
 - Repository map: `docs/architecture.md`.
 
 ## Commands
@@ -65,7 +65,7 @@ Test, lint and format-check commands run through the `ci` agent, never in the ma
 - `bun run lint`: IPC types drift check, tsc, ESLint and clippy on production code (warnings are errors)
 - `bun run release major|minor|patch`: bumps the version, builds the signed release `.app`, installs
   it (`scripts/install.sh`), commits "Release X.Y.Z", tags it and cleans the build folder (`scripts/release.sh`,
-  `scripts/clean-build.sh`, ADR 0054); major only with the owner's approval (ADR 0065)
+  `scripts/clean-build.sh`, ADR 0065); major only with the owner's approval
 - `bun run build:app` + `scripts/dev/launch.sh`: debug build, restarted next to the terminal without stealing focus
 - `scripts/stop-app.sh <debug CLI path>`: whoever launches the debug app for a check quits it when done
 - `scripts/dev/js.sh` / `scripts/dev/screenshot.sh`: drive (store: `window.taskboard`) and capture the running

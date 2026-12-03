@@ -1,6 +1,6 @@
 //! Media nodes. A node naming an image attached to the issue becomes a placeholder,
 //! `<img data-attachment-id="…" alt="…" width="…" height="…">`, which the page fills with a `data:` URL that Rust
-//! downloads (ADR 0039); it never carries a `src`. Anything else is a text chip, and nothing remote is referenced.
+//! downloads (ADR 0042); it never carries a `src`. Anything else is a text chip, and nothing remote is referenced.
 //!
 //! A media node's `id` is a Media Services file id, not the attachment's id, so the link is the file name
 //! (`alt`, else `name` or `__fileName`), matched against the issue's attachments.

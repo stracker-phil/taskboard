@@ -2,14 +2,14 @@
 
 ## Status
 
-Accepted (2026-11-12). Owner's decisions. Supersedes `behaviour.notifyAbout` (Settings → Behavior → Notify me
-about) and, in part, [0059](0059-the-inbox-replaces-unread-mode.md): not every recorded change makes an issue
-unread any more.
+Accepted (2026-11-12). Owner's decisions. Decides which changes make an issue unread in the inbox
+([0059](0059-the-inbox-lists-unread-issues.md)).
 
 ## Context
 
 A QA run (test management issues changed by an integration) turned hundreds of issues unread. Every recorded
-change counted in the inbox, and macOS notifications knew only three choices. The owner wants to choose what to
+change counted in the inbox, and macOS notifications knew only three choices (`behaviour.notifyAbout`, Settings →
+Behavior → Notify me about). The owner wants to choose what to
 watch without a page that overwhelms.
 
 ## Decision
@@ -38,4 +38,4 @@ watch without a page that overwhelms.
 
 - `issue_change` has a `quiet` column (`cache/0016`); `cache.field` keeps `items` to tell multi user pickers.
 - macOS notifications follow the same events and filters; "Issue created" can notify when ticked.
-- Ignoring changes made by automations needs the author of each change and comes later.
+- Changes made by automations can be ignored too ([ADR 0069](0069-changes-by-automations-can-be-ignored.md)).

@@ -1,5 +1,5 @@
-//! A view's own conditions (ADR 0033): ANDed with its list's chain, so two views of one list can show
-//! different issues. Its saved Me chip (ADR 0038) narrows them to the connected account's.
+//! A view's own conditions (ADR 0038): ANDed with its list's chain, so two views of one list can show
+//! different issues. Its saved Me chip narrows them to the connected account's.
 
 use rusqlite::{Connection, params};
 

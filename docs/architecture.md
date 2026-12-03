@@ -23,8 +23,8 @@ These rules hold everywhere in the code. Keep them when you change things.
 5. **Panics unwind** ([ADR 0005](adr/0005-panic-unwind.md)). A bug fails one command, not the app. Locks
    are taken with the poison-tolerant helpers in `lock.rs` (Burrow's `lock`).
 6. **No color literal outside `src/styles/palettes/`** ([ADR 0007](adr/0007-color-palettes.md),
-   [ADR 0009](adr/0009-a-scheme-per-system-mode.md)). A Vitest scan enforces it.
-7. **The look is native and light** ([ADR 0010](adr/0010-native-macos-look.md), [ux.md](ux.md)).
+   [ADR 0073](adr/0073-the-accent-follows-the-family-system-or-nine-hues.md)). A Vitest scan enforces it.
+7. **The look is native and light** ([ADR 0017](adr/0017-the-main-window-follows-the-taskboard-mockup.md), [ux.md](ux.md)).
 8. **One write path into the data.** Every change goes through the data layer's one write function, which
    validates, saves and announces it as an event. No other code writes the data. There is no undo: reversing a
    change to Jira is a second change ([writes.md](writes.md#outcome)).
@@ -34,7 +34,7 @@ These rules hold everywhere in the code. Keep them when you change things.
     only where a swap is real, files under ~400 lines.
 11. **Debug is a separate app on demo data** ([ADR 0011](adr/0011-debug-build-is-a-separate-app-with-demo-data.md));
     nothing in the repo carries real data ([`demo-data.md`](../.claude/rules/demo-data.md)).
-12. **Local first** ([ADR 0013](adr/0013-network-only-to-listed-hosts.md)): offline by default, network only
+12. **Local first** ([ADR 0020](adr/0020-jira-site-and-atlassian-gateway-are-the-hosts.md)): offline by default, network only
     to listed hosts, tokens in the Keychain. `tests/no_network.rs` (Burrow's `no_network`) allows `reqwest` as the
     only declared network crate and `reqwest` and `hyper` as the resolved ones.
 13. **Shared code comes from Burrow** ([ADR 0077](adr/0077-shared-code-comes-from-burrow.md)): `@burrow/ui`,
@@ -111,8 +111,8 @@ and the only part of `sync/` that names the Jira client
 
 Which issues a sidebar level holds is decided locally: `lists/` keeps the tree of Spaces and filter lists,
 `filter/` compiles their conditions to SQL over the cache, and `views/` keeps the tabs that decide how issues
-show and may narrow which ([ADR 0024](adr/0024-filters-run-locally-in-sql-views-never-filter.md),
-[ADR 0033](adr/0033-views-can-hold-their-own-filter.md), [data.md](data.md)). The page's unsaved Me chip and
+show and may narrow which ([ADR 0024](adr/0024-filters-run-locally-in-sql.md),
+[ADR 0038](adr/0038-filter-changes-are-drafts-until-the-view-is-saved.md), [data.md](data.md)). The page's unsaved Me chip and
 Filter conditions travel with each view query as drafts until Save View writes them
 ([ADR 0038](adr/0038-filter-changes-are-drafts-until-the-view-is-saved.md)).
 
@@ -180,7 +180,7 @@ src-tauri/
                              (types.rs the settings, read.rs what views and the Issue view read, edit.rs the changes)
   src/activity/              when the owner last viewed an issue and last did anything with it (Recently viewed)
   src/field_choice/          which custom fields show app-wide: list, Issue view or nowhere (ADR 0056)
-  src/me_mode/               which issues are mine in Me mode: the assignee plus the owner's rules (ADR 0045)
+  src/me_mode/               which issues are mine in Me mode: the assignee plus the owner's rules (ADR 0051)
   src/team/                  who is on which Space's team: its assignees by default, the owner's choices on top
   src/avatars/               people's profile pictures: freshness, the `cache.avatar` rows, `user_avatar` (data URLs)
   src/nav/                   where the main window is (level and view, its tabs, Back and Forward, nav.json); previous/next Space

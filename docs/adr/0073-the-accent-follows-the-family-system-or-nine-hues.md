@@ -1,32 +1,42 @@
-# 0073. The accent follows the family: System or one of nine hues
+# 0073. Appearance is Automatic, Light or Dark, one palette each, with an accent: System or nine hues
 
 ## Status
 
-Accepted (2026-11-12). Supersedes in part [0028](0028-automatic-light-or-dark-with-one-palette-each.md) (its "no
-accent choice"). Inherited from the family catalog (appearance, option "one palette each, plus an accent";
+Accepted (2026-11-12). Inherited from the family catalog (appearance, option "one palette each, plus an accent";
 reference: Launcher ADR 0042).
+2026-12-03: folded in 0009 and 0028 (appearance modes and palettes).
 
 ## Context
 
-ADR 0028 ruled out an accent choice, but Taskboard gained one without a record: Settings → Appearance and each
-Space's own accent, from nine hues of its own (blue, purple, pink, red, orange, yellow, green, teal, graphite),
-blue by default. The sibling apps offer System (the macOS accent color) and the same nine hues, and fill the
-current Settings page with the accent.
+Taskboard's mockup has one look, a light sidebar and content, and the spec asks for a dark mode. Daybook offers
+three looks per macOS mode, built from separate sidebar and content palettes; four palettes and per-mode looks
+would be machinery without a second look to choose. Taskboard gained an accent choice from nine hues of its own,
+blue by default; the sibling apps offer System (the macOS accent color) and the same nine family hues, and fill
+the current Settings page with the accent.
 
 ## Decision
 
-- `settings.accent` is `system` (the default) or one of the family's hues: orange, gold, red, magenta, purple,
-  indigo, blue, teal, graphite (`look::Accent`), changed by `accent_set`. System is the macOS accent color
-  (`AccentColor`); each palette defines every hue and the shade it uses as text.
-- A Space can still choose its own accent from the same set, shown while that Space is (Taskboard's addition).
+- **Two palettes**, `src/styles/palettes/light.css` and `dark.css`, each defining every token for the whole
+  window (sidebar, content, Settings). The dark one is designed for dark (macOS dark grays, readable status
+  fills, low-strength tints), not inverted. Tests keep the token sets equal and check contrast in both.
+- **`settings.appearance`** is `system` (the default), `light` or `dark`, changed by `appearance_set`; Settings →
+  Appearance shows it as Automatic / Light / Dark. `@burrow/ui`'s `applyAppearance` sets `data-scheme` on
+  `<html>` before the first render, then `useAppearance` follows the setting and, on Automatic, macOS.
+- **`settings.accent`** is `system` (the default) or one of the family's hues: orange, gold, red, magenta, purple,
+  indigo, blue, teal, graphite (`look::Accent`), changed by `accent_set`, set as `data-accent`. System is the macOS
+  accent color (`AccentColor`); each palette defines every hue and the shade it uses as text.
+- A Space can choose its own accent from the same set, shown while that Space is (Taskboard's addition).
 - Stored values of the earlier hues read as their nearest one: pink as magenta, yellow as gold, green as teal; an
   unknown value reads as System.
 - The current Settings page is filled with the accent; gray while another window is in front.
-- Rejected: keeping Taskboard's own hues (the apps would differ for no reason); removing the accent (0028 as
-  written; the owner uses it); following the macOS accent only.
+- Rejected: a scheme per macOS mode from three looks and four palettes (Daybook's; one look in the mockup, no
+  second to choose); no accent choice, the mockup's blue only (the owner uses the accent); Taskboard's own hues
+  (the apps would differ for no reason); following the macOS accent only.
 
 ## Consequences
 
+- A look different from the mockup would need a new palette and an Appearance option.
+- Both windows repaint from `settings_changed`; the release and debug builds share the behavior.
 - Owners who had blue keep blue; a new install follows macOS.
 - `contrast.test.ts` checks the nine hues; System's text shade is clamped in lightness in each palette, since its
   value is known only at runtime.

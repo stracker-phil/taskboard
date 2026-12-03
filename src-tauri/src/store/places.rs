@@ -22,7 +22,7 @@ pub struct ViewPlace {
     pub scroll_top: f64,
     /// Groups the owner opened (`true`) or closed (`false`); the others keep their default.
     pub toggled: BTreeMap<String, bool>,
-    /// Parents whose subtasks the owner collapsed in Hierarchy (ADR 0037); the others show them.
+    /// Parents whose subtasks the owner collapsed in Hierarchy (ADR 0040); the others show them.
     pub collapsed_parents: Vec<String>,
     pub selected_id: Option<String>,
     pub peek_open: bool,

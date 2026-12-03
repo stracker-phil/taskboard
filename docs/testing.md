@@ -41,7 +41,7 @@ at the end of every step.
   pinned in `cli/tests.rs` and `links.rs` ([ADR 0070](adr/0070-daybook-reaches-taskboard-through-its-cli-and-links.md)).
 - **No network** (`tests/no_network.rs`): Burrow's `no_network` check on `Cargo.toml` and `cargo tree`; only
   the Jira gateway's `reqwest` (and the `hyper` it resolves to) may appear
-  ([ADR 0013](adr/0013-network-only-to-listed-hosts.md), [ADR 0025](adr/0025-all-jira-traffic-goes-through-one-allowlisted-gateway.md)).
+  ([ADR 0020](adr/0020-jira-site-and-atlassian-gateway-are-the-hosts.md), [ADR 0025](adr/0025-all-jira-traffic-goes-through-one-allowlisted-gateway.md)).
 - **Performance** (`tests/performance.rs`, ignored): `synthetic(5000)` synced from the fake Jira into a temp
   database; the median of 20 `view_rows` runs (Everything by status, by project, with a text narrowing) stays
   under 50 ms and of 20 `sidebar_tree` runs under 20 ms. The limits hold for the release profile
@@ -91,7 +91,7 @@ keep typing in the terminal. They are macOS-only (zsh, Swift, `screencapture`, `
 | `scripts/dev/screenshot.sh [@settings] out.png [--overlay]` | captures the debug app's largest window, also in the background; `@settings` the Settings window (it paints only while partly visible); says so when the screen is locked |
 | `scripts/dev/screenshot-looks.sh <dir>` | captures the window in the current macOS mode's palette ([ux.md](ux.md#palette-checks)) |
 | `scripts/dev/screens.sh [dir]` | captures the README screenshots (default `docs/screens/`, `<name>-light.png` or `<name>-dark.png`) from the debug build on a fresh demo seed: moves the debug data folder aside, drives the window with the `taskboard` CLI (`go`, `open`, `views`, `dev drift`) and `js.sh` (the Appearance setting, Subtasks, a Filter draft, a context menu, the palette) and restores the folder afterwards; macOS's own appearance stays as it is |
-| `bun run release major\|minor\|patch\|X.Y.Z` | `scripts/release.sh`: needs a clean tree, moves the version forward in `package.json`, `tauri.conf.json`, `Cargo.toml` and `Cargo.lock`, builds the release `.app` (no `.dmg`: nothing uses it), runs `scripts/install.sh` (signs it, links `~/Applications/Taskboard.app` and `~/.local/bin/taskboard`, restarts a running release app on it and leaves a debug app alone), then commits "Release X.Y.Z" and tags `vX.Y.Z`, and runs `scripts/clean-build.sh`; a failed build restores the version ([ADR 0054](adr/0054-every-release-build-gets-a-new-version.md)) |
+| `bun run release major\|minor\|patch\|X.Y.Z` | `scripts/release.sh`: needs a clean tree, moves the version forward in `package.json`, `tauri.conf.json`, `Cargo.toml` and `Cargo.lock`, builds the release `.app` (no `.dmg`: nothing uses it), runs `scripts/install.sh` (signs it, links `~/Applications/Taskboard.app` and `~/.local/bin/taskboard`, restarts a running release app on it and leaves a debug app alone), then commits "Release X.Y.Z" and tags `vX.Y.Z`, and runs `scripts/clean-build.sh`; a failed build restores the version ([ADR 0065](adr/0065-a-major-version-needs-the-owners-approval.md)) |
 | `scripts/clean-build.sh` | removes the app's own debug artifacts (each test rebuild leaves a copy) and the incremental caches; compiled dependencies stay. The dev profile keeps only line tables, dependencies no debug info (`Cargo.toml`), so `target/` stays small |
 
 Never use `open` or AppleScript clicks and keystrokes to drive the app: they take focus.

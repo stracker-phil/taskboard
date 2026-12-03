@@ -28,7 +28,7 @@ pub struct ListConditions {
     pub error: Option<String>,
     /// A filter list in a Space: the Space gives the project, so a condition can't pick one.
     pub project_fixed: bool,
-    /// The view's own conditions (ADR 0033), ANDed with the level's.
+    /// The view's own conditions (ADR 0038), ANDed with the level's.
     pub view: Vec<Condition>,
     /// Why the view's stored filter can't be read.
     pub view_error: Option<String>,

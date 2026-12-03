@@ -2,9 +2,8 @@
 
 ## Status
 
-Accepted (2026-10-29). Owner's request. Supersedes the "avatars are initials" line of
-[0020](0020-jira-site-and-atlassian-gateway-are-the-hosts.md); keeps [0025](0025-all-jira-traffic-goes-through-one-allowlisted-gateway.md)
-and [0027](0027-jira-html-is-sanitised-and-shows-no-remote-content.md).
+Accepted (2026-10-29). Owner's request. Within [0020](0020-jira-site-and-atlassian-gateway-are-the-hosts.md)
+(listed hosts, nothing remote in the webview) and [0025](0025-all-jira-traffic-goes-through-one-allowlisted-gateway.md).
 
 ## Context
 
@@ -28,9 +27,9 @@ webview load them would make it reach the network, from any address a Jira user 
   stays. The CSP already allows `img-src data:`; the webview still loads nothing remote.
 - **The demo keeps initials.** The demo people's addresses are on `avatar.example.com`, which the rule
   refuses, and loopback is never allowed for avatars, not even in the debug build.
-- Rejected: loading the URLs in the webview (remote content, any host a user object names); proxying through
-  the Jira site with the token (credentials for a public picture); Gravatar (a third party for a default
-  picture we draw ourselves).
+- Rejected: initials for everyone (the owner wants real pictures); loading the URLs in the webview (remote
+  content, any host a user object names); proxying through the Jira site with the token (credentials for a
+  public picture); Gravatar (a third party for a default picture we draw ourselves).
 
 ## Consequences
 

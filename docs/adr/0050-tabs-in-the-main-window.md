@@ -2,8 +2,8 @@
 
 ## Status
 
-Accepted (2026-11-02). Owner's request. Amends [ADR 0047](0047-the-bookmarks-bar-is-the-only-top-bar.md): the tab
-strip is a second top bar, shown only while two or more tabs are open.
+Accepted (2026-11-02). Owner's request. The tab strip is a top bar beside the bookmarks bar
+([ADR 0047](0047-the-bookmarks-bar-is-an-opt-in-top-bar.md)), shown only while two or more tabs are open.
 
 ## Context
 

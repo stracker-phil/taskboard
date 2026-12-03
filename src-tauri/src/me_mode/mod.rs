@@ -1,4 +1,4 @@
-//! Me mode: which issues are mine. Assigned to me always; the rules switched on add more (ADR 0045).
+//! Me mode: which issues are mine. Assigned to me always; the rules switched on add more (ADR 0051).
 
 pub mod commands;
 

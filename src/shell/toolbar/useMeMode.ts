@@ -6,8 +6,8 @@ import { attempt } from "../../state/requests";
 import { useStore } from "../../state/store";
 import { onOf, rulesFor } from "./meRules";
 
-/** Me mode in one view (ADR 0045): on when the view has it (saved or drafted) or when it holds in every view. Me and
- *  the person chip exclude each other. A view's own Me mode has its own rules (ADR 0051). */
+/** Me mode in one view (ADR 0051): on when the view has it (saved or drafted) or when it holds in every view. Me and
+ *  the person chip exclude each other. A view's own Me mode has its own rules. */
 export function useMeMode(key: string, viewMe: boolean, viewPerson: string | null, viewMeRules: MeMatch[] | null) {
   const modes = useModes();
   const { data: settings } = useSettings();

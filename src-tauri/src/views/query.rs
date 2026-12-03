@@ -1,4 +1,4 @@
-//! A view's issues: the level's filter (ADR 0024), the view's own conditions (ADR 0033) and the toolbar's
+//! A view's issues: the level's filter (ADR 0024), the view's own conditions (ADR 0038) and the toolbar's
 //! narrowing, sorted, grouped and shaped as rows. One query per call; grouping and sorting happen here, not in
 //! the page.
 

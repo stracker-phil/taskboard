@@ -1,6 +1,6 @@
 import createDOMPurify from "dompurify";
 
-/** Jira's HTML is untrusted (ADR 0027): only text formatting, lists, tables, code and links survive, with a
+/** Jira's HTML is untrusted (ADR 0036): only text formatting, lists, tables, code and links survive, with a
  *  fixed set of class names; scripts, styles, frames, forms and event handlers never do. */
 const ALLOWED_TAGS = [
   "p", "br", "hr", "div", "span", "strong", "b", "em", "i", "u", "s", "del", "ins", "sub", "sup", "small",
@@ -8,7 +8,7 @@ const ALLOWED_TAGS = [
   "pre", "code", "tt", "kbd", "table", "thead", "tbody", "tfoot", "tr", "th", "td", "caption", "a", "img",
 ];
 const ALLOWED_ATTR = ["href", "src", "alt", "title", "colspan", "rowspan", "start", "class"];
-/** Only the inline image placeholder Rust writes keeps these (ADR 0039); anything else loses them. */
+/** Only the inline image placeholder Rust writes keeps these (ADR 0042); anything else loses them. */
 const PLACEHOLDER_ATTR = ["data-attachment-id", "width", "height"];
 const DIGITS = /^\d+$/;
 /** The only class names that survive: the ones Rust's ADF renderer writes (`src-tauri/src/adf/`). */
@@ -60,7 +60,7 @@ function keepPlaceholder(image: Element) {
  * their address, and every image becomes a link chip ("Image · name"), so the webview never loads remote
  * content (ADR 0020). The one exception is the placeholder for an image attached to the issue
  * (`<img data-attachment-id="…" alt width height>`, never a `src`), which `JiraHtml` fills with a `data:` URL
- * (ADR 0039). Links open in the browser through `JiraHtml`'s click handler.
+ * (ADR 0042). Links open in the browser through `JiraHtml`'s click handler.
  */
 export function sanitizeJiraHtml(html: string, siteUrl?: string): string {
   const base = siteUrl ? `${siteUrl.replace(/\/+$/, "")}/` : undefined;

@@ -60,7 +60,7 @@ impl AppState {
 }
 
 /// The release build keeps the token in the Keychain. The debug build only talks to the fake Jira, which takes
-/// any token, so it keeps the demo token in memory (ADR 0026): no Keychain prompt after each rebuild, and no
+/// any token, so it keeps the demo token in memory (ADR 0021): no Keychain prompt after each rebuild, and no
 /// owner token can end up in it.
 fn secret_store() -> Arc<dyn SecretStore> {
     #[cfg(debug_assertions)]

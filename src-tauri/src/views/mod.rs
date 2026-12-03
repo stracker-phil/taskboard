@@ -1,5 +1,5 @@
 //! The view tabs of a sidebar level (ADR 0024): layout, grouping, sort, columns and their own conditions
-//! (ADR 0033).
+//! (ADR 0038).
 
 mod board;
 pub mod columns;

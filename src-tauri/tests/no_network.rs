@@ -1,7 +1,7 @@
 use burrow_core::no_network::{declared_network_dependencies, resolved_network_crates};
 use std::path::PathBuf;
 
-/// The crates the Jira gateway needs: `reqwest` and the `hyper` it resolves to (ADR 0013, ADR 0025).
+/// The crates the Jira gateway needs: `reqwest` and the `hyper` it resolves to (ADR 0020, ADR 0025).
 const ALLOWED_DECLARED: [&str; 1] = ["reqwest"];
 const ALLOWED_RESOLVED: [&str; 2] = ["reqwest", "hyper"];
 

@@ -33,7 +33,7 @@ description: Finish a development step in Taskboard - clean up and review the co
    `.claude/rules/commits.md`. Never push. Then update `docs/plan/` (`.claude/rules/plan.md`): set the
    step to DONE, delete its file, and add what the owner should see to `review.md`.
 7. Choose the bump from `git log v<last>..HEAD` (`git describe --tags --abbrev=0` names the last; with no
-   tag yet, from the commit "Set the version to 1.0.1") per ADR 0054 and 0065: minor for new features, visible
+   tag yet, from the commit "Set the version to 1.0.1") per ADR 0065: minor for new features, visible
    behavior and changes that break existing use, patch otherwise. Major only with the owner's explicit
    approval, asked first. Output a sibling app reads (`taskboard open <KEY>`, the `issue/<KEY>` link; ADR 0070)
    stays compatible: a new subcommand or argument is fine; renaming or removing one or changing what it takes

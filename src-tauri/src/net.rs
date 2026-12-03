@@ -1,4 +1,4 @@
-//! What the network layer shares (ADR 0013, ADR 0020, ADR 0032): the hosts, the avatar host rule, its answer
+//! What the network layer shares (ADR 0020, ADR 0032): the hosts, the avatar host rule, its answer
 //! and error types, and log redaction. The only HTTP client lives in `jira::gateway` (ADR 0025); the webview
 //! never talks to the network.
 

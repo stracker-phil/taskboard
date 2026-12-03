@@ -1,4 +1,4 @@
-//! An attachment the owner keeps (ADR 0075): the downloaded copy (`preview`) copied to the Downloads folder under a
+//! An attachment the owner keeps (ADR 0035): the downloaded copy (`preview`) copied to the Downloads folder under a
 //! free name, or to the place the save panel picked. Taskboard neither tracks nor deletes these files.
 
 use std::ffi::CString;
