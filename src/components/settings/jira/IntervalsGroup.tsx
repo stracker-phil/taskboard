@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { SyncSettings } from "../../../api";
 import { SETTINGS_KEYS, saveSync, useSettings } from "../../../queries/settings";
 import { Group, NumberField } from "@burrow/ui";
-import { refusalOf } from "../useBusyAction";
+import { refusalOf } from "../../../state/requests";
 
 type IntervalField = "focusedMinutes" | "backgroundMinutes" | "keepDoneDays";
 

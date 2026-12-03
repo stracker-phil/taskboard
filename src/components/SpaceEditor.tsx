@@ -6,7 +6,7 @@ import { Row, TextField, useOverlay } from "@burrow/ui";
 import { api, type SpaceNode, type SpaceUpdate } from "../api";
 import { SIDEBAR_KEY } from "../queries/sidebar";
 import { FieldError } from "./settings/form";
-import { refusalOf } from "./settings/useBusyAction";
+import { refusalOf } from "../state/requests";
 import { LookEditor } from "./look/LookEditor";
 import type { Look } from "./look/Tile";
 import { spaceUpdateOf } from "./spaceUpdates";

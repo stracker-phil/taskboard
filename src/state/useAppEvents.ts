@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { api, toAppError, type LaunchEvent, type Location } from "../api";
-import { runPageCommand } from "@burrow/ui";
+import { runPageCommand, useLaunchEvents } from "@burrow/ui";
 import { narrowingKey } from "./slices/narrowing";
 import { useStore } from "./store";
 import { toast } from "../components/Toasts";
@@ -32,33 +32,26 @@ async function handleLaunchEvent(event: LaunchEvent) {
   if (event.type === "search") useStore.getState().setPaletteOpen(true, event.text);
 }
 
-/** The main window's state from Rust: loads the window layout, handles launch requests in order (Rust holds
- *  them until `launchListen`), follows `toggle_sidebar` (the View menu and the `view:toggleSidebar` bus command)
- *  and runs the page commands of the menus and notification clicks (`page_command`). */
+const onLaunchError = (e: unknown) => toast("error", `Launch request failed: ${toAppError(e).message}`);
+
+/** The main window's state from Rust: loads the window layout, handles launch requests, follows
+ *  `toggle_sidebar` (the View menu and the `view:toggleSidebar` bus command) and runs the
+ *  page commands of the menus and notification clicks (`page_command`). */
 export function useAppEvents() {
+  useLaunchEvents<LaunchEvent>({
+    listen: (handle) => api.listen("launch", handle),
+    ready: api.launchListen,
+    handle: handleLaunchEvent,
+    onError: onLaunchError,
+  });
   useEffect(() => {
     const { loadUiState, toggleSidebar } = useStore.getState();
-    // A mount that is already cleaned up (StrictMode) neither handles requests nor asks for the held ones.
-    let mounted = true;
-    const failed = (e: unknown) => toast("error", `Launch request failed: ${toAppError(e).message}`);
-    // One request finishes before the next starts.
-    let handled = Promise.resolve();
-    const onLaunch = (event: LaunchEvent) => {
-      if (!mounted) return;
-      handled = handled.then(() => handleLaunchEvent(event)).catch(failed);
-    };
     void loadUiState();
-    const launches = api.listen("launch", onLaunch);
-    launches.then(() => (mounted ? api.launchListen() : undefined)).catch(failed);
     const unlisten = [
-      launches,
       api.listen("toggle_sidebar", toggleSidebar),
       // A menu or notification click is deliberate, so an open sheet or popover does not hold it back.
       api.listen("page_command", (id) => void runPageCommand(id, { fromMenuBar: true })),
     ];
-    return () => {
-      mounted = false;
-      unlisten.forEach((p) => void p.then((fn) => fn()).catch(() => {}));
-    };
+    return () => unlisten.forEach((p) => void p.then((fn) => fn()).catch(() => {}));
   }, []);
 }

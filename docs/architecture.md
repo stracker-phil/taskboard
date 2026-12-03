@@ -71,7 +71,7 @@ These rules hold everywhere in the code. Keep them when you change things.
   held until the page's `launch` listener is in place and it calls `launch_listen`, then emitted to the main
   window in the order sent; later ones go straight through. A page that starts loading again (`on_page_load`
   in `app.rs`) holds them until its next `launch_listen`. `state/useAppEvents.ts` handles them one after the
-  other, so the request that started the app is never missed.
+  other through @burrow/ui's `useLaunchEvents`, so the request that started the app is never missed.
 - **The window** is declared `visible: false` and shown by Rust, so `--hidden` never flashes it. Closing it
   hides it; the app keeps running (and syncing) until Quit, and the Dock icon brings it back
   ([ADR 0016](adr/0016-closing-the-window-keeps-the-app-running.md)). There is no tray, LaunchAgent or global

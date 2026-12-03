@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { api, type ConnectionView, type TokenExpiry } from "../../../api";
 import { SETTINGS_KEYS } from "../../../queries/settings";
 import { DateField, Group } from "@burrow/ui";
-import { refusalOf } from "../useBusyAction";
+import { refusalOf } from "../../../state/requests";
 
 function expiryText(expiry: TokenExpiry): string {
   switch (expiry.state) {

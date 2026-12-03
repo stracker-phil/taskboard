@@ -973,7 +973,7 @@ differ from Taskboard's earlier own. The surfaces come from the palette's `--set
   pop-up rises above the rows after it, so a picker's list is never covered.
 - **Fields** are @burrow/ui's commit fields (`TextField`, `NumberField`, `DraftField`): they save on blur or ↩ through
   `onCommit`, which answers with nothing or the reason it refuses (Rust's message for the field, through
-  `refusalOf` in `components/settings/useBusyAction.ts`; another failure is also a toast). A refused value stays
+  `refusalOf` in `state/requests.ts`, from @burrow/ui's `createRequestHelpers`; another failure is also a toast). A refused value stays
   in the field with its reason in red under it; Esc brings the saved value back; numbers outside their bounds never
   reach Rust. Taskboard's own: the form parts in `components/settings/form.tsx` (`FormField`, a field that reports
   every keystroke for a Save button; `ControlRow`, a form's buttons and its result line; `FieldError`) and the date
