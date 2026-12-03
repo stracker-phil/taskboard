@@ -43,7 +43,7 @@ dated to today; any email and token connect to it.
   `https://<site>.atlassian.net/_edge/tenant_info`, asked without credentials (`JiraClient::tenant_info`).
 - `browse_url(key)` is the issue's page on the site.
 
-The token lives in the Keychain (`secrets.rs`, service `APP_NAME`, account = the email); the debug build keeps
+The token lives in the Keychain (`secrets.rs` on Burrow's `secrets`, service `Taskboard`, account = the email); the debug build keeps
 the demo token in memory instead ([ADR 0021](adr/0021-the-token-lives-in-the-keychain-through-secrets-rs.md)). `JiraAccess` reads it
 once and keeps it in memory (`secrets::Remembered`) until the connection is saved again; `JiraClient` builds the
 header for every request from it and sends `Authorization: Basic base64(email:token)` (never to `_edge/tenant_info`). No command returns it; `net::redact` removes
@@ -200,6 +200,7 @@ The gateway maps answers to `AppError` ([ADR 0003](adr/0003-errors-as-kinds.md))
 | Answer | Kind |
 |---|---|
 | no token in the Keychain | `not_connected` |
+| the Keychain refuses (locked, denied) | `invalid_input` |
 | 401, 403 | `auth` |
 | no connection, DNS failure, timeout | `offline` |
 | 400 on `search/jql`, `approximate-count`, `jql/parse` | `invalid_jql`, with Jira's messages |

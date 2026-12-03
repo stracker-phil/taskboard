@@ -20,13 +20,14 @@ use taskboard_lib::lists::{
     SidebarTree, SpaceUpdate, Viewer, list_conditions, list_create, sidebar_tree, space_update,
 };
 use taskboard_lib::me_mode::{MeMatch, MeRule};
+use taskboard_lib::secrets::MemorySecrets;
 use taskboard_lib::status_style::{Style, status_style_set, status_styles_list};
 use taskboard_lib::store::settings::SettingsStore;
 use taskboard_lib::sync::{Emit, SyncContext, full_sync};
 use taskboard_lib::team::Me;
 use taskboard_lib::test_support::demo::{DEMO_NOW, ME_EMAIL};
 use taskboard_lib::test_support::fake_jira::{DEMO_TOKEN, FakeJira};
-use taskboard_lib::test_support::{FakeSecrets, temp_config_dir};
+use taskboard_lib::test_support::temp_config_dir;
 use taskboard_lib::views::groups::{Group, GroupMark};
 use taskboard_lib::views::rows::{Cell, Row};
 use taskboard_lib::views::{
@@ -104,7 +105,7 @@ impl Site {
         let ctx = SyncContext {
             settings: SettingsStore::open(dir.path()),
             access: JiraAccess::new(
-                Arc::new(FakeSecrets::default()),
+                Arc::new(MemorySecrets::default()),
                 Arc::new(Limiter::new(1000, 1000)),
             ),
             db: Db::open(dir.path()).unwrap(),

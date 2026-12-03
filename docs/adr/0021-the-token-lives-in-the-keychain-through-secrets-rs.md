@@ -5,6 +5,8 @@
 Accepted (2026-10-28), confirmed by the owner. The spec names the `keyring` crate; Taskboard ports Daybook's
 `secrets.rs` instead.
 2026-12-03: folded in 0026 (the debug build's demo token in memory).
+Updated (2026-12-03): the store, `Secret` and the test double come from Burrow's `burrow_core::secrets`; the
+service and account stay as they were, so a saved token is still found.
 
 ## Context
 
@@ -16,10 +18,13 @@ token; the debug build is rebuilt many times a day and only talks to the fake Ji
 
 ## Decision
 
-- `secrets.rs`: a `SecretStore` trait, `Keychain` on `security-framework` generic passwords, and `Secret`, whose
-  `Debug` hides the value and whose memory is wiped on drop. `FakeSecrets` (test support) stands in for tests.
-- **Release builds** use `Keychain`: service = `APP_NAME` (`Taskboard`), account = the email.
-- **Debug builds** use an in-memory `SecretStore` holding the demo account's demo token (`state.rs`
+- `secrets.rs` is a thin wrapper on Burrow's `burrow_core::secrets`: the `SecretStore` trait, `Keychain` on
+  generic passwords, `Remembered` (the read cache `JiraAccess` forgets when the connection is saved), and
+  `Secret`, whose `Debug` prints `Secret(…)` and whose memory is wiped on drop. `MemorySecrets` stands in for tests.
+  A failure is a `SecretError`, which becomes `invalid_input` through `from_burrow_errors!`.
+- **Release builds** use `release_keychain()`: service `Taskboard` (`RELEASE_SERVICE`, pinned by a test, since
+  earlier versions saved the token under it), account = the email.
+- **Debug builds** use a `MemorySecrets` holding the demo account's demo token (`state.rs`
   `secret_store`). They never touch the Keychain, so no prompt and no owner token can end up in them
   ([ADR 0011](0011-debug-build-is-a-separate-app-with-demo-data.md)). A token entered in the debug app's Settings
   lasts until it quits.

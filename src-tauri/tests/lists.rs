@@ -26,11 +26,12 @@ use taskboard_lib::lists::{
     space_update,
 };
 use taskboard_lib::look::Accent;
+use taskboard_lib::secrets::MemorySecrets;
 use taskboard_lib::store::settings::SettingsStore;
 use taskboard_lib::sync::{Emit, SyncContext, full_sync};
 use taskboard_lib::test_support::demo::{DEMO_NOW, ME_EMAIL};
 use taskboard_lib::test_support::fake_jira::{DEMO_TOKEN, FakeJira};
-use taskboard_lib::test_support::{FakeSecrets, temp_config_dir};
+use taskboard_lib::test_support::temp_config_dir;
 use taskboard_lib::views::{
     DEFAULT_COLUMNS, GroupBy, IssueOpening, Layout, Narrowing, Sort, SortBy, SubtaskMode, View,
     seed_only_mine, space_default_columns, view_create, view_delete, view_duplicate, view_move,
@@ -479,7 +480,7 @@ mod the_tree_on_the_demo_site {
             let ctx = SyncContext {
                 settings: SettingsStore::open(dir.path()),
                 access: JiraAccess::new(
-                    Arc::new(FakeSecrets::default()),
+                    Arc::new(MemorySecrets::default()),
                     Arc::new(Limiter::new(1000, 1000)),
                 ),
                 db: Db::open(dir.path()).unwrap(),

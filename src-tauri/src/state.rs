@@ -65,13 +65,13 @@ impl AppState {
 fn secret_store() -> Arc<dyn SecretStore> {
     #[cfg(debug_assertions)]
     {
-        use crate::test_support::FakeSecrets;
+        use crate::secrets::MemorySecrets;
         use crate::test_support::demo::ME_EMAIL;
         use crate::test_support::fake_jira::DEMO_TOKEN;
-        Arc::new(FakeSecrets::with(ME_EMAIL, DEMO_TOKEN))
+        Arc::new(MemorySecrets::with(ME_EMAIL, DEMO_TOKEN))
     }
     #[cfg(not(debug_assertions))]
     {
-        Arc::new(crate::secrets::Keychain::new(crate::APP_NAME))
+        Arc::new(crate::secrets::release_keychain())
     }
 }

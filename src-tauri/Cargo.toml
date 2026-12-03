@@ -35,7 +35,6 @@ tempfile = { version = "3", optional = true }
 rusqlite = { version = "0.37", features = ["bundled"] }
 # The only network client (ADR 0020): the Jira site and api.atlassian.com.
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "gzip", "json"] }
-security-framework = "3"
 zeroize = "1"
 chrono-tz = "0.10"
 fastrand = "2"

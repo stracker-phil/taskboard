@@ -14,7 +14,7 @@ use taskboard_lib::jira::dto::{
 };
 use taskboard_lib::jira::jql::{and_updated_since, date_literal, default_scope};
 use taskboard_lib::jira::{JiraClient, Limiter, SearchRequest, TokenKind};
-use taskboard_lib::test_support::FakeSecrets;
+use taskboard_lib::secrets::MemorySecrets;
 use taskboard_lib::test_support::demo::{self, CLOUD_ID, DEMO_NOW, ME_EMAIL};
 use taskboard_lib::test_support::fake_jira::{DEMO_TOKEN, FakeJira};
 
@@ -292,7 +292,7 @@ mod errors {
         let fake = FakeJira::start_demo().await;
         let client = JiraClient::new(
             fake.site(TokenKind::Classic),
-            Arc::new(FakeSecrets::default()),
+            Arc::new(MemorySecrets::default()),
             Arc::new(Limiter::new(1000, 1000)),
             Arc::default(),
         );
@@ -1026,7 +1026,7 @@ mod attachment_downloads {
         let fake = FakeJira::start_demo().await;
         let client = JiraClient::new(
             fake.site(TokenKind::Classic),
-            Arc::new(FakeSecrets::default()),
+            Arc::new(MemorySecrets::default()),
             Arc::new(Limiter::new(1000, 1000)),
             Arc::default(),
         );
@@ -1046,7 +1046,7 @@ mod activity {
 
     fn watched_client(
         fake: &FakeJira,
-        secrets: FakeSecrets,
+        secrets: MemorySecrets,
     ) -> (JiraClient, Arc<InFlight>, Arc<Mutex<Vec<Vec<String>>>>) {
         let in_flight = Arc::new(InFlight::default());
         let heard = Arc::new(Mutex::new(Vec::new()));
@@ -1067,7 +1067,7 @@ mod activity {
     async fn a_comment_in_flight_is_reported_in_words_until_it_returns() {
         let fake = FakeJira::start_demo().await;
         let (client, in_flight, heard) =
-            watched_client(&fake, FakeSecrets::with(ME_EMAIL, DEMO_TOKEN));
+            watched_client(&fake, MemorySecrets::with(ME_EMAIL, DEMO_TOKEN));
 
         client
             .add_comment("NW-1042", from_markdown("Checked on staging", &[]))
@@ -1089,7 +1089,7 @@ mod activity {
         let fake = FakeJira::start_demo().await;
         fake.answer_next_write(500, json!({ "errorMessages": ["Internal error"] }));
         let (client, in_flight, heard) =
-            watched_client(&fake, FakeSecrets::with(ME_EMAIL, DEMO_TOKEN));
+            watched_client(&fake, MemorySecrets::with(ME_EMAIL, DEMO_TOKEN));
 
         let result = client
             .add_comment("NW-1042", from_markdown("Checked on staging", &[]))
@@ -1109,7 +1109,7 @@ mod activity {
     #[tokio::test]
     async fn without_a_token_the_comment_fails_and_leaves_no_activity_behind() {
         let fake = FakeJira::start_demo().await;
-        let (client, in_flight, _) = watched_client(&fake, FakeSecrets::default());
+        let (client, in_flight, _) = watched_client(&fake, MemorySecrets::default());
 
         let err = client
             .add_comment("NW-1042", from_markdown("Checked on staging", &[]))

@@ -15,11 +15,11 @@ use taskboard_lib::connection::{
 use taskboard_lib::db::Db;
 use taskboard_lib::error::{AppError, ErrorKind};
 use taskboard_lib::jira::{Limiter, TokenKind};
-use taskboard_lib::secrets::SecretStore;
+use taskboard_lib::secrets::{MemorySecrets, SecretStore};
 use taskboard_lib::store::settings::{SETTINGS_FILE, SettingsStore};
 use taskboard_lib::test_support::demo::{CLOUD_ID, ME_EMAIL};
 use taskboard_lib::test_support::fake_jira::{DEMO_TOKEN, FakeJira};
-use taskboard_lib::test_support::{FakeSecrets, temp_config_dir};
+use taskboard_lib::test_support::temp_config_dir;
 
 const OTHER_EMAIL: &str = "sam.lee@example.com";
 const ME_ACCOUNT_ID: &str = "712020:5a1e0c3f-8d2b-4f61-9c7e-1b2a3c4d5e01";
@@ -33,13 +33,13 @@ struct Rig {
     dir: TempDir,
     settings: SettingsStore,
     access: JiraAccess,
-    secrets: Arc<FakeSecrets>,
+    secrets: Arc<MemorySecrets>,
 }
 
 impl Rig {
     async fn new() -> Self {
         let dir = temp_config_dir();
-        let secrets = Arc::new(FakeSecrets::default());
+        let secrets = Arc::new(MemorySecrets::default());
         Self {
             fake: FakeJira::start_demo().await,
             settings: SettingsStore::open(dir.path()),

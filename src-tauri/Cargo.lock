@@ -4416,7 +4416,6 @@ dependencies = [
  "pulldown-cmark",
  "reqwest",
  "rusqlite",
- "security-framework",
  "serde",
  "serde_json",
  "taskboard",

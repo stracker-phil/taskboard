@@ -28,7 +28,7 @@ The Jira token is in the Keychain only, never in a file or a log.
 
 | Section | Holds | Changed by |
 |---|---|---|
-| `connection` | site URL (normalized), email, token kind, token expiry date, cloud id, and what Test Connection found: account id, display name, time zone. Never the token (Keychain, service `APP_NAME`, account = email) | `connection_save`, `connection_test` |
+| `connection` | site URL (normalized), email, token kind, token expiry date, cloud id, and what Test Connection found: account id, display name, time zone. Never the token (Keychain, service `Taskboard`, account = email) | `connection_save`, `connection_test` |
 | `behaviour` | the read delay, the default bookmark duration, what a click opens, `allowJiraChanges` (Settings → Connection → Changes; off by default, [writes.md](writes.md)) | `behaviour_set` |
 | `sync` | scope override (JQL or none), delta interval in front (1–60 min) and in the background (5–120 min), days to keep done issues (7–365), issue types left out (`excludedTypes`) | `scope_save`, `sync_save` |
 | `notifications` | Settings → Notifications: which issues (`scope`, `involvement`, `excludedTypes`) and the events per channel (`inApp`, `mac`); replaces `behaviour.notifyAbout`, which an old file's load carries over once ([notifications.md](notifications.md)) | `notifications_save` |

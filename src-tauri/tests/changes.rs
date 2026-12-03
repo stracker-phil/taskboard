@@ -18,11 +18,12 @@ use taskboard_lib::issues::{ActivityItem, issue_activity, issue_get, issue_relat
 use taskboard_lib::jira::{Limiter, TokenKind};
 use taskboard_lib::lists::{Kind, SidebarTree, Viewer, sidebar_tree};
 use taskboard_lib::pins::{PinDuration, PinKind, pin_create};
+use taskboard_lib::secrets::MemorySecrets;
 use taskboard_lib::store::settings::SettingsStore;
 use taskboard_lib::sync::{Emit, Job, SyncContext, full_sync, run_job};
 use taskboard_lib::test_support::demo::{self, DEMO_NOW, ME_EMAIL};
 use taskboard_lib::test_support::fake_jira::{DEMO_TOKEN, FakeJira};
-use taskboard_lib::test_support::{FakeSecrets, temp_config_dir};
+use taskboard_lib::test_support::temp_config_dir;
 use taskboard_lib::views::{Narrowing, ViewData, view_rows, views_of};
 
 const ME_ACCOUNT_ID: &str = "712020:5a1e0c3f-8d2b-4f61-9c7e-1b2a3c4d5e01";
@@ -68,7 +69,7 @@ impl Site {
         let ctx = SyncContext {
             settings: SettingsStore::open(dir.path()),
             access: JiraAccess::new(
-                Arc::new(FakeSecrets::default()),
+                Arc::new(MemorySecrets::default()),
                 Arc::new(Limiter::new(1000, 1000)),
             ),
             db: Db::open(dir.path()).unwrap(),

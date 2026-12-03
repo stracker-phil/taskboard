@@ -18,11 +18,12 @@ use taskboard_lib::search::{
     ListHit, MatchedIn, PaletteResults, PaletteScope, TextPart, ViewHit, palette_query,
     palette_search,
 };
+use taskboard_lib::secrets::MemorySecrets;
 use taskboard_lib::store::settings::SettingsStore;
 use taskboard_lib::sync::{Emit, SyncContext, full_sync};
 use taskboard_lib::test_support::demo::{DEMO_NOW, ME_EMAIL};
 use taskboard_lib::test_support::fake_jira::{DEMO_TOKEN, FakeJira};
-use taskboard_lib::test_support::{FakeSecrets, temp_config_dir};
+use taskboard_lib::test_support::temp_config_dir;
 use taskboard_lib::views::{Layout, Narrowing, view_rows, view_set_look, views_of};
 
 const ME_ACCOUNT_ID: &str = "712020:5a1e0c3f-8d2b-4f61-9c7e-1b2a3c4d5e01";
@@ -106,7 +107,7 @@ impl Site {
         let ctx = SyncContext {
             settings: SettingsStore::open(dir.path()),
             access: JiraAccess::new(
-                Arc::new(FakeSecrets::default()),
+                Arc::new(MemorySecrets::default()),
                 Arc::new(Limiter::new(1000, 1000)),
             ),
             db: Db::open(dir.path()).unwrap(),

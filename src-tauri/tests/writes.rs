@@ -18,13 +18,14 @@ use taskboard_lib::issues::{
 };
 use taskboard_lib::jira::capability::Capability;
 use taskboard_lib::jira::{Limiter, TokenKind};
+use taskboard_lib::secrets::MemorySecrets;
 use taskboard_lib::status_style::{Style, status_style_set};
 use taskboard_lib::store::settings::{Settings, SettingsStore};
 use taskboard_lib::sync::{Emit, Job, SyncContext, SyncEvent, full_sync, refetch_issue, run_job};
 use taskboard_lib::team::{Me, space_set_member};
 use taskboard_lib::test_support::demo::{self, DEMO_NOW, ME_EMAIL};
 use taskboard_lib::test_support::fake_jira::{DEMO_TOKEN, FakeJira};
-use taskboard_lib::test_support::{FakeSecrets, temp_config_dir};
+use taskboard_lib::test_support::temp_config_dir;
 use taskboard_lib::views::GroupBy;
 use taskboard_lib::writes::{
     Assignees, Change, DropOutcome, DropTargets, MAX_COMMENT_CHARS, Offers, Reverse,
@@ -76,7 +77,7 @@ impl Rig {
         let ctx = SyncContext {
             settings: SettingsStore::open(dir.path()),
             access: JiraAccess::new(
-                Arc::new(FakeSecrets::default()),
+                Arc::new(MemorySecrets::default()),
                 Arc::new(Limiter::new(1000, 1000)),
             ),
             db: Db::open(dir.path()).unwrap(),

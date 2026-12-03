@@ -68,7 +68,7 @@ answers. The fake Jira (`test_support::fake_jira`, [jira.md](jira.md#the-fake-ji
 
 The debug app never seeds its database directly ([ADR 0022](adr/0022-the-debug-build-syncs-from-a-built-in-fake-jira.md)):
 it starts the fake at `http://127.0.0.1:47470` with the demo site dated to today, connects to it on its first
-launch (`alex.morgan@example.com`, a demo token in the debug Keychain service), tracks the five demo Spaces and
+launch (`alex.morgan@example.com`, a demo token held in memory, ADR 0021), tracks the five demo Spaces and
 runs a full sync, so every screen goes through the real sync. `taskboard dev drift` (the debug binary) changes
 the demo site the way a working day would (a comment, a status, a priority, a new and a deleted issue, and a
 comment and a priority change by the app account Test Runner, which stay read while automations are ignored); the

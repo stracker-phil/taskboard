@@ -7,6 +7,7 @@ use burrow_core::bus::BusError;
 use burrow_core::error::ErrorClass;
 use burrow_core::keybindings::KeyError;
 
+use crate::secrets::SecretError;
 use crate::store::json_file::SaveError;
 
 pub type AppResult<T> = Result<T, AppError>;
@@ -122,7 +123,8 @@ impl From<std::io::Error> for AppError {
     }
 }
 
-/// Burrow's error classes in Taskboard's kinds; what can't be done now (a disabled command) is invalid input.
+/// Burrow's error classes in Taskboard's kinds; what can't be done now (a disabled command, a locked
+/// Keychain) is invalid input.
 fn from_burrow(class: ErrorClass, message: String) -> AppError {
     match class {
         ErrorClass::Io => AppError::Io(message),
@@ -132,7 +134,7 @@ fn from_burrow(class: ErrorClass, message: String) -> AppError {
     }
 }
 
-burrow_core::from_burrow_errors!(AppError, from_burrow; SaveError, BusError, KeyError);
+burrow_core::from_burrow_errors!(AppError, from_burrow; SaveError, BusError, KeyError, SecretError);
 
 impl From<serde_json::Error> for AppError {
     fn from(e: serde_json::Error) -> Self {
@@ -326,6 +328,21 @@ mod tests {
             Ok(())
         }
         assert_eq!(run().unwrap_err().kind(), ErrorKind::NotFound);
+    }
+
+    #[test]
+    fn secret_errors_convert_to_invalid_input_with_their_text() {
+        for (error, message) in [
+            (SecretError::NotText, "The stored secret is not text"),
+            (
+                SecretError::Keychain("The Keychain is locked".into()),
+                "The Keychain refused: The Keychain is locked",
+            ),
+        ] {
+            let err = AppError::from(error);
+            assert_eq!(err, AppError::InvalidInput(message.into()), "{message}");
+            assert_eq!(err.kind(), ErrorKind::InvalidInput, "{message}");
+        }
     }
 
     #[test]

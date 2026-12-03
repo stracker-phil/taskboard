@@ -147,8 +147,7 @@ impl Gateway {
     fn authorization(&self) -> AppResult<String> {
         let token = self
             .secrets
-            .get(&self.site.email)
-            .map_err(|e| AppError::Internal(format!("The Keychain failed: {e}")))?
+            .get(&self.site.email)?
             .ok_or_else(|| AppError::NotConnected("Add your API token in Settings".into()))?;
         let pair = zeroize::Zeroizing::new(format!("{}:{}", self.site.email, token.expose()));
         let encoded = base64::engine::general_purpose::STANDARD.encode(pair.as_bytes());

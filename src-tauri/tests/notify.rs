@@ -20,13 +20,14 @@ use taskboard_lib::jira::{Limiter, TokenKind};
 use taskboard_lib::lists::Viewer;
 use taskboard_lib::notify::rules::resettle;
 use taskboard_lib::notify::{MAX_SINGLE, Notice, Notifier, notices};
+use taskboard_lib::secrets::MemorySecrets;
 use taskboard_lib::store::settings::{
     Involvement, Notifications, NotifyEvent, NotifyScope, Settings, SettingsStore,
 };
 use taskboard_lib::sync::{Emit, Job, SyncContext, full_sync, run_job};
 use taskboard_lib::test_support::demo::{self, DEMO_NOW, ME_EMAIL, REVIEWER, STORY_POINTS};
 use taskboard_lib::test_support::fake_jira::{DEMO_TOKEN, FakeJira};
-use taskboard_lib::test_support::{FakeSecrets, temp_config_dir};
+use taskboard_lib::test_support::temp_config_dir;
 
 const PROJECT_IDS: [&str; 5] = ["10001", "10002", "10003", "10004", "10005"];
 const ALEX: &str = "712020:5a1e0c3f-8d2b-4f61-9c7e-1b2a3c4d5e01";
@@ -98,7 +99,7 @@ impl Rig {
         let ctx = SyncContext {
             settings: SettingsStore::open(dir.path()),
             access: JiraAccess::new(
-                Arc::new(FakeSecrets::default()),
+                Arc::new(MemorySecrets::default()),
                 Arc::new(Limiter::new(1000, 1000)),
             ),
             db: Db::open(dir.path()).unwrap(),

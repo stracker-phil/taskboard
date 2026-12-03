@@ -24,13 +24,14 @@ use taskboard_lib::issues::{
 };
 use taskboard_lib::jira::{Limiter, TokenKind};
 use taskboard_lib::lists::Viewer;
+use taskboard_lib::secrets::MemorySecrets;
 use taskboard_lib::space_config::{FieldVisibility, space_set_field};
 use taskboard_lib::status_style::{Style, status_style_set, status_style_set_app};
 use taskboard_lib::store::settings::SettingsStore;
 use taskboard_lib::sync::{Emit, SyncContext, full_sync, source_for};
 use taskboard_lib::test_support::demo::{self, DEMO_NOW, ME_EMAIL, REVIEWER};
 use taskboard_lib::test_support::fake_jira::{DEMO_TOKEN, FakeJira};
-use taskboard_lib::test_support::{FakeSecrets, temp_config_dir};
+use taskboard_lib::test_support::temp_config_dir;
 use taskboard_lib::views::rows::{self, Cell, EpicChip, Person};
 use taskboard_lib::views::{view_set_columns, views_of};
 
@@ -61,7 +62,7 @@ impl Site {
         let ctx = SyncContext {
             settings: SettingsStore::open(dir.path()),
             access: JiraAccess::new(
-                Arc::new(FakeSecrets::default()),
+                Arc::new(MemorySecrets::default()),
                 Arc::new(Limiter::new(1000, 1000)),
             ),
             db: Db::open(dir.path()).unwrap(),

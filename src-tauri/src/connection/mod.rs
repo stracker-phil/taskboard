@@ -21,7 +21,7 @@ pub use scope::{
     scope_view, sync_query, validate_scope,
 };
 
-use crate::error::{AppError, AppResult};
+use crate::error::AppResult;
 use crate::jira::{InFlight, JiraClient, Limiter};
 use crate::lock::MutexExt;
 use crate::secrets::{Remembered, Secret, SecretStore};
@@ -81,33 +81,30 @@ impl JiraAccess {
     }
 
     fn store_token(&self, email: &str, token: &str) -> AppResult<()> {
-        self.secrets
-            .set(email, &Secret::new(token))
-            .map_err(keychain_error)
+        self.secrets.set(email, &Secret::new(token))?;
+        Ok(())
     }
 
     /// Keeps the token when only the email changes.
     fn move_token(&self, from: &str, to: &str) -> AppResult<()> {
-        let Some(token) = self.secrets.get(from).map_err(keychain_error)? else {
+        let Some(token) = self.secrets.get(from)? else {
             return Ok(());
         };
-        self.secrets.set(to, &token).map_err(keychain_error)?;
-        self.secrets.remove(from).map_err(keychain_error)
+        self.secrets.set(to, &token)?;
+        self.secrets.remove(from)?;
+        Ok(())
     }
-}
-
-fn keychain_error(e: String) -> AppError {
-    AppError::Internal(format!("The Keychain failed: {e}"))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::FakeSecrets;
+    use crate::error::AppError;
+    use crate::secrets::MemorySecrets;
 
     fn access() -> JiraAccess {
         JiraAccess::new(
-            Arc::new(FakeSecrets::default()),
+            Arc::new(MemorySecrets::default()),
             Arc::new(Limiter::new(1000, 1000)),
         )
     }

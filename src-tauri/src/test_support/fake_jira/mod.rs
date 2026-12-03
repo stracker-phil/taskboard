@@ -22,7 +22,7 @@ use http::{Response, read_request, write_response};
 use routes::{Content, is_issue, route};
 
 use crate::jira::{JiraClient, Limiter, Site, TokenKind};
-use crate::test_support::FakeSecrets;
+use crate::secrets::MemorySecrets;
 use crate::test_support::demo::{self, DEMO_NOW, JiraData, ME_EMAIL};
 
 /// The API token the fake's clients hold; the fake accepts any token.
@@ -98,7 +98,7 @@ impl FakeJira {
     pub fn client(&self, token_kind: TokenKind) -> JiraClient {
         JiraClient::new(
             self.site(token_kind),
-            Arc::new(FakeSecrets::with(ME_EMAIL, DEMO_TOKEN)),
+            Arc::new(MemorySecrets::with(ME_EMAIL, DEMO_TOKEN)),
             Arc::new(Limiter::new(1000, 1000)),
             Arc::default(),
         )

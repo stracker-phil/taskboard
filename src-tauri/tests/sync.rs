@@ -18,6 +18,7 @@ use taskboard_lib::field_choice::field_choice_set;
 use taskboard_lib::jira::jql::{date_literal, default_scope};
 use taskboard_lib::jira::{Limiter, TokenKind};
 use taskboard_lib::lists::{Viewer, filter_options, sidebar_tree};
+use taskboard_lib::secrets::MemorySecrets;
 use taskboard_lib::store::settings::SettingsStore;
 use taskboard_lib::sync::store::last_delta_at;
 use taskboard_lib::sync::{
@@ -26,7 +27,7 @@ use taskboard_lib::sync::{
 };
 use taskboard_lib::test_support::demo::{self, DEMO_NOW, ME_EMAIL};
 use taskboard_lib::test_support::fake_jira::{DEMO_TOKEN, FakeJira};
-use taskboard_lib::test_support::{FakeSecrets, temp_config_dir};
+use taskboard_lib::test_support::temp_config_dir;
 use taskboard_lib::time::{format_utc, utc};
 use taskboard_lib::views::columns_catalogue;
 
@@ -77,7 +78,7 @@ impl Rig {
         let ctx = SyncContext {
             settings: SettingsStore::open(dir.path()),
             access: JiraAccess::new(
-                Arc::new(FakeSecrets::default()),
+                Arc::new(MemorySecrets::default()),
                 Arc::new(Limiter::new(1000, 1000)),
             ),
             db,

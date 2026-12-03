@@ -12,11 +12,12 @@ use taskboard_lib::connection::{
 use taskboard_lib::db::Db;
 use taskboard_lib::jira::capability::Capability;
 use taskboard_lib::jira::{Limiter, TokenKind};
+use taskboard_lib::secrets::MemorySecrets;
 use taskboard_lib::store::settings::SettingsStore;
 use taskboard_lib::sync::{Emit, SyncContext, SyncEvent, full_sync};
 use taskboard_lib::test_support::demo::ME_EMAIL;
 use taskboard_lib::test_support::fake_jira::{DEMO_TOKEN, FakeJira};
-use taskboard_lib::test_support::{FakeSecrets, temp_config_dir};
+use taskboard_lib::test_support::temp_config_dir;
 use taskboard_lib::writes::sent::{SentChange, sent_changes};
 use taskboard_lib::writes::{Change, Offers, add_comment, add_issue_link, add_web_link, apply};
 
@@ -44,7 +45,7 @@ impl Rig {
         let ctx = SyncContext {
             settings: SettingsStore::open(dir.path()),
             access: JiraAccess::new(
-                Arc::new(FakeSecrets::default()),
+                Arc::new(MemorySecrets::default()),
                 Arc::new(Limiter::new(1000, 1000)),
             ),
             db: Db::open(dir.path()).unwrap(),
