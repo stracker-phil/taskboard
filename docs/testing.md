@@ -54,7 +54,9 @@ at the end of every step.
 
 - `*.test.ts(x)` next to their code; `src/test-setup.ts` stubs `ResizeObserver`, `matchMedia` and the
   clipboard, and pretends to be a Mac (`Mod` is ⌘).
-- Only `src/api` is mocked, with `createApiMock()` (`src/test/apiMock.ts`); fixtures in `src/test/`.
+- Only `src/api` is mocked, with `createApiMock()` (`src/test/apiMock.ts`): Burrow's `mockApi` around
+  Taskboard's defaults, one `createEventHub` per mock that `emitEvent(api, event, payload)` fires; fixtures in
+  `src/test/`.
 - Testing Library queries by role or text, `userEvent` for interactions.
 - Guards: `src/test/boundary.test.ts` (Tauri imports only in `api.ts` files), `src/styles/colors.test.ts`
   (no color literal outside the palettes, matching palettes), `src/styles/contrast.test.ts`.
