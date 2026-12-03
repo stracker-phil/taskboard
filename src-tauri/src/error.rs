@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize, Serializer};
 use ts_rs::TS;
 
 use burrow_core::bus::BusError;
+use burrow_core::error::ErrorClass;
 use burrow_core::keybindings::KeyError;
 
 use crate::store::json_file::SaveError;
@@ -121,31 +122,17 @@ impl From<std::io::Error> for AppError {
     }
 }
 
-impl From<SaveError> for AppError {
-    fn from(e: SaveError) -> Self {
-        AppError::Io(e.to_string())
+/// Burrow's error classes in Taskboard's kinds; what can't be done now (a disabled command) is invalid input.
+fn from_burrow(class: ErrorClass, message: String) -> AppError {
+    match class {
+        ErrorClass::Io => AppError::Io(message),
+        ErrorClass::InvalidInput | ErrorClass::Unavailable => AppError::InvalidInput(message),
+        ErrorClass::NotFound => AppError::NotFound(message),
+        ErrorClass::Internal => AppError::Internal(message),
     }
 }
 
-impl From<BusError> for AppError {
-    fn from(e: BusError) -> Self {
-        match e {
-            BusError::Unknown(_) => AppError::NotFound(e.to_string()),
-            BusError::Disabled(_) => AppError::InvalidInput(e.to_string()),
-        }
-    }
-}
-
-impl From<KeyError> for AppError {
-    fn from(e: KeyError) -> Self {
-        match e {
-            KeyError::Save(e) => e.into(),
-            KeyError::NoCommand | KeyError::InvalidBinding(_) => {
-                AppError::InvalidInput(e.to_string())
-            }
-        }
-    }
-}
+burrow_core::from_burrow_errors!(AppError, from_burrow; SaveError, BusError, KeyError);
 
 impl From<serde_json::Error> for AppError {
     fn from(e: serde_json::Error) -> Self {
@@ -320,6 +307,25 @@ mod tests {
             let err = AppError::from(error);
             assert_eq!(err.kind(), ErrorKind::InvalidInput);
         }
+    }
+
+    #[test]
+    fn a_key_binding_save_failure_converts_like_a_plain_save_error() {
+        let err = AppError::from(KeyError::Save(SaveError::Io(std::io::Error::new(
+            std::io::ErrorKind::PermissionDenied,
+            "denied",
+        ))));
+        assert_eq!(err.kind(), ErrorKind::Io);
+        assert_eq!(err.to_string(), "File error: denied");
+    }
+
+    #[test]
+    fn the_question_mark_converts_a_bus_refusal_into_an_app_error() {
+        fn run() -> AppResult<()> {
+            Err(BusError::Unknown("demo:x".into()))?;
+            Ok(())
+        }
+        assert_eq!(run().unwrap_err().kind(), ErrorKind::NotFound);
     }
 
     #[test]

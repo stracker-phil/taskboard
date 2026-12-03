@@ -6,6 +6,8 @@ Accepted (2026-12-02). Owner's request.
 
 Updated (2026-12-03): the adoption is done; Taskboard pins Burrow 0.5.0.
 
+Updated (2026-12-03): Burrow's errors reach `AppError` through `from_burrow_errors!`.
+
 ## Context
 
 Taskboard carried its own copies of code the family's apps share: the palette and controls CSS, menus, sheets,
@@ -22,8 +24,10 @@ pieces.
 - Where Taskboard has a copy of a Burrow module, the copy goes and Burrow's export takes its place. What Taskboard
   adds (its texts, its log, its store, `AppError`) stays in one thin wrapper at the old path, so pages import the
   wrapper and an upgrade touches one file.
-- Shared modules never see `AppError`: each returns its own error, and `error.rs` converts it once
-  (`From<SaveError>`, `From<BusError>`, `From<KeyError>`).
+- Shared modules never see `AppError`: each returns its own error, which says its class, and `error.rs` maps
+  the classes to `AppError` in one function, `from_burrow`, with one `from_burrow_errors!` line listing the
+  errors (`SaveError`, `BusError`, `KeyError`). Burrow's `Unavailable` (a disabled command) is
+  `invalid_input`.
 - `src/styles/index.ts` imports `@burrow/ui/styles.css` whole, after the palettes and before Taskboard's own
   stylesheets. Burrow's rules sit in the `burrow` cascade layer, so any unlayered rule of Taskboard wins over
   them; an override never needs a longer selector or `!important` to beat Burrow.
