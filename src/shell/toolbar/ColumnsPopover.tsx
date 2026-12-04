@@ -5,7 +5,7 @@ import { Popover, SegmentedControl } from "@burrow/ui";
 import { Toggle } from "../../components/Toggle";
 import { useSettings } from "../../queries/settings";
 import { useColumnsCatalogue } from "../../queries/views";
-import { attempt } from "../../state/requests";
+import { succeeded } from "../../state/requests";
 import { DropLine } from "../Sidebar/DropLine";
 import { useDragReorder } from "../Sidebar/useDragReorder";
 import { useViewEdit } from "./useViewEdit";
@@ -64,8 +64,7 @@ export function ColumnsPopover({ view, spaceProjectId, anchor, onClose }: Props)
 
   const saveAsSpaceDefault = async () => {
     if (!spaceProjectId) return;
-    // The command answers nothing (null), so success is marked before `attempt` turns a failure into null.
-    const done = await attempt(api.spaceDefaultColumns(spaceProjectId, view.columns).then(() => true), "Could not save the Space's default columns");
+    const done = await succeeded(api.spaceDefaultColumns(spaceProjectId, view.columns), "Could not save the Space's default columns");
     if (done) toast("success", "New views in this Space start with these columns");
   };
 

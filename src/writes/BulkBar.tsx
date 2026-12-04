@@ -4,7 +4,7 @@ import { api } from "../api";
 import { useShortcuts } from "../commands/useShortcuts";
 import { usePresence } from "@burrow/ui";
 import { usePinDefault } from "../pins/PinPopover";
-import { attempt } from "../state/requests";
+import { succeeded } from "../state/requests";
 import { usePinnedIssues } from "../views/list/usePinnedIssues";
 import { openBulkAssignMenu, openBulkPriorityMenu, openBulkStatusMenu } from "./bulkMenus";
 import { explainWritesOff } from "./runWrite";
@@ -43,16 +43,15 @@ function Bar({ ids, leaving, onClear }: { ids: string[]; leaving: boolean; onCle
   const pinDefault = usePinDefault();
   const marking = (on: boolean, menu: Menu) => setBusy(on ? menu : null);
 
-  // Both commands answer nothing (null), so success is marked before `attempt` turns a failure into null.
   const markRead = () =>
-    void attempt(api.issuesMarkSeen(ids).then(() => true), "Could not mark them read").then((done) => {
+    void succeeded(api.issuesMarkSeen(ids), "Could not mark them read").then((done) => {
       if (done) toast("success", ids.length === 1 ? "Marked 1 issue read" : `Marked ${ids.length} issues read`);
     });
   const bookmark = async () => {
     const missing = ids.filter((id) => !pinned.has(id));
     if (missing.length === 0) return toast("info", "They are all bookmarked already");
     for (const id of missing) {
-      if (!(await attempt(api.pinCreate("issue", id, pinDefault, null).then(() => true), "Could not bookmark it"))) return;
+      if (!(await succeeded(api.pinCreate("issue", id, pinDefault, null), "Could not bookmark it"))) return;
     }
     toast("success", missing.length === 1 ? "Bookmarked 1 issue" : `Bookmarked ${missing.length} issues`);
   };

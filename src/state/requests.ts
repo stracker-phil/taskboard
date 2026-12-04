@@ -3,7 +3,7 @@ import { api, toAppError } from "../api";
 import { toast } from "../components/Toasts";
 
 /** Failures show as `failure: <reason>` in an error toast, which also logs them. */
-export const { fail, attempt, refusalOf } = createRequestHelpers({
+export const { fail, attempt, succeeded, refusalOf } = createRequestHelpers({
   messageOf: (e) => toAppError(e).message,
   fieldMessageOf: (e) => {
     const err = toAppError(e);
