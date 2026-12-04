@@ -6,6 +6,8 @@ Accepted (2026-12-02). Owner's request.
 
 Updated (2026-12-03): the adoption is done; Taskboard pins Burrow 0.5.0.
 
+Updated (2026-12-04): Taskboard pins Burrow 0.6.0.
+
 Updated (2026-12-03): Burrow's errors reach `AppError` through `from_burrow_errors!`.
 
 ## Context
@@ -46,5 +48,5 @@ pieces.
   (ADR 0020) is about what the running app reaches, not the build.
 - `burrow-tauri` brings `tauri-plugin-autostart` into the build even while Taskboard does not register it.
 - Taskboard's look and key labels follow the family's (`⇧⌘K`, the accent menu highlight).
-- Every module Taskboard had a copy of is Burrow's now; the pin is `v0.5.0` in `package.json` and
+- Every module Taskboard had a copy of is Burrow's now; the pin is `v0.6.0` in `package.json` and
   `src-tauri/Cargo.toml`. A Burrow export Taskboard has no copy of is adopted only as a feature of its own.
