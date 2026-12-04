@@ -1,6 +1,6 @@
 import { RotateCw } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useDocumentVisible } from "@burrow/ui";
+import { useBindingLabel, useDocumentVisible } from "@burrow/ui";
 import { useLocalDays } from "../../queries/localDays";
 import { useSyncOverview, useSyncProgress } from "../../queries/sync";
 import { runBusCommand } from "../../state/requests";
@@ -26,13 +26,14 @@ export function SyncStatus() {
   const progress = useSyncProgress();
   const now = useTicker();
   const days = useLocalDays();
+  const shortcut = useBindingLabel("sync:refresh");
   const state = overview?.state;
   return (
     <button
       type="button"
       className="status-sync"
       data-state={state?.state}
-      title={state ? syncDetail(state, overview.lastFullAt) : undefined}
+      title={state ? syncDetail(state, overview.lastFullAt, shortcut) : undefined}
       onClick={() => runBusCommand("sync:refresh", "Could not sync")}
     >
       <span className="status-sync__dot" data-state={state?.state} aria-hidden="true" />

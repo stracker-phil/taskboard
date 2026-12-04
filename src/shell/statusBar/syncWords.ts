@@ -22,7 +22,7 @@ export function syncText(state: SyncState, progress: SyncProgress[], now: Date, 
 }
 
 /** The tooltip: why it failed and when it tries again, the last syncs to the second, and what a click does. */
-export function syncDetail(state: SyncState, lastFullAt: string | null): string {
+export function syncDetail(state: SyncState, lastFullAt: string | null, shortcut: string): string {
   const lines: string[] = [];
   switch (state.state) {
     case "error":
@@ -38,6 +38,7 @@ export function syncDetail(state: SyncState, lastFullAt: string | null): string 
   const lastOk = state.state === "idle" || state.state === "error" || state.state === "offline" ? state.lastOk : null;
   if (lastOk) lines.push(`Last sync: ${fullDateTime(lastOk)}`);
   if (lastFullAt) lines.push(`Last full sync: ${fullDateTime(lastFullAt)}`);
-  lines.push(state.state === "idle" || state.state === "running" ? "Click to sync now (⌘R)" : "Click to try now (⌘R)");
+  const click = state.state === "idle" || state.state === "running" ? "Click to sync now" : "Click to try now";
+  lines.push(shortcut ? `${click} (${shortcut})` : click);
   return lines.join("\n");
 }

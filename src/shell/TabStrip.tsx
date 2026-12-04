@@ -15,7 +15,7 @@ import { useDragReorder } from "./Sidebar/useDragReorder";
  *  down to a floor; past it the strip scrolls sideways. */
 export function TabStrip({ nav }: { nav: Nav }) {
   const { activate, close, move, open } = useTabs();
-  const { key } = useShortcuts();
+  const { key, title } = useShortcuts();
   const tabs = nav.tabs;
   useEffect(
     () =>
@@ -72,7 +72,7 @@ export function TabStrip({ nav }: { nav: Nav }) {
                 type="button"
                 className="tab-strip__close"
                 aria-label="Close tab"
-                title="Close tab (⌘W)"
+                title={title("Close tab", "window:close")}
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();

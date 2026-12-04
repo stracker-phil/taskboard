@@ -1,43 +1,22 @@
 //! The menu's keys as Settings → Shortcuts lists them, and resting them while it records a key.
 
-use burrow_tauri::menu::{MenuBar, Plan, PlanOptions};
-use serde::Serialize;
+use burrow_tauri::menu::{MenuBar, MenuShortcut, Plan, PlanOptions};
 use tauri::{AppHandle, Manager};
-use ts_rs::TS;
 
 use super::bar::{plan_for, refresh};
 use super::place::Place;
 
-#[derive(Serialize, Clone, Debug, PartialEq, Eq, TS)]
-#[ts(export, export_to = "src/api/types.gen.ts")]
-#[serde(rename_all = "camelCase")]
-pub struct MenuKey {
-    /// The menu's title.
-    pub menu: String,
-    pub label: String,
-    pub command: String,
-    /// In the stored form (`Mod+Shift+K`).
-    pub binding: String,
-}
-
 /// Every menu item that has a key, in menu order.
-fn keys(plan: &Plan) -> Vec<MenuKey> {
+fn keys(plan: &Plan) -> Vec<MenuShortcut> {
     plan.shortcuts()
         .into_iter()
-        .filter_map(|shortcut| {
-            Some(MenuKey {
-                binding: shortcut.key?,
-                menu: shortcut.menu,
-                label: shortcut.label,
-                command: shortcut.command,
-            })
-        })
+        .filter(|shortcut| shortcut.key.is_some())
         .collect()
 }
 
 /// The menu's keys, planned without a place, so the level's view items are not among them.
 #[tauri::command]
-pub fn menu_keys(app: AppHandle) -> Vec<MenuKey> {
+pub fn menu_keys(app: AppHandle) -> Vec<MenuShortcut> {
     keys(&plan_for(&app, &Place::default(), PlanOptions::default()))
 }
 
@@ -72,7 +51,7 @@ mod tests {
         }
     }
 
-    fn keys_without(unknown: &'static [&'static str]) -> Vec<MenuKey> {
+    fn keys_without(unknown: &'static [&'static str]) -> Vec<MenuShortcut> {
         keys(&plan(
             &crate::menu::menus(&Place::default()),
             &Unknown(unknown),
@@ -80,20 +59,21 @@ mod tests {
         ))
     }
 
-    fn all_keys() -> Vec<MenuKey> {
+    fn all_keys() -> Vec<MenuShortcut> {
         keys_without(&[])
     }
 
-    fn find<'a>(keys: &'a [MenuKey], command: &str) -> Option<&'a MenuKey> {
+    fn find<'a>(keys: &'a [MenuShortcut], command: &str) -> Option<&'a MenuShortcut> {
         keys.iter().find(|key| key.command == command)
     }
 
-    fn key(menu: &str, label: &str, command: &str, binding: &str) -> MenuKey {
-        MenuKey {
+    fn key(menu: &str, label: &str, command: &str, binding: &str) -> MenuShortcut {
+        MenuShortcut {
             menu: menu.into(),
             label: label.into(),
             command: command.into(),
-            binding: binding.into(),
+            default_key: Some(binding.into()),
+            key: Some(binding.into()),
         }
     }
 
@@ -195,7 +175,8 @@ mod tests {
                 "menu": "File",
                 "label": "Refresh",
                 "command": "sync:refresh",
-                "binding": "Mod+R",
+                "defaultKey": "Mod+R",
+                "key": "Mod+R",
             })
         );
     }

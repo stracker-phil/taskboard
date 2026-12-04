@@ -42,7 +42,6 @@ import type {
   Priority,
   Layout,
   MenuCommand,
-  MenuKey,
   FilterOptions,
   IssueDetail,
   IssueOpening,
@@ -86,6 +85,7 @@ import type {
   WebLink,
   WriteOutcome,
   IssuePullRequests,
+  MenuShortcut,
 } from "./types";
 
 export * from "./types";
@@ -259,7 +259,7 @@ export const api = {
   /** Every enabled item of the app menu, in menu order, for the command palette. */
   menuCommands: () => invoke<MenuCommand[]>("menu_commands"),
   /** Every app menu item with a key, in menu order, for Settings → Shortcuts. */
-  menuKeys: () => invoke<MenuKey[]>("menu_keys"),
+  menuKeys: () => invoke<MenuShortcut[]>("menu_keys"),
   /** Rests the menu's keys while a shortcut is recorded, so a key the menu holds reaches the recorder. */
   pauseMenuKeys: (recording: boolean) => invoke<void>("pause_menu_keys", { recording }),
   issuesMarkSeen: (ids: string[]) => invoke<void>("issues_mark_seen", { ids }),

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useCommandKeys } from "./commands";
+import { useMenuKeysInTooltips } from "./commands/useMenuKeysInTooltips";
 import { ConfirmHost, MenuHost, TooltipHost, trackWindowFocus, useAppearance } from "@burrow/ui";
 import { Toasts } from "./components/Toasts";
 import { useErrorToasts } from "./lib/useErrorToasts";
@@ -27,6 +28,7 @@ export default function App() {
 function MainWindow() {
   useAppEvents();
   useCommandKeys();
+  useMenuKeysInTooltips();
   useEvents();
   usePinExpiry();
   const { data: settings } = useSettings();

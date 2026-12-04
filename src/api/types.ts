@@ -7,6 +7,9 @@ export type * from "./types.gen";
 /** Shortcut overrides by command id; `null` unbinds. Rust: the `Keybindings` alias (a map, so ts-rs can't export it). */
 export type Keybindings = Record<string, string | null>;
 
+/** A menu item and its key as `menu_keys` sends it (`burrow_tauri::menu::MenuShortcut`). */
+export type { MenuShortcut } from "@burrow/ui";
+
 /** A Settings → Status row as Rust sends it (`burrow_core::status::StatusRow`, which ts-rs can't export):
  *  `DiagnosticsGroups`' row with the bus command its button runs in place of the button. */
 export type StatusReportRow = Omit<DiagnosticRow, "action" | "tone"> & { tone: StatusTone; command?: string; commandLabel?: string };

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MenuHost, shownToasts } from "@burrow/ui";
+import { MenuHost, setMenuKeys, shownToasts } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
@@ -195,6 +195,19 @@ describe("TabStrip", () => {
 
       expect(mocked.navTabClose).toHaveBeenCalledWith(3);
       expect(mocked.navTabActivate).not.toHaveBeenCalled();
+    });
+
+    it("names the menu's key for closing in the × tooltip", async () => {
+      setMenuKeys({ "window:close": "Mod+W" });
+      await renderStrip();
+
+      expect(within(tabNamed("Lumen iOS app")).getByRole("button", { name: "Close tab" })).toHaveAttribute("title", "Close tab (⌘W)");
+    });
+
+    it("shows no key in the × tooltip when the menu has none", async () => {
+      await renderStrip();
+
+      expect(within(tabNamed("Lumen iOS app")).getByRole("button", { name: "Close tab" })).toHaveAttribute("title", "Close tab");
     });
 
     it("closes it on a middle click", async () => {

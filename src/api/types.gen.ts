@@ -651,16 +651,6 @@ accelerator: string | null,
  */
 checked: boolean, };
 
-export type MenuKey = { 
-/**
- * The menu's title.
- */
-menu: string, label: string, command: string, 
-/**
- * In the stored form (`Mod+Shift+K`).
- */
-binding: string, };
-
 export type Mode = "meEverywhere" | "bookmarksBar";
 
 export type Modes = { 

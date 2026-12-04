@@ -712,7 +712,9 @@ can be cut (titles, names, epic chips, breadcrumbs) uses `text-overflow: ellipsi
 
 A control whose action has a key ends its tooltip with that key as it is bound now, "Only my issues (⇧⌘M)":
 `commands/useShortcuts.ts` (over @burrow/ui's `bindingOf` and `withKey`) reads the binding and follows
-Settings → Shortcuts, so no tooltip spells a key itself. A control that acts on something else than the key
+Settings → Shortcuts, so no tooltip spells a key itself. A command only the app menu runs (Settings, Close Tab,
+Refresh) shows the menu's key: `commands/useMenuKeysInTooltips.ts` hands `menu_keys` to @burrow/ui's `setMenuKeys`
+in the main window. A control that acts on something else than the key
 does (a Space's "+" while another Space is open) leaves the key out.
 
 ## Motion
@@ -1068,7 +1070,7 @@ differ from Taskboard's earlier own. The surfaces come from the palette's `--set
   - **Shortcuts** (@burrow/ui's `ShortcutsPage`, `components/settings/ShortcutsPage.tsx`): every page command and its
     key, rebindable, grouped by scope under the scope's label (In the Taskboard window, In issue lists and the Issue
     view, In the notifications inbox, In the Settings window), then In the menu with the app menu's fixed keys
-    as key caps (`menu_keys`, from the menu plan's `Plan::shortcuts()`; items the page lists as its own commands
+    as key caps (`menu_keys`, the menu plan's `Plan::shortcuts()` that have a key, as Burrow's `MenuShortcut`; items the page lists as its own commands
     are left out); a filter field on top. A key another command holds is taken after the Reassign question, a menu
     key is refused on the row ("⌘R belongs to Refresh in the menu."), Reset shows only off the default; a banner
     above the page names keys two commands share. While a row records, the menu's keys rest (`pause_menu_keys`,

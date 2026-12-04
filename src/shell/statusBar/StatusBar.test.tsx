@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
+import { setMenuKeys } from "@burrow/ui";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
@@ -53,6 +54,7 @@ const chip = (name: string | RegExp) => screen.findByRole("button", { name });
 beforeEach(() => {
   vi.clearAllMocks();
   resetStore();
+  setMenuKeys({ "sync:refresh": "Mod+R" });
 });
 
 afterEach(() => {
@@ -84,6 +86,13 @@ describe("StatusBar", () => {
       await renderBar({ state });
 
       expect(await chip(text)).toHaveAttribute("title", tooltip);
+    });
+
+    it("offers to sync now without a key when the menu has none for refreshing", async () => {
+      setMenuKeys({});
+      await renderBar({ state: { state: "idle", lastOk: null } });
+
+      expect(await chip("Not synced yet")).toHaveAttribute("title", "Click to sync now");
     });
 
     it("adds the last sync and the last full sync to the tooltip in full", async () => {

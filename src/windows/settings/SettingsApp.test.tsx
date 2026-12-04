@@ -137,7 +137,7 @@ describe("SettingsApp", () => {
     });
 
     it("finds a menu key of the Shortcuts page without that page having been opened", async () => {
-      mocked.menuKeys.mockResolvedValue([{ menu: "File", label: "Refresh", command: "sync:refresh", binding: "Mod+R" }]);
+      mocked.menuKeys.mockResolvedValue([{ menu: "File", label: "Refresh", command: "sync:refresh", defaultKey: "Mod+R", key: "Mod+R" }]);
       await renderSettings();
       await waitFor(() => expect(mocked.menuKeys).toHaveBeenCalled());
 

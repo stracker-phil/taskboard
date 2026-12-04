@@ -6,7 +6,7 @@ import { ConfirmHost, registerPageCommands, resetPageCommands } from "@burrow/ui
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
-import { api, type MenuKey } from "../../api";
+import { api, type MenuShortcut } from "../../api";
 import { installCommands } from "../../commands";
 import type { Command } from "../../commands/registry";
 import { createQueryClient } from "../../queries/queryClient";
@@ -24,11 +24,13 @@ const command = (id: string, title: string, scope: string, defaultBinding?: stri
   ...extra,
 });
 
-const menuKeys: MenuKey[] = [
-  { menu: "File", label: "Refresh", command: "sync:refresh", binding: "Mod+R" },
-  { menu: "Taskboard (Debug)", label: "Quit Taskboard", command: "app:quit", binding: "Mod+Q" },
-  { menu: "View", label: "Toggle Sidebar", command: "view:toggleSidebar", binding: "Mod+\\" },
-  { menu: "Go", label: "Command Palette…", command: "page:palette.open", binding: "Mod+K" },
+const menuShortcut = (menu: string, label: string, command: string, key: string): MenuShortcut => ({ menu, label, command, defaultKey: key, key });
+
+const menuKeys: MenuShortcut[] = [
+  menuShortcut("File", "Refresh", "sync:refresh", "Mod+R"),
+  menuShortcut("Taskboard (Debug)", "Quit Taskboard", "app:quit", "Mod+Q"),
+  menuShortcut("View", "Toggle Sidebar", "view:toggleSidebar", "Mod+\\"),
+  menuShortcut("Go", "Command Palette…", "page:palette.open", "Mod+K"),
 ];
 
 const commands = [

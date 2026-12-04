@@ -53,21 +53,21 @@ describe("syncText", () => {
 
 describe("syncDetail", () => {
   it("names the reason and the next try when sync failed, and offers to try now", () => {
-    expect(syncDetail(FAILED, null)).toBe(`Unexpected response. Next try at ${clockTime(RETRY_AT)}.\nClick to try now (⌘R)`);
+    expect(syncDetail(FAILED, null, "⌘R")).toBe(`Unexpected response. Next try at ${clockTime(RETRY_AT)}.\nClick to try now (⌘R)`);
   });
 
   it("gives the reason when sync is paused, and offers to try now", () => {
-    expect(syncDetail(PAUSED, null)).toBe("Jira rejected the token.\nClick to try now (⌘R)");
+    expect(syncDetail(PAUSED, null, "⌘R")).toBe("Jira rejected the token.\nClick to try now (⌘R)");
   });
 
   it("names since when Jira is unreachable and when the next try is, when offline", () => {
-    expect(syncDetail(OFFLINE, null)).toBe(
+    expect(syncDetail(OFFLINE, null, "⌘R")).toBe(
       `Jira can't be reached since ${clockTime(SINCE)}; the app works from the cache. Next try at ${clockTime(RETRY_AT)}.\nClick to try now (⌘R)`,
     );
   });
 
   it("lists the last sync and the last full sync in full after the reason", () => {
-    const detail = syncDetail({ ...FAILED, lastOk: LAST_OK }, LAST_FULL);
+    const detail = syncDetail({ ...FAILED, lastOk: LAST_OK }, LAST_FULL, "⌘R");
 
     expect(detail.split("\n")).toEqual([
       `Unexpected response. Next try at ${clockTime(RETRY_AT)}.`,
@@ -78,14 +78,21 @@ describe("syncDetail", () => {
   });
 
   it("lists the last sync of an idle state and offers to sync now", () => {
-    expect(syncDetail({ state: "idle", lastOk: LAST_OK }, null)).toBe(`Last sync: ${fullDateTime(LAST_OK)}\nClick to sync now (⌘R)`);
+    expect(syncDetail({ state: "idle", lastOk: LAST_OK }, null, "⌘R")).toBe(`Last sync: ${fullDateTime(LAST_OK)}\nClick to sync now (⌘R)`);
   });
 
   it("offers only to sync now when nothing ever synced", () => {
-    expect(syncDetail({ state: "idle", lastOk: null }, null)).toBe("Click to sync now (⌘R)");
+    expect(syncDetail({ state: "idle", lastOk: null }, null, "⌘R")).toBe("Click to sync now (⌘R)");
+  });
+
+  it.each<[string, SyncState, string]>([
+    ["sync now", { state: "idle", lastOk: null }, "Click to sync now"],
+    ["try now", PAUSED, "Jira rejected the token.\nClick to try now"],
+  ])("leaves out the parenthesis of the %s line when there is no key", (_name, state, expected) => {
+    expect(syncDetail(state, null, "")).toBe(expected);
   });
 
   it("shows the last full sync but no last sync while running", () => {
-    expect(syncDetail({ state: "running", job: "delta" }, LAST_FULL)).toBe(`Last full sync: ${fullDateTime(LAST_FULL)}\nClick to sync now (⌘R)`);
+    expect(syncDetail({ state: "running", job: "delta" }, LAST_FULL, "⌘R")).toBe(`Last full sync: ${fullDateTime(LAST_FULL)}\nClick to sync now (⌘R)`);
   });
 });
