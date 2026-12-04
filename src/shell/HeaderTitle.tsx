@@ -7,14 +7,14 @@ import { Tile } from "../components/look/Tile";
 import { SpaceLookButton } from "../components/SpaceLookButton";
 import { renameSpace } from "../components/spaceUpdates";
 import { SpaceTile } from "../components/SpaceTile";
-import { useNavGo } from "../queries/sidebar";
 import { attempt } from "../state/requests";
 import { HOME_ICONS, type Level } from "./levels";
+import { openTarget, useOpenPlace } from "./openInTab";
 
 /** The level's tile and name. A Space's and a filter list's name is renamed with a click, their tile edits the
  *  look. */
 export function HeaderTitle({ level }: { level: Level }) {
-  const open = useNavGo();
+  const open = useOpenPlace();
   const [editingLook, setEditingLook] = useState(false);
   switch (level.kind) {
     case "space": {
@@ -30,7 +30,7 @@ export function HeaderTitle({ level }: { level: Level }) {
       const { space, node } = level;
       return (
         <>
-          <button type="button" className="content-header__crumb" onClick={() => void open(space.listId)}>
+          <button type="button" className="content-header__crumb" onClick={(e) => open(space.listId, null, openTarget(e))}>
             <SpaceTile space={space} size={20} />
             {space.name}
           </button>

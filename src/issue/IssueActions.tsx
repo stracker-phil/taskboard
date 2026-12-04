@@ -1,5 +1,5 @@
 import { CheckCheck, CircleDot, Copy, ExternalLink, type LucideIcon, Maximize2, X } from "lucide-react";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { api, type IssueDetail } from "../api";
 import { useShortcuts } from "../commands/useShortcuts";
 import { PinButton } from "../pins/PinButton";
@@ -30,7 +30,7 @@ export function ActionButton({
   label: string;
   command: string;
   icon: LucideIcon;
-  onClick: () => void;
+  onClick: (e: MouseEvent) => void;
   disabled?: boolean;
   className?: string;
   iconSize?: number;
@@ -54,7 +54,7 @@ export function IssueActions({
   issue: IssueDetail | undefined;
   onClose: () => void;
   closeCommand: string;
-  onExpand?: () => void;
+  onExpand?: (e: MouseEvent) => void;
   before?: ReactNode;
 }) {
   const actions = useIssueActions();

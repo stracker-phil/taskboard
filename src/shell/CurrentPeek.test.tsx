@@ -9,7 +9,9 @@ import { api, type IssueDetail, type Nav } from "../api";
 import { createQueryClient } from "../queries/queryClient";
 import { resetStore, useStore } from "../state/store";
 import { connectionView } from "../test/jira";
-import { nav } from "../test/nav";
+import { commentItem } from "../test/issues";
+import { metaClick, metaShiftClick } from "../test/modifierClick";
+import { nav, tab, tabbedNav } from "../test/nav";
 import { view } from "../test/views";
 import { CurrentPeek } from "./CurrentPeek";
 
@@ -132,6 +134,36 @@ describe("CurrentPeek", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Full view" }));
 
     expect(useStore.getState().issueView).toEqual({ origin: { listId: 11, viewId: 101 }, stack: ["10042"] });
+  });
+
+  describe("opening the full view in a new tab", () => {
+    const HERE = { listId: 11, viewId: 101 };
+
+    beforeEach(() => {
+      resetStore({ places: { "11:101": PLACE } });
+      mocked.issueActivity.mockResolvedValue([commentItem()]);
+      mocked.navTabNew.mockResolvedValue(tabbedNav([tab(1, HERE), tab(5, HERE)], 1));
+    });
+
+    it.each(["Full view", "All activity"])("opens the issue in a tab behind the shown one on ⌘-click of %s and keeps the preview", async (name) => {
+      renderPeek();
+
+      await metaClick(await screen.findByRole("button", { name }));
+
+      await waitFor(() => expect(useStore.getState().parkedIssueViews).toEqual({ 5: { origin: HERE, stack: ["10042"] } }));
+      expect(mocked.navTabNew).toHaveBeenCalledWith(11, 101, false);
+      expect(mocked.navTabActivate).not.toHaveBeenCalled();
+      expect(useStore.getState().issueView).toBeNull();
+      expect(screen.getByRole("heading", { name: "Redesign the pricing page" })).toBeInTheDocument();
+    });
+
+    it("shows the new tab on ⇧⌘-click of Full view", async () => {
+      renderPeek();
+
+      await metaShiftClick(await screen.findByRole("button", { name: "Full view" }));
+
+      await waitFor(() => expect(mocked.navTabActivate).toHaveBeenCalledWith(5));
+    });
   });
 
   it("closes the peek in the view's place when its close button is clicked", async () => {

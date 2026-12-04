@@ -4,6 +4,7 @@ import { usePresence } from "@burrow/ui";
 import { useNav, useViews } from "../queries/sidebar";
 import { narrowingKey } from "../state/slices/narrowing";
 import { useStore } from "../state/store";
+import { openTarget, useOpenIssue } from "./openInTab";
 
 /** The current view's preview, when its place has one open; it slides out after closing. A Board opens issues
  *  in the full Issue view only. */
@@ -16,7 +17,7 @@ export function CurrentPeek() {
   const key = location ? narrowingKey(location.listId, location.viewId) : "";
   const peekId = useStore((s) => (s.places[key]?.peekOpen ? s.places[key]?.selectedId : null) ?? null);
   const updatePlace = useStore((s) => s.updatePlace);
-  const openIssue = useStore((s) => s.openIssue);
+  const openIssue = useOpenIssue();
   const shownId = location && layout && layout !== "board" ? peekId : null;
   // The issue it last showed stays while it slides out.
   const [lastId, setLastId] = useState<string | null>(null);
@@ -26,7 +27,7 @@ export function CurrentPeek() {
   const origin = { listId: location.listId, viewId: location.viewId };
   return (
     <div className={`peek-presence peek-presence--${state}`} inert={state === "leaving"}>
-      <Peek id={lastId} onClose={() => updatePlace(origin.listId, origin.viewId, { peekOpen: false })} onExpand={() => openIssue(lastId, origin)} />
+      <Peek id={lastId} onClose={() => updatePlace(origin.listId, origin.viewId, { peekOpen: false })} onExpand={(e) => openIssue(lastId, origin, openTarget(e))} />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { CopyKey } from "../components/issue/CopyKey";
-import { useEffect, useRef } from "react";
+import { type MouseEvent, useEffect, useRef } from "react";
 import { useShortcuts } from "../commands/useShortcuts";
 import type { IssueDetail } from "../api";
 import { Avatar } from "../components/issue/Avatar";
@@ -28,7 +28,7 @@ function KeyHint({ keys, text }: { keys: string[]; text: string }) {
 }
 
 /** The 540px panel beside the list (artboard 4): the selected issue at a glance. */
-export function Peek({ id, onClose, onExpand }: { id: string; onClose: () => void; onExpand: () => void }) {
+export function Peek({ id, onClose, onExpand }: { id: string; onClose: () => void; onExpand: (e: MouseEvent) => void }) {
   const { data: issue, error } = useIssue(id);
   const bodyRef = useRef<HTMLDivElement>(null);
   const { key } = useShortcuts();
@@ -71,7 +71,7 @@ export function Peek({ id, onClose, onExpand }: { id: string; onClose: () => voi
 
 const LATEST = 3;
 
-function Body({ issue, onExpand, onClose }: { issue: IssueDetail; onExpand: () => void; onClose: () => void }) {
+function Body({ issue, onExpand, onClose }: { issue: IssueDetail; onExpand: (e: MouseEvent) => void; onClose: () => void }) {
   const { data: activity = [] } = useIssueActivity(issue.id);
   const latest = activity.slice(0, LATEST);
   return (

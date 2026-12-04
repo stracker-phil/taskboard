@@ -12,6 +12,7 @@ import { createQueryClient } from "../queries/queryClient";
 import { NAV_KEY, SIDEBAR_KEY } from "../queries/sidebar";
 import { resetStore, useStore } from "../state/store";
 import { connectionView } from "../test/jira";
+import { metaClick, metaShiftClick } from "../test/modifierClick";
 import { nav } from "../test/nav";
 import { issueHit, listHit, menuCommand, parts, savedSearch, viewHit } from "../test/palette";
 import { sidebarTree, space } from "../test/spaces";
@@ -805,6 +806,31 @@ describe("CommandPalette", () => {
 
       expect(mocked.navGo).toHaveBeenCalledWith(21, 201);
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ["a filter list", { lists: [listHit()] }, "sprint", /Current sprint/, 21, null],
+      ["a view", { views: [viewHit()] }, "board", /Sprint board/, 21, 201],
+    ])("opens %s in a tab behind the shown one on ⌘-click", async (_kind, results, text, name, listId, viewId) => {
+      await renderPalette({ results });
+      await search(text);
+      const row = await screen.findByRole("option", { name });
+
+      await metaClick(row);
+
+      expect(mocked.navTabNew).toHaveBeenCalledWith(listId, viewId, false);
+      expect(mocked.navGo).not.toHaveBeenCalled();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("opens a view in a shown tab on ⇧⌘-click", async () => {
+      await renderPalette({ results: { views: [viewHit()] } });
+      await search("board");
+
+      await metaShiftClick(await screen.findByRole("option", { name: /Sprint board/ }));
+
+      expect(mocked.navTabNew).toHaveBeenCalledWith(21, 201, true);
+      expect(mocked.navGo).not.toHaveBeenCalled();
     });
 
     it("runs the chosen command and closes", async () => {

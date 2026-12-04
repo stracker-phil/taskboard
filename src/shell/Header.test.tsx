@@ -11,6 +11,7 @@ import { runPageAction } from "../commands/pageActions";
 import { createQueryClient } from "../queries/queryClient";
 import { resetStore } from "../state/store";
 import { connectionView } from "../test/jira";
+import { metaClick, metaShiftClick } from "../test/modifierClick";
 import { listTarget, pinItem, pins } from "../test/pins";
 import { space } from "../test/spaces";
 import { listNode } from "../test/views";
@@ -64,6 +65,18 @@ describe("Header", () => {
       await userEvent.click(screen.getByRole("button", { name: "Website relaunch" }));
 
       expect(mocked.navGo).toHaveBeenCalledWith(11, null);
+    });
+
+    it.each([
+      ["⌘", metaClick, false],
+      ["⇧⌘", metaShiftClick, true],
+    ])("opens the Space's own level in a new tab on %s-click of the breadcrumb, shown: %s", async (_key, click, shown) => {
+      await renderHeader(LIST_LEVEL);
+
+      await click(screen.getByRole("button", { name: "Website relaunch" }));
+
+      expect(mocked.navTabNew).toHaveBeenCalledWith(11, null, shown);
+      expect(mocked.navGo).not.toHaveBeenCalled();
     });
 
     it.each([

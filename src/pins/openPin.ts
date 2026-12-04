@@ -1,22 +1,23 @@
 import type { PinItem } from "../api";
-import { useNav, useNavGo } from "../queries/sidebar";
-import type { IssueOrigin } from "../state/slices/issueView";
-import { useStore } from "../state/store";
+import { useNav } from "../queries/sidebar";
+import { type OpenTarget, useOpenIssue, useOpenPlace } from "../shell/openInTab";
 
-/** Opens what a bookmark points at: an issue or a comment's issue over the current view, a view at its level, a
- *  list or Space. */
+/** Opens what a bookmark points at, here or in a new tab: an issue or a comment's issue over the current view, a
+ *  view at its level, a list or Space. */
 export function useOpenPin() {
-  const openIssue = useStore((s) => s.openIssue);
-  const go = useNavGo();
+  const openIssue = useOpenIssue();
+  const openPlace = useOpenPlace();
   const { data: nav } = useNav();
-  const origin: IssueOrigin | null = nav?.location ? { listId: nav.location.listId, viewId: nav.location.viewId } : null;
-  const showIssue = (id: string) => (origin ? openIssue(id, origin) : undefined);
-  return (pin: PinItem) => {
+  const showIssue = (id: string, how: OpenTarget) => {
+    const at = nav?.location;
+    if (at) openIssue(id, { listId: at.listId, viewId: at.viewId }, how);
+  };
+  return (pin: PinItem, how: OpenTarget = "here") => {
     const target = pin.target;
-    if (target.kind === "issue") showIssue(target.id);
-    else if (target.kind === "comment") showIssue(target.issueId);
-    else if (target.kind === "view") void go(target.listId, target.id);
-    else void go(target.id);
+    if (target.kind === "issue") showIssue(target.id, how);
+    else if (target.kind === "comment") showIssue(target.issueId, how);
+    else if (target.kind === "view") openPlace(target.listId, target.id, how);
+    else openPlace(target.id, null, how);
   };
 }
 

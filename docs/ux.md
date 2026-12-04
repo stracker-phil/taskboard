@@ -73,7 +73,9 @@ The owner's rule (2026-10-30), for every control, list and popover:
   moves it, right-click has New Tab, Close Tab and Close Other Tabs. A tab keeps its own Issue view and the drafts
   of its view; switching swaps them before the frame paints. Window → New Tab ⇧⌘T, Previous / Next Tab ⇧⌘[ / ⇧⌘],
   Reopen Closed Tab ⌥⌘T; File → Close Tab or Window ⌘W. "Open in New Tab" sits in the menus of Spaces, filter
-  lists, Home rows, view tabs and list or view bookmarks; ⌘-click on those opens a tab behind, ⇧⌘-click shows it.
+  lists, Home rows, view tabs and list or view bookmarks. Every in-app link opens in a new tab on ⌘-click (behind)
+  and ⇧⌘-click (shown): those, bookmarks of any kind, crumbs, related issues, the epic, issue keys in Jira's text,
+  the preview's Full view, inbox rows and the palette's lists ([ADR 0050](adr/0050-tabs-in-the-main-window.md)).
   An issue opens in its own tab, at its view with its Issue view shown, by a ⌘ double-click on its row or card
   (behind; ⇧⌘ shows it) or Issue → Open in New Tab ⇧⌘↩ (shown); the double-click's ⌘-clicks leave the picks as
   they were. Such a tab is named by the issue's key and title. ⇧⌘1–⇧⌘9 show the first to ninth tab.
@@ -629,7 +631,7 @@ view with its place intact).
 - Rich text is rendered by Rust from ADF ([ADR 0036](adr/0036-rich-text-renders-from-adf-not-renderedfields.md),
   [jira.md](jira.md#rich-text-adf)) and sanitized (`lib/jiraHtml.ts`,
   [ADR 0036](adr/0036-rich-text-renders-from-adf-not-renderedfields.md)): a `<site>/browse/<key>` link to an
-  issue Taskboard holds opens it in the Issue view, on top of the one shown (`issue_at_link`, `useOpenIssueHere`);
+  issue Taskboard holds opens it in the Issue view, on top of the one shown, or in a new tab on ⌘-click (`issue_at_link`, `useOpenIssueLink`);
   other links open in the browser, remote
   images and other attachments become chips, and only the renderer's `adf-*` class names and `jira-chip` survive.
   An image attached to the issue shows inline ([ADR 0042](adr/0042-inline-images-load-through-an-app-scheme.md),

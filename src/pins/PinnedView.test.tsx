@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,7 +9,8 @@ import { api } from "../api";
 import { MenuHost } from "@burrow/ui";
 import { createQueryClient } from "../queries/queryClient";
 import { resetStore, useStore } from "../state/store";
-import { nav } from "../test/nav";
+import { metaClick, metaShiftClick } from "../test/modifierClick";
+import { nav, tab, tabbedNav } from "../test/nav";
 import { commentTarget, issueTarget, listTarget, pinItem, pins, viewTarget } from "../test/pins";
 import { restoreDocumentVisibility, setDocumentVisibility } from "../test/visibility";
 import { PinnedView } from "./PinnedView";
@@ -183,6 +184,55 @@ describe("PinnedView", () => {
       await userEvent.click(await rowOf(/Sprint board/));
 
       expect(mocked.navGo).toHaveBeenCalledWith(21, 7);
+    });
+
+    describe("in a new tab", () => {
+      const HERE = { listId: 3, viewId: 0 };
+
+      it("opens an issue at the current view in a tab behind the shown one on ⌘-click", async () => {
+        mocked.navTabNew.mockResolvedValue(tabbedNav([tab(1, HERE), tab(5, HERE)], 1));
+        renderPinned();
+        await waitFor(() => expect(mocked.navCurrent).toHaveBeenCalled());
+
+        await metaClick(await rowOf(/Redesign the pricing page/));
+
+        await waitFor(() => expect(useStore.getState().parkedIssueViews).toEqual({ 5: { origin: HERE, stack: ["10042"] } }));
+        expect(mocked.navTabNew).toHaveBeenCalledWith(3, 0, false);
+        expect(mocked.navTabActivate).not.toHaveBeenCalled();
+        expect(useStore.getState().issueView).toBeNull();
+      });
+
+      it("shows the tab of an issue on ⇧⌘-click", async () => {
+        mocked.navTabNew.mockResolvedValue(tabbedNav([tab(1, HERE), tab(5, HERE)], 1));
+        renderPinned();
+        await waitFor(() => expect(mocked.navCurrent).toHaveBeenCalled());
+
+        await metaShiftClick(await rowOf(/Redesign the pricing page/));
+
+        await waitFor(() => expect(mocked.navTabActivate).toHaveBeenCalledWith(5));
+      });
+
+      it.each([
+        ["⌘", metaClick, false],
+        ["⇧⌘", metaShiftClick, true],
+      ])("opens a filter list in a tab on %s-click, shown: %s", async (_key, click, shown) => {
+        renderPinned();
+
+        await click(await rowOf(/My open issues/));
+
+        expect(mocked.navTabNew).toHaveBeenCalledWith(21, null, shown);
+        expect(mocked.navGo).not.toHaveBeenCalled();
+      });
+
+      it("opens a bookmarked view at its list and view in a tab behind the shown one on ⌘-click", async () => {
+        mocked.pinsList.mockResolvedValue(pins([pinItem({ target: viewTarget() })]));
+        renderPinned();
+
+        await metaClick(await rowOf(/Sprint board/));
+
+        expect(mocked.navTabNew).toHaveBeenCalledWith(21, 7, false);
+        expect(mocked.navGo).not.toHaveBeenCalled();
+      });
     });
   });
 

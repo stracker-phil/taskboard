@@ -10,6 +10,7 @@ import { PINS_KEY, usePins } from "../queries/pins";
 import { DropLine } from "../shell/Sidebar/DropLine";
 import { useDragReorder } from "../shell/Sidebar/useDragReorder";
 import { attempt } from "../state/requests";
+import { openTarget, type OpenTarget } from "../shell/openInTab";
 import { pinName, useOpenPin } from "./openPin";
 
 /** Rust words the time left ("3h left"); asking again every minute keeps it counting down. */
@@ -130,7 +131,7 @@ function withRemoved(pins: PinItem[], removed: Removed[]): PinItem[] {
 interface TableProps {
   label: string;
   pins: PinItem[];
-  onOpen: (pin: PinItem) => void;
+  onOpen: (pin: PinItem, target: OpenTarget) => void;
   /** Active pins can be unpinned; ended ones are grayed and show no time left. */
   onUnpin?: (pin: PinItem) => void;
   /** Pins just removed, still in their rows: grayed, no time left, no X. */
@@ -163,10 +164,10 @@ function PinTable({ label, pins, onOpen, onUnpin, removed, onMenu, reorder, rena
           role="row"
           tabIndex={0}
           data-issue-id={pin.target.kind === "issue" ? pin.target.id : undefined}
-          onClick={() => onOpen(pin)}
+          onClick={(e) => onOpen(pin, openTarget(e))}
           onContextMenu={onMenu ? (e) => onMenu(e, pin) : undefined}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && e.target === e.currentTarget) onOpen(pin);
+            if (e.key === "Enter" && e.target === e.currentTarget) onOpen(pin, "here");
           }}
         >
           <span className="pin-table__name" role="cell">

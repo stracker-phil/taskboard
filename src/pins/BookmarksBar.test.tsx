@@ -9,7 +9,7 @@ vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await impo
 import { api, type PinItem } from "../api";
 import { createQueryClient } from "../queries/queryClient";
 import { resetStore, useStore } from "../state/store";
-import { nav } from "../test/nav";
+import { nav, tab, tabbedNav } from "../test/nav";
 import { commentTarget, listTarget, pinItem, pins, viewTarget } from "../test/pins";
 import { sidebarTree } from "../test/spaces";
 import { listNode } from "../test/views";
@@ -134,14 +134,22 @@ describe("BookmarksBar", () => {
       expect(mocked.navTabNew).toHaveBeenCalledWith(21, 7, true);
     });
 
-    it("still opens an issue over the view on ⌘-click", async () => {
+    it.each([
+      ["⌘", { metaKey: true }, false],
+      ["⇧⌘", { metaKey: true, shiftKey: true }, true],
+    ])("opens an issue at the current view in a new tab on %s-click, shown: %s", async (_key, modifiers, shown) => {
+      const here = { listId: 11, viewId: 101 };
+      mocked.navTabNew.mockResolvedValue(tabbedNav([tab(1, here), tab(5, here)], 1));
       await renderBar();
+      await waitFor(() => expect(mocked.navCurrent).toHaveBeenCalled());
 
       await waitFor(() => {
-        fireEvent.click(bookmark("Redesign the pricing page"), { metaKey: true });
-        expect(useStore.getState().issueView).toEqual({ origin: { listId: 11, viewId: 101 }, stack: ["10042"] });
+        fireEvent.click(bookmark("Redesign the pricing page"), modifiers);
+        expect(useStore.getState().parkedIssueViews).toEqual({ 5: { origin: here, stack: ["10042"] } });
       });
-      expect(mocked.navTabNew).not.toHaveBeenCalled();
+      expect(mocked.navTabNew).toHaveBeenCalledWith(11, 101, false);
+      expect(useStore.getState().issueView).toBeNull();
+      expect(mocked.navTabActivate.mock.calls.length > 0).toBe(shown);
     });
 
     it.each([

@@ -9,7 +9,8 @@ import { api } from "../api";
 import { createQueryClient } from "../queries/queryClient";
 import { resetStore, useStore } from "../state/store";
 import { connectionView } from "../test/jira";
-import { nav } from "../test/nav";
+import { metaClick, metaShiftClick } from "../test/modifierClick";
+import { nav, tab, tabbedNav } from "../test/nav";
 import { JiraHtml } from "./JiraHtml";
 
 const mocked = vi.mocked(api, true);
@@ -96,6 +97,23 @@ describe("JiraHtml", () => {
 
       await vi.waitFor(() => expect(useStore.getState().issueView).toEqual({ origin: { listId: 11, viewId: 101 }, stack: ["10042"] }));
       expect(mocked.openUrl).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["⌘-click", metaClick, false],
+      ["⇧⌘-click", metaShiftClick, true],
+    ])("opens it in a new tab at the shown issue's origin on %s, the tab shown only for ⇧⌘", async (_name, click, shown) => {
+      const origin = { listId: 12, viewId: 102 };
+      mocked.navTabNew.mockResolvedValue(tabbedNav([tab(1, origin), tab(5, origin)], 1));
+      useStore.getState().openIssue("10001", origin);
+      renderHtml(LINK);
+
+      await click(screen.getByRole("link", { name: "NW-42" }));
+
+      await vi.waitFor(() => expect(useStore.getState().parkedIssueViews).toEqual({ 5: { origin, stack: ["10042"] } }));
+      expect(mocked.navTabNew).toHaveBeenCalledWith(12, 102, false);
+      expect(mocked.navTabActivate).toHaveBeenCalledTimes(shown ? 1 : 0);
+      expect(useStore.getState().issueView?.stack).toEqual(["10001"]);
     });
 
     it("opens the address in the browser when the core finds no such issue", async () => {

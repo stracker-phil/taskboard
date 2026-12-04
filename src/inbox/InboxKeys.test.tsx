@@ -12,11 +12,14 @@ import { onIssueKeys, type IssueKeyHandlers } from "../commands/issueKeys";
 import { createQueryClient } from "../queries/queryClient";
 import { resetStore, useStore } from "../state/store";
 import { inboxOf, inboxRow, THREE_ROWS } from "../test/inbox";
-import { nav } from "../test/nav";
+import { metaClick, metaShiftClick } from "../test/modifierClick";
+import { nav, tab, tabbedNav } from "../test/nav";
 import { InboxButton } from "./InboxButton";
 import { useInboxState } from "./inboxState";
 
 const mocked = vi.mocked(api, true);
+
+const HERE = { listId: 11, viewId: 101 };
 
 function Harness() {
   useCommandKeys();
@@ -179,15 +182,41 @@ describe("the open inbox's keys", () => {
       expect(mocked.inboxClose).toHaveBeenCalled();
     });
 
-    it("Mod+Enter asks for a new tab at this place, leaves this tab's Issue view alone and closes the inbox", async () => {
+    it("Mod+Enter opens the issue in a new tab at this place and shows it, leaves this tab's Issue view alone and closes the inbox", async () => {
+      mocked.navTabNew.mockResolvedValue(tabbedNav([tab(1, HERE), tab(5, HERE)], 1));
       await openInbox();
 
       await userEvent.keyboard("{Meta>}{Enter}{/Meta}");
 
-      await waitFor(() => expect(mocked.navTabNew).toHaveBeenCalledWith(11, 101, false));
+      await waitFor(() => expect(mocked.navTabActivate).toHaveBeenCalledWith(5));
+      expect(mocked.navTabNew).toHaveBeenCalledWith(11, 101, false);
+      expect(useStore.getState().parkedIssueViews).toEqual({ 5: { origin: HERE, stack: ["10042"] } });
       expect(useStore.getState().issueView).toBeNull();
       await waitFor(isClosed);
       expect(mocked.inboxClose).toHaveBeenCalled();
+    });
+
+    it("a ⌘-click on a row opens its issue in a tab behind the shown one without showing it", async () => {
+      mocked.navTabNew.mockResolvedValue(tabbedNav([tab(1, HERE), tab(5, HERE)], 1));
+      const dialog = await openInbox();
+
+      await metaClick(rowsOf(dialog)[2]);
+
+      await waitFor(() => expect(useStore.getState().parkedIssueViews).toEqual({ 5: { origin: HERE, stack: ["10044"] } }));
+      expect(mocked.navTabNew).toHaveBeenCalledWith(11, 101, false);
+      expect(mocked.navTabActivate).not.toHaveBeenCalled();
+      expect(useStore.getState().issueView).toBeNull();
+      await waitFor(isClosed);
+    });
+
+    it("a ⇧⌘-click on a row opens its issue in a new tab and shows it", async () => {
+      mocked.navTabNew.mockResolvedValue(tabbedNav([tab(1, HERE), tab(5, HERE)], 1));
+      const dialog = await openInbox();
+
+      await metaShiftClick(rowsOf(dialog)[2]);
+
+      await waitFor(() => expect(mocked.navTabActivate).toHaveBeenCalledWith(5));
+      expect(useStore.getState().parkedIssueViews).toEqual({ 5: { origin: HERE, stack: ["10044"] } });
     });
   });
 

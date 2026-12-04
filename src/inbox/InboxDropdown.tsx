@@ -3,9 +3,8 @@ import { isTopOverlay, useOverlay } from "@burrow/ui";
 import { api } from "../api";
 import { holdUnread } from "../issue/useSeenAfter";
 import { useNav } from "../queries/sidebar";
-import { useOpenIssueInTab } from "../shell/openInTab";
+import { type OpenTarget, useOpenIssue } from "../shell/openInTab";
 import { attempt } from "../state/requests";
-import { useStore } from "../state/store";
 import { InboxPreview } from "./InboxPreview";
 import { InboxRow } from "./InboxRow";
 import { onInboxKeys } from "./inboxKeys";
@@ -27,7 +26,7 @@ export function InboxDropdown({ bell, onClose }: Props) {
   useOverlay("popover", ref);
   const listRef = useRef<HTMLUListElement>(null);
   const { data: nav } = useNav();
-  const openInTab = useOpenIssueInTab();
+  const openIssue = useOpenIssue();
   const location = nav?.location ?? null;
 
   const index = Math.min(selected, rows.length - 1);
@@ -38,13 +37,11 @@ export function InboxDropdown({ bell, onClose }: Props) {
     void attempt(unreadNow ? api.issuesMarkSeen([id]) : api.issueMarkUnread(id), "Could not change the read state");
   };
   const markAllRead = () => void attempt(api.inboxMarkAllSeen(), "Could not mark the notifications as read");
-  const open = (at: number, inNewTab: boolean) => {
+  const open = (at: number, target: OpenTarget) => {
     const row = rows[at];
     if (!row || !location) return;
-    const origin = { listId: location.listId, viewId: location.viewId };
     onClose();
-    if (inNewTab) void openInTab(row.id, origin, true);
-    else useStore.getState().openIssue(row.id, origin);
+    openIssue(row.id, { listId: location.listId, viewId: location.viewId }, target);
   };
 
   useInboxKeys({
@@ -52,7 +49,7 @@ export function InboxDropdown({ bell, onClose }: Props) {
       if (rows.length > 0) select(Math.max(0, Math.min(rows.length - 1, selected + step)));
     },
     toggleRead: () => current && toggleRead(current.id, current.unread),
-    open: (inNewTab) => open(index, inNewTab),
+    open: (inNewTab) => open(index, inNewTab ? "shownTab" : "here"),
     markAllRead,
     togglePreview: () => setPreviewing(!previewing),
     close: () => (previewing ? setPreviewing(false) : onClose()),
@@ -78,7 +75,7 @@ export function InboxDropdown({ bell, onClose }: Props) {
       ) : (
         <ul ref={listRef} className="inbox__rows scroller" aria-label="Unread issues">
           {rows.map((row, at) => (
-            <InboxRow key={row.id} row={row} selected={at === index} onHover={() => select(at)} onOpen={(inNewTab) => open(at, inNewTab)} />
+            <InboxRow key={row.id} row={row} selected={at === index} onHover={() => select(at)} onOpen={(target) => open(at, target)} />
           ))}
         </ul>
       )}

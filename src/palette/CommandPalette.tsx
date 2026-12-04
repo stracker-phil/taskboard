@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-quer
 import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
 import { api, type IssueHit, type Nav } from "../api";
 import { NAV_KEY, useNav, useNavGo, useSidebar } from "../queries/sidebar";
+import { openTarget, type OpenTarget, useOpenPlace } from "../shell/openInTab";
 import { runBusCommand } from "../state/requests";
 import { useStore } from "../state/store";
 import { useIssueActions } from "../views/list/useIssueActions";
@@ -68,6 +69,7 @@ function PaletteSheet({ initialText }: { initialText: string }) {
   const client = useQueryClient();
   const go = useNavGo();
   const actions = useIssueActions();
+  const openPlace = useOpenPlace();
 
   const { prefix, query } = parsePrefix(text);
   const mode = prefix?.mode ?? null;
@@ -165,15 +167,16 @@ function PaletteSheet({ initialText }: { initialText: string }) {
   const remember = () => {
     if (query && mode !== "commands") void api.searchRemember(query).then((list) => client.setQueryData(RECENT_SEARCHES_KEY, list), () => {});
   };
-  const run = async (item: Item) => {
+  // A list, a view or a saved search opens where the click says (ADR 0050); an issue's ⌘ means Jira.
+  const run = async (item: Item, target: OpenTarget) => {
     if (item.kind === "prefix") return setText(item.prefix.char);
     if (item.kind === "recent") return setText(item.text);
     if (item.kind === "issue" || item.kind === "list" || item.kind === "view") remember();
     if (item.kind === "issue") return openIssue(item.hit);
     dismiss();
-    if (item.kind === "list") return go(item.hit.id);
-    if (item.kind === "view") return go(item.hit.list.id, item.hit.viewId);
-    if (item.kind === "saved") return go(item.saved.listId);
+    if (item.kind === "list") return openPlace(item.hit.id, null, target);
+    if (item.kind === "view") return openPlace(item.hit.list.id, item.hit.viewId, target);
+    if (item.kind === "saved") return openPlace(item.saved.listId, null, target);
     return item.command.run();
   };
 
@@ -182,7 +185,7 @@ function PaletteSheet({ initialText }: { initialText: string }) {
     if (!item) return;
     if (event.metaKey && item.kind === "issue") return toJira(item.hit);
     if (event.altKey && item.kind === "saved") return setText(item.saved.text);
-    void run(item);
+    void run(item, openTarget(event));
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLElement>, row: PaletteRow | null) => {

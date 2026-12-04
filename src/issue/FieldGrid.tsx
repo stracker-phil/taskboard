@@ -1,6 +1,7 @@
 import { CircleDot, Flag, RotateCw, Tag, User, UserPen, Zap, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Cell, IssueDetail } from "../api";
+import { openTarget, type OpenTarget } from "../shell/openInTab";
 import { Avatar } from "../components/issue/Avatar";
 import { PriorityFlag } from "../components/issue/PriorityFlag";
 import { PriorityMenuButton } from "../writes/PriorityMenuButton";
@@ -35,7 +36,7 @@ function CellValue({ cell }: { cell: Cell | null }) {
 
 /** Status, Assignee, Reporter, Epic, Release, Priority, Sprint and the custom fields the owner shows. The epic chip opens
  *  the epic in this view. */
-export function FieldGrid({ issue, onOpenEpic }: { issue: IssueDetail; onOpenEpic: (id: string) => void }) {
+export function FieldGrid({ issue, onOpenEpic }: { issue: IssueDetail; onOpenEpic: (id: string, target: OpenTarget) => void }) {
   return (
     <dl className="field-grid">
       <Field icon={CircleDot} label="Status">
@@ -66,7 +67,7 @@ export function FieldGrid({ issue, onOpenEpic }: { issue: IssueDetail; onOpenEpi
       {!issue.isEpic && (
         <Field icon={Zap} label="Epic">
           {issue.epic ? (
-            <button type="button" className={`epic-chip epic-chip--detail epic-chip--${issue.epic.color}`} onClick={() => onOpenEpic(issue.epic!.id)}>
+            <button type="button" className={`epic-chip epic-chip--detail epic-chip--${issue.epic.color}`} onClick={(e) => onOpenEpic(issue.epic!.id, openTarget(e))}>
               <Zap size={12} strokeWidth={2.4} aria-hidden="true" />
               <span className="epic-chip__name">{issue.epic.name}</span>
             </button>

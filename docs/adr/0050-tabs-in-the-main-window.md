@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted (2026-11-02). Owner's request. The tab strip is a top bar beside the bookmarks bar
+Accepted (2026-11-02), updated 2026-12-04: ⌘-click opens every in-app link in a new tab, not only sidebar rows,
+view tabs and bookmarks. Owner's request. The tab strip is a top bar beside the bookmarks bar
 ([ADR 0047](0047-the-bookmarks-bar-is-an-opt-in-top-bar.md)), shown only while two or more tabs are open.
 
 ## Context
@@ -25,8 +26,24 @@ Unread's read-here follow it.
   view tabs'), ⌘⌥T Reopen Closed Tab, all in the Go menu. ⌘W closes the active tab while there are more than one,
   else hides the window ([ADR 0016](0016-closing-the-window-keeps-the-app-running.md)).
 - **Opening:** "Open in New Tab" in the menus of Spaces, filter lists, Home rows, view tabs and list or view
-  bookmarks; ⌘-click on them opens the tab behind the shown one, ⌘⇧-click shows it. ⌘-click on rows and cards
-  keeps picking issues.
+  bookmarks.
+- **One rule for every in-app link:** a ⌘-click opens it in a new tab behind the shown one, ⇧⌘-click opens the tab
+  and shows it, a plain click opens it in place; a ⌘-click never also runs the plain action. One function answers
+  it (`shell/openInTab.ts` `openTarget`), and the openers take its answer (`useOpenPlace`, `useOpenInTab`,
+  `useOpenIssue`, `useOpenIssueLink`). An issue's tab opens at the view it would have opened over, its Issue view
+  shown. The links it covers:
+  - sidebar: Space rows, filter lists, Home rows;
+  - view tabs; the bookmarks bar and the Bookmarks page (lists, views, issues and comments);
+  - the header's Space crumb, the Issue view's Space and view crumbs;
+  - in the Issue view: linked issues, child issues and subtasks, the epic, "Open as list view" (the epic's
+    narrowing is the view's, so it shows in both tabs);
+  - issue keys and issue links inside Jira's text: descriptions, comments and rich fields, in the Issue view, the
+    preview and the ⌥-hover card;
+  - the preview's Full view and All activity;
+  - an inbox row (⌘↩ stays: a new tab, shown);
+  - the palette's lists, views and saved searches (an issue's ⌘-click and ⌘↩ stay Open in Jira).
+  ⌘-click on rows and cards keeps picking issues; a ⌘ double-click opens the issue in a tab (behind; ⇧⌘ shows
+  it). Middle-click is not a link click: on a tab it closes it, elsewhere it does nothing.
 
 ## Consequences
 

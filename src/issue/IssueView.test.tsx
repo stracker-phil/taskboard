@@ -14,6 +14,8 @@ import type { IssueOrigin } from "../state/slices/issueView";
 import { narrowingKey } from "../state/slices/narrowing";
 import { resetStore, useStore } from "../state/store";
 import { emulateContentEditable } from "../test/contentEditable";
+import { metaClick, metaShiftClick } from "../test/modifierClick";
+import { tab, tabbedNav } from "../test/nav";
 import { attachment, commentItem, groupOf, issueDetail, related, relatedIssue, row, SAM, viewData } from "../test/issues";
 import { connectionView } from "../test/jira";
 import { pinItem, pins } from "../test/pins";
@@ -1430,6 +1432,80 @@ describe("IssueView", () => {
       const command = keyCommand(key);
 
       expect(command?.id).toBe(id);
+    });
+  });
+
+  describe("opening links in a new tab", () => {
+    const children = { open: [relatedIssue({ id: "10052", key: "NW-1052", summary: "Saved addresses" })], done: [] };
+    const link = { relation: "blocks", issue: relatedIssue() };
+
+    beforeEach(() => {
+      mocked.navTabNew.mockResolvedValue(tabbedNav([tab(1, ORIGIN), tab(5, ORIGIN)], 1));
+    });
+
+    it.each([
+      ["a linked issue", "10042", async () => within(await screen.findByRole("region", { name: "Links" })).getByRole("button", { name: /NW-1051/ }), "10051"],
+      ["a child issue", "10001", async () => screen.findByRole("button", { name: /NW-1052/ }), "10052"],
+      ["the epic chip", "10042", async () => screen.findByRole("button", { name: "Checkout" }), "10001"],
+    ] as const)("opens %s in a tab behind the shown one on ⌘-click and keeps the Issue view as it was", async (_name, id, find, opened) => {
+      mocked.issueRelated.mockResolvedValue(related({ links: [link], children }));
+      renderIssue(id);
+
+      await metaClick(await find());
+
+      await waitFor(() => expect(useStore.getState().parkedIssueViews).toEqual({ 5: { origin: ORIGIN, stack: [opened] } }));
+      expect(mocked.navTabNew).toHaveBeenCalledWith(11, 101, false);
+      expect(mocked.navTabActivate).not.toHaveBeenCalled();
+      expect(stack()).toEqual([id]);
+    });
+
+    it("shows the new tab on ⇧⌘-click of a linked issue", async () => {
+      mocked.issueRelated.mockResolvedValue(related({ links: [link] }));
+      renderIssue();
+
+      await metaShiftClick(within(await screen.findByRole("region", { name: "Links" })).getByRole("button", { name: /NW-1051/ }));
+
+      await waitFor(() => expect(mocked.navTabActivate).toHaveBeenCalledWith(5));
+      expect(stack()).toEqual(["10042"]);
+    });
+
+    it("opens the epic's issues as a list view in a tab behind the shown one on ⌘-click of Open as list view", async () => {
+      mocked.issueRelated.mockResolvedValue(related({ children }));
+      renderIssue("10001");
+
+      await metaClick(await screen.findByRole("button", { name: "Open as list view" }));
+
+      expect(mocked.navTabNew).toHaveBeenCalledWith(11, 101, false);
+      expect(useStore.getState().narrowings[narrowingKey(11, 101)]).toMatchObject({ epic: "10001" });
+      expect(stack()).toEqual(["10001"]);
+    });
+
+    it("shows the list view tab on ⇧⌘-click of Open as list view", async () => {
+      mocked.issueRelated.mockResolvedValue(related({ children }));
+      renderIssue("10001");
+
+      await metaShiftClick(await screen.findByRole("button", { name: "Open as list view" }));
+
+      expect(mocked.navTabNew).toHaveBeenCalledWith(11, 101, true);
+      expect(stack()).toEqual(["10001"]);
+    });
+
+    it.each([
+      ["Space", "Website relaunch", null],
+      ["view", "List", 101],
+    ] as const)("opens the %s crumb in a tab behind the shown one on ⌘-click and in a shown tab on ⇧⌘-click", async (_name, crumb, viewId) => {
+      renderIssue();
+      const button = await within(screen.getByRole("navigation", { name: "Breadcrumb" })).findByRole("button", { name: crumb });
+
+      await metaClick(button);
+      await metaShiftClick(button);
+
+      expect(mocked.navTabNew.mock.calls).toEqual([
+        [11, viewId, false],
+        [11, viewId, true],
+      ]);
+      expect(mocked.navGo).not.toHaveBeenCalled();
+      expect(stack()).toEqual(["10042"]);
     });
   });
 

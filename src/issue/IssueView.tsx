@@ -8,9 +8,10 @@ import { onIssueKeys } from "../commands/issueKeys";
 import { SpaceTile } from "../components/SpaceTile";
 import { hasContent } from "../lib/jiraHtml";
 import { prefetchIssue, refreshIssueExtras, useExtrasWhenStored, useIssue, useIssueRelated } from "../queries/issues";
-import { useNavGo, useSidebar, useViews } from "../queries/sidebar";
+import { useSidebar, useViews } from "../queries/sidebar";
 import { useRequestNarrowing, useViewRows } from "../queries/views";
 import { findLevel, spaceOf } from "../shell/levels";
+import { openTarget, type OpenTarget, useOpenIssueLink, useOpenPlace } from "../shell/openInTab";
 import { narrowingKey } from "../state/slices/narrowing";
 import type { IssueOrigin } from "../state/slices/issueView";
 import { attempt } from "../state/requests";
@@ -113,14 +114,14 @@ function IssueHeader({
   const originName = level?.kind === "list" || level?.kind === "home" ? level.node.name : views?.find((v) => v.id === origin.viewId)?.name;
   const showIssue = useStore((s) => s.showIssue);
   const actions = useIssueActions();
-  const go = useNavGo();
+  const openPlace = useOpenPlace();
   const { title } = useShortcuts();
   return (
     <header className="issue-header">
       <nav className="issue-header__crumbs" aria-label="Breadcrumb">
         {space && (
           <>
-            <button type="button" className="issue-header__crumb" onClick={() => void go(space.listId)}>
+            <button type="button" className="issue-header__crumb" onClick={(e) => openPlace(space.listId, null, openTarget(e))}>
               <SpaceTile space={space} size={20} />
               <span>{space.name}</span>
             </button>
@@ -129,7 +130,7 @@ function IssueHeader({
         )}
         {originName && (
           <>
-            <button type="button" className="issue-header__crumb" onClick={() => void go(origin.listId, origin.viewId)}>
+            <button type="button" className="issue-header__crumb" onClick={(e) => openPlace(origin.listId, origin.viewId, openTarget(e))}>
               <span>{originName}</span>
             </button>
             <span className="issue-header__sep">/</span>
@@ -160,7 +161,8 @@ function IssueHeader({
 }
 
 function IssueMain({ issue, origin }: { issue: IssueDetail; origin: IssueOrigin }) {
-  const openRelated = useStore((s) => s.openRelated);
+  const openRelated = useOpenIssueLink();
+  const openPlace = useOpenPlace();
   const setNarrowing = useStore((s) => s.setNarrowing);
   const closeIssue = useStore((s) => s.closeIssue);
   const { data: related } = useIssueRelated(issue.id);
@@ -168,10 +170,12 @@ function IssueMain({ issue, origin }: { issue: IssueDetail; origin: IssueOrigin 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
   }, [issue.id]);
-  // The epic's issues in the view it came from, narrowed like the Me chip: shown in the toolbar, never saved.
-  const openAsList = () => {
+  // The epic's issues in the view it came from, narrowed like the Me chip: shown in the toolbar, never saved. The
+  // narrowing is the view's, so a new tab on that view shows it too.
+  const openAsList = (target: OpenTarget) => {
     setNarrowing(narrowingKey(origin.listId, origin.viewId), { epic: issue.id });
-    closeIssue();
+    if (target === "here") closeIssue();
+    else openPlace(origin.listId, origin.viewId, target);
   };
   const comments = issue.commentCount === 1 ? "1 comment" : `${issue.commentCount} comments`;
   const files = issue.attachments.length;

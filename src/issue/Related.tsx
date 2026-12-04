@@ -1,15 +1,16 @@
 import { ChevronRight } from "lucide-react";
 import { CopyKey } from "../components/issue/CopyKey";
 import { useState } from "react";
+import { openTarget, type OpenTarget } from "../shell/openInTab";
 import type { IssueLink, Related as RelatedData, RelatedIssue } from "../api";
 import { Avatar } from "../components/issue/Avatar";
 import { StatusSquare } from "../components/issue/StatusSquare";
 import { AddIssueLink, useIssueLinkFormOpen } from "../writes/AddIssueLink";
 import { useJiraChange } from "../writes/useJiraChanges";
 
-/** "Blocks NW-1051 …": the issue's links; a cached linked issue opens in this view. The "Link issue" form grows open
- *  under them, so the section also shows without links while it is open. */
-export function Links({ issueId, issueKey, links, onOpen }: { issueId: string; issueKey: string; links: IssueLink[]; onOpen: (id: string) => void }) {
+/** "Blocks NW-1051 …": the issue's links; a cached linked issue opens in this view or a new tab. The "Link issue"
+ *  form grows open under them, so the section also shows without links while it is open. */
+export function Links({ issueId, issueKey, links, onOpen }: { issueId: string; issueKey: string; links: IssueLink[]; onOpen: (id: string, target: OpenTarget) => void }) {
   const adding = useJiraChange("linkIssues");
   const formOpen = useIssueLinkFormOpen(issueId);
   if (links.length === 0 && !(adding && formOpen)) return null;
@@ -26,7 +27,7 @@ export function Links({ issueId, issueKey, links, onOpen }: { issueId: string; i
   );
 }
 
-function IssueButton({ issue, onOpen, compact = false }: { issue: RelatedIssue; onOpen: (id: string) => void; compact?: boolean }) {
+function IssueButton({ issue, onOpen, compact = false }: { issue: RelatedIssue; onOpen: (id: string, target: OpenTarget) => void; compact?: boolean }) {
   const id = issue.id;
   return (
     <button
@@ -34,7 +35,7 @@ function IssueButton({ issue, onOpen, compact = false }: { issue: RelatedIssue; 
       className={["related-issue", compact && "related-issue--compact", issue.changed && "related-issue--changed"].filter(Boolean).join(" ")}
       disabled={id === null}
       data-issue-id={id ?? undefined}
-      onClick={() => id && onOpen(id)}
+      onClick={(e) => id && onOpen(id, openTarget(e))}
     >
       <StatusSquare style={issue.style} />
       <CopyKey className="related-issue__key" issueKey={issue.key} />
@@ -55,8 +56,8 @@ export function Children({
 }: {
   related: RelatedData;
   isEpic: boolean;
-  onOpen: (id: string) => void;
-  onOpenAsList: () => void;
+  onOpen: (id: string, target: OpenTarget) => void;
+  onOpenAsList: (target: OpenTarget) => void;
 }) {
   const [showDone, setShowDone] = useState(false);
   const { open, done } = related.children;
@@ -70,7 +71,7 @@ export function Children({
         <span className="children__count">{count}</span>
         <span className="children__spacer" />
         {isEpic && (
-          <button type="button" className="panel-btn panel-btn--small" onClick={onOpenAsList}>
+          <button type="button" className="panel-btn panel-btn--small" onClick={(e) => onOpenAsList(openTarget(e))}>
             Open as list view
           </button>
         )}
