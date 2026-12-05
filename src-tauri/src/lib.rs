@@ -60,7 +60,6 @@ use std::path::PathBuf;
 
 use crate::cli::{CliOutcome, CliRequest};
 use crate::ipc::IpcMessage;
-use crate::state::AppState;
 use crate::store::json_file::create_private_dir;
 
 /// The bundle identifier and config folder name; the debug build's own keeps its data apart (ADR 0011).
@@ -135,10 +134,8 @@ pub fn run() {
     };
 
     let instance_lock = instance::forward_or_lock(&config_dir, &socket, &message);
-    let state = AppState::open(&config_dir)
-        .unwrap_or_else(|e| fail(&format!("Taskboard can't open its data: {e}")));
     app::start(
-        state,
+        config_dir,
         &socket,
         instance_lock,
         message,

@@ -1,7 +1,7 @@
 //! The Tauri app: managed state, plugins, window and menu events, setup and the run loop.
 
 use std::os::unix::net::UnixListener;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use burrow_core::instance::InstanceLock;
@@ -25,9 +25,10 @@ use crate::sync::schedule::{Focus, start_schedule};
 use crate::sync::{Job, SyncContext, SyncEngine, SyncEvent};
 use crate::{bus, menu, remote, window};
 
-/// `instance_lock` is held until the app ends; it lets the app take over the socket.
+/// `instance_lock` is held until the app ends; it lets the app take over the socket. The state opens once
+/// the logger runs, so what its stores say while opening reaches the log.
 pub fn start(
-    state: AppState,
+    config_dir: PathBuf,
     socket: &Path,
     instance_lock: InstanceLock,
     initial: IpcMessage,
@@ -36,11 +37,17 @@ pub fn start(
 ) {
     let listener = listen(socket, &instance_lock);
     tauri::Builder::default()
-        .manage(state)
         .manage(commands_bus())
         .plugin(burrow_tauri::log::private_log_dir())
         .plugin(burrow_tauri::log::log_plugin())
         .plugin(burrow_tauri::log::init_logging(log_level.into()))
+        .plugin(burrow_tauri::log::after_logging(move |app| {
+            let state = AppState::open(&config_dir).inspect_err(|e| {
+                log::error!("Taskboard can't open its data: {:?}", e.kind());
+            })?;
+            app.manage(state);
+            Ok(())
+        }))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(burrow_tauri::navigation::guard())
@@ -106,7 +113,10 @@ pub fn start(
         })
         .invoke_handler(handlers())
         .build(tauri::generate_context!())
-        .expect("error while building tauri application")
+        .unwrap_or_else(|e| {
+            eprintln!("Taskboard can't start: {e}");
+            std::process::exit(2);
+        })
         .run(|app, event| match event {
             // Hiding the last window must not end the app; only Quit does (with an exit code).
             RunEvent::ExitRequested {

@@ -67,6 +67,9 @@ These rules hold everywhere in the code. Keep them when you change things.
   starting or quitting waits up to `ipc::TIMEOUT` (5 s). The socket serves at most 32 clients at once and drops
   the rest; a line that is no known message is answered with `IpcError::unknown_request()` and logged by serde's
   error class only, never its text.
+- **State opens once the log runs.** `app.rs` registers Burrow's `log::after_logging` right after the log
+  plugins and opens `AppState` there, so a store that moves a broken file aside, or a database that fails, says
+  so in the log; a failure ends the launch with "Taskboard can't start" on stderr.
 - **Launch requests wait for the page.** `launch.rs` sends each `LaunchEvent` through Burrow's `LaunchQueue`:
   held until the page's `launch` listener is in place and it calls `launch_listen`, then emitted to the main
   window in the order sent; later ones go straight through. A page that starts loading again (`on_page_load`
@@ -123,7 +126,7 @@ Target layout; folders appear with the code that needs them.
 ```
 src-tauri/
   src/main.rs lib.rs         entry; identity (IDENTIFIER, APP_NAME, LINK_SCHEME), argv, then app::start
-  src/app.rs handlers.rs     Tauri builder (the log plugins and navigation guard from Burrow); every registered
+  src/app.rs handlers.rs     Tauri builder (the log plugins, `AppState` opened after them, the navigation guard); every registered
                              command (the install list)
   src/commands.rs launch.rs  settings, key bindings, UI state, links, logs; launch events held for the page
                              (Burrow's `launch`)
