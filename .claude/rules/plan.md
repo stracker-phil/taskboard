@@ -13,6 +13,9 @@ what was done is in git, what stays true about the app is in `docs/` and the ADR
   and leaves what the next step needs in that step's file, so any session can pick it up.
 - `review.md`: what the owner should see at the end, one line each: open questions, decisions taken on
   their behalf, what was checked by tests only, catalog candidates.
+- `hand-checks.md`: what to check by hand in the running app before the last step (both appearance modes,
+  hover and pressed states, native menus, release-only paths, links, a covered window); every adoption,
+  upgrade or alignment plan starts it from the family template, and a checked line is deleted.
 - `input/`: material from the owner that pending steps work from (a spec, mockups, screenshots).
 
 ## Keeping it small

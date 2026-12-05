@@ -49,7 +49,8 @@ Document by file and symbol, never by line number.
 ## Architecture
 - Rust owns all logic; React only renders (ADR 0001). Only `api.ts` files call `invoke`/`listen` (ADR 0002).
 - Errors cross the boundary as `{ kind, message }` (ADR 0003). IPC types are generated with ts-rs (ADR 0004).
-- Commands live in a Rust bus; menus, shortcuts, palette, CLI and links run them by id (ADR 0012).
+- Commands live in a Rust bus; menus, shortcuts, palette and CLI run them by id, links only the ones that
+  navigate (ADR 0012, `.claude/rules/robustness.md` → Outside).
 - The CLI is the same binary and asks the running app over a Unix socket (ADR 0008).
 - No color literal outside `src/styles/palettes/` (ADR 0007); the look is native (ADR 0017, `docs/ux.md`).
 - Debug builds: `Taskboard (Debug)`, `com.philippstracker.taskboard.debug`, own data and socket, demo seed,

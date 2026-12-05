@@ -3,6 +3,7 @@
 ## Status
 
 Accepted (2026-10-28). Combines Daybook ADRs 0014 and 0030 with TimeTracker's demo seed.
+Amended (2026-12-05): `scripts/app-pids.sh` keeps its own way of telling the app from a CLI call (below).
 
 ## Context
 
@@ -21,7 +22,17 @@ screenshots and manual tests must never show real data.
   from `test_support/` (ADR 0006).
 - Only release builds register global shortcuts, a login item and the `taskboard` command; the debug build is
   run by path (`scripts/dev/launch.sh`) and never installed.
+- `scripts/app-pids.sh` finds the app as its binary with no arguments or only the app's own options
+  (`--hidden`, `--log-level <level>`); `scripts/dev/launch.sh` takes flags only. Taskboard's app takes no
+  positional argument, so every word that isn't an option is a CLI subcommand and never the app.
 - Dev hooks (`dev.rs`, JavaScript eval over the socket, `window.taskboard`) compile into debug builds only.
+
+## Rejected
+
+- The family template's `app-pids.sh` (2026-12-05): any arguments are the app except a list of CLI client
+  subcommands. It suits an app that starts with an argument (`show <day>`); for Taskboard, with its many
+  subcommands and none of them the app, the list would have to follow every new subcommand, while the
+  options list is exact.
 
 ## Consequences
 
