@@ -5,6 +5,12 @@ the agent to the rules in `.claude/rules/` and to these docs. The `ship-step` sk
 subagents in `.claude/agents/` write the tests, run the suites and review changed files. This page lists what
 such changes touch. Keep it current: every new name-, path- or platform-specific place gets a row here.
 
+## Family catalog
+
+Last aligned with the catalog: 2026-12-05. The next adoption or upgrade checks each entry of the catalog's
+`references/log.md` (the `burrow` plugin's `app-blueprint` skill) after this date and moves the date forward
+when its plan is done.
+
 ## Identity
 
 The app's name and ids live in a few places. Change them together. Debug builds are a second app with their

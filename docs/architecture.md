@@ -28,8 +28,9 @@ These rules hold everywhere in the code. Keep them when you change things.
 8. **One write path into the data.** Every change goes through the data layer's one write function, which
    validates, saves and announces it as an event. No other code writes the data. There is no undo: reversing a
    change to Jira is a second change ([writes.md](writes.md#outcome)).
-9. **Commands live in Rust** ([ADR 0012](adr/0012-commands-live-in-rust.md)). Menus, shortcuts, the palette,
-   the CLI and links run commands of one bus by id.
+9. **Commands live in Rust** ([ADR 0012](adr/0012-commands-live-in-rust.md)). Menus, shortcuts, the palette
+   and the CLI run commands of one bus by id; links run only the ones that navigate or prefill
+   (`.claude/rules/robustness.md` → Outside).
 10. **Small feature modules** ([ADR 0014](adr/0014-small-feature-modules.md)): by feature, pure cores, ports
     only where a swap is real, files under ~400 lines.
 11. **Debug is a separate app on demo data** ([ADR 0011](adr/0011-debug-build-is-a-separate-app-with-demo-data.md));

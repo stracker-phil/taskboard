@@ -33,6 +33,8 @@ The owner's rule (2026-10-30), for every control, list and popover:
   that changes its width (the Me chip). Buttons that only sometimes apply keep their slot, invisible, so their
   neighbors don't move (Settings → Shortcuts). New controls appear where the row has free room, not where they
   push others aside (Revert and Save View in the toolbar's middle).
+- **Hovering never moves anything.** Hover changes color only, never layout, scroll position or order; a
+  list that is its own scroller keeps its rows still when hovered after a scroll (`useListGlide`).
 - **Nothing jumps; things move.** A control that appears fades in, and controls that change position glide to
   the new one (`useGlide` from @burrow/ui: the toolbar, the view tabs, the Board's columns; `useListGlide` for rows that move to another
   section, e.g. Settings → Statuses). Rows that grow or

@@ -9,7 +9,7 @@ stay out of the main context ([`.claude/rules/testing.md`](../.claude/rules/test
 | Command | Runs |
 |---|---|
 | `bun run test` | Vitest UI tests (`test:ui`), then the Rust tests (`test:rust`) |
-| `cargo test --manifest-path src-tauri/Cargo.toml -- --ignored` | the slow `#[ignore]` tests on temp folders or a temp database; the `ci` agent's integration suite |
+| `cargo test --manifest-path src-tauri/Cargo.toml -- --ignored` | the slow `#[ignore]` tests on temp folders (the app's stores and database in a temp folder); the `ci` agent's integration suite |
 | `bun run lint` | regenerates the IPC types and fails when `src/api/types.gen.ts` changed, then `tsc --noEmit`, `eslint .` (type-checked `typescript-eslint`, `react-hooks`) and `cargo clippy --lib --bins -- -D warnings` (production code only) |
 | `cargo fmt --manifest-path src-tauri/Cargo.toml` | Rust formatting (run before lint) |
 
