@@ -46,9 +46,7 @@
 .text-filter input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 13px; }
 .text-filter__status { flex: none; min-width: 34px; color: var(--text-faint); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
 
-/* Taskboard's parts of @burrow/ui's popovers. One that scrolls as a whole (the mention list): its scroller class
-   wins over Burrow's clipping. */
-.popover.scroller { overflow: auto; }
+/* Taskboard's parts of @burrow/ui's popovers. */
 .popover__meta { font-size: 12px; color: var(--text-muted); }
 .popover__caps { padding: 8px 8px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); }
 .popover__caps--spaced { padding-top: 10px; }
