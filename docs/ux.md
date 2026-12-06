@@ -651,8 +651,9 @@ view with its place intact).
 
 **Remember my place:** each view keeps its opened and closed groups, scroll position and selected row (List and
 Table, `views/list/useRowsPlace.ts`; the Board keeps its current card and scrolls back to it;
-the scroll is written a moment after scrolling stops and on leaving, `views/useRememberedScroll.ts`;
-`state/slices/places.ts`, saved by Rust in `places.json` a moment after the last change, at most 200
+the scroll is written a moment after scrolling stops, every second while it goes on, and on leaving,
+`views/useRememberedScroll.ts`; `state/slices/places.ts`, saved by Rust in `places.json` a moment after the
+last change and every two seconds during steady changes, at most 200
 views), also across restarts. The Me chip is saved with the view and the text filter is never saved
 ([below](#toolbar)); while the Issue view, the preview or the Peek is open over a view, its drafts and text stay.
 The open preview is kept only across a restart and a switch between app tabs: going to another place in the

@@ -137,6 +137,36 @@ describe("updatePlace", () => {
     expect(mocked.placeSet).toHaveBeenCalledWith(11, 101, { ...EMPTY_PLACE, scrollTop: 20, selectedId: "10042" });
   });
 
+  it("saves the latest place within 2s of the first unsaved change while changes keep coming", async () => {
+    const update = useStore.getState().updatePlace;
+    for (let i = 1; i <= 9; i++) {
+      update(11, 101, { scrollTop: i * 10 });
+      await vi.advanceTimersByTimeAsync(200);
+    }
+    expect(mocked.placeSet).not.toHaveBeenCalled();
+
+    update(11, 101, { scrollTop: 100 });
+    await vi.advanceTimersByTimeAsync(200);
+
+    expect(mocked.placeSet).toHaveBeenCalledWith(11, 101, { ...EMPTY_PLACE, scrollTop: 100 });
+  });
+
+  it("saves again after the next quiet period once steady changes were saved", async () => {
+    const update = useStore.getState().updatePlace;
+    for (let i = 1; i <= 10; i++) {
+      update(11, 101, { scrollTop: i * 10 });
+      await vi.advanceTimersByTimeAsync(200);
+    }
+    const saved = { ...EMPTY_PLACE, scrollTop: 999 };
+
+    update(11, 101, { scrollTop: 999 });
+    await vi.advanceTimersByTimeAsync(299);
+    expect(mocked.placeSet).not.toHaveBeenCalledWith(11, 101, saved);
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(mocked.placeSet).toHaveBeenCalledWith(11, 101, saved);
+  });
+
   it("saves each view's place on its own", async () => {
     useStore.getState().updatePlace(11, 101, { scrollTop: 10 });
     useStore.getState().updatePlace(11, 102, { scrollTop: 20 });
