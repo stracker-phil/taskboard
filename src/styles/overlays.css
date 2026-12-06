@@ -2,7 +2,7 @@
 /* A Space's settings over the main window: the Settings window's page in a wide sheet that scrolls inside. */
 .space-sheet {
   --sheet-width: 640px;
-  height: min(760px, 100%); gap: 0; padding: 0; overflow: hidden;
+  height: min(760px, 100%); overflow: hidden;
   background: var(--settings-bg); color: var(--settings-text);
 }
 .space-sheet .settings__pane { min-height: 0; border-radius: inherit; }

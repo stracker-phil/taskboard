@@ -12,7 +12,7 @@ export function SpaceSheet() {
   const space = tree?.spaces.find((s) => s.projectId === projectId);
   if (!space) return null;
   return (
-    <Modal onClose={() => close(null)} labelledBy="space-sheet-title" className="space-sheet">
+    <Modal onClose={() => close(null)} labelledBy="space-sheet-title" variant="panel" className="space-sheet">
       <div className="settings__pane">
         <header className="space-sheet__head">
           <h2 id="space-sheet-title" className="settings__title">
