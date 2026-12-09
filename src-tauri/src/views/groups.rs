@@ -55,6 +55,9 @@ pub struct Facts {
     pub project_id: String,
     pub assignee_id: Option<String>,
     pub release_id: Option<String>,
+    pub sprint_id: Option<String>,
+    /// `active`, `future` or `closed`, as Jira names it.
+    pub sprint_state: Option<String>,
     pub due_date: Option<NaiveDate>,
     pub updated_at: String,
     pub created_at: String,
@@ -188,6 +191,15 @@ fn slot_of(row: &Row, facts: &Facts, by: GroupBy, lookup: &Lookup) -> (Order, Gr
             },
             None => last("", "No release"),
         },
+        GroupBy::Sprint => match (&facts.sprint_id, &row.sprint) {
+            (Some(id), Some(name)) => {
+                let state = facts.sprint_state.as_deref();
+                let (order, mut group) = slot(id, name, None, sprint_order(id, state));
+                group.collapsed_by_default = state == Some("closed");
+                (order, group)
+            }
+            _ => last("", "No sprint"),
+        },
         GroupBy::Priority => match &row.priority {
             Some(priority) => slot(
                 &priority.name,
@@ -209,6 +221,17 @@ fn slot_of(row: &Row, facts: &Facts, by: GroupBy, lookup: &Lookup) -> (Order, Gr
             )
         }
         GroupBy::None => slot("all", "", None, (0, String::new())),
+    }
+}
+
+/// The active sprint, then future sprints oldest first, then closed ones newest first. Jira's sprint ids
+/// grow with each new sprint; the padding makes them sort as numbers.
+fn sprint_order(id: &str, state: Option<&str>) -> Order {
+    let number = id.parse::<u64>().unwrap_or(0);
+    match state {
+        Some("active") => (0, format!("{number:020}")),
+        Some("closed") => (2, format!("{:020}", u64::MAX - number)),
+        _ => (1, format!("{number:020}")),
     }
 }
 
@@ -312,6 +335,8 @@ mod tests {
             project_id: "p1".to_string(),
             assignee_id: None,
             release_id: None,
+            sprint_id: None,
+            sprint_state: None,
             due_date: None,
             updated_at: String::new(),
             created_at: String::new(),
@@ -672,6 +697,85 @@ mod tests {
         let groups = run_with(&rows, GroupBy::Release, &HashMap::new(), &versions);
 
         assert_eq!(labels(&groups), ["1.1", "1.2", "2.0", "No release"]);
+    }
+
+    fn in_sprint(id: &str, sprint: Option<(&str, &str, &str)>) -> (Row, Facts) {
+        let mut row = row(id);
+        let mut facts = facts();
+        if let Some((sprint_id, name, state)) = sprint {
+            row.sprint = Some(name.to_string());
+            facts.sprint_id = Some(sprint_id.to_string());
+            facts.sprint_state = Some(state.to_string());
+        }
+        (row, facts)
+    }
+
+    #[test]
+    fn sprint_groups_run_active_then_future_then_closed_newest_first_with_no_sprint_last() {
+        let rows = [
+            in_sprint("1", Some(("8", "Sprint 8", "closed"))),
+            in_sprint("2", None),
+            in_sprint("3", Some(("10", "Sprint 14", "future"))),
+            in_sprint("4", Some(("12", "Sprint 12", "active"))),
+            in_sprint("5", Some(("9", "Sprint 13", "future"))),
+            in_sprint("6", Some(("10", "Sprint 14", "future"))),
+            in_sprint("7", Some(("11", "Sprint 11", "closed"))),
+        ];
+        let groups = run(&rows, GroupBy::Sprint);
+
+        assert_eq!(
+            groups.iter().map(|g| g.key.as_str()).collect::<Vec<_>>(),
+            ["12", "9", "10", "11", "8", ""]
+        );
+        assert_eq!(
+            labels(&groups),
+            [
+                "Sprint 12",
+                "Sprint 13",
+                "Sprint 14",
+                "Sprint 11",
+                "Sprint 8",
+                "No sprint"
+            ]
+        );
+        assert_eq!(groups[2].row_ids, ["3", "6"]);
+        assert_eq!(groups[2].count, 2);
+    }
+
+    #[test]
+    fn only_closed_sprint_groups_start_collapsed() {
+        let rows = [
+            in_sprint("1", Some(("12", "Sprint 12", "active"))),
+            in_sprint("2", Some(("13", "Sprint 13", "future"))),
+            in_sprint("3", Some(("11", "Sprint 11", "closed"))),
+            in_sprint("4", None),
+        ];
+        let groups = run(&rows, GroupBy::Sprint);
+
+        assert_eq!(
+            groups
+                .iter()
+                .map(|g| (g.label.as_str(), g.collapsed_by_default))
+                .collect::<Vec<_>>(),
+            [
+                ("Sprint 12", false),
+                ("Sprint 13", false),
+                ("Sprint 11", true),
+                ("No sprint", false)
+            ]
+        );
+    }
+
+    #[test]
+    fn an_issue_without_a_sprint_lands_in_no_sprint() {
+        let rows = [in_sprint("1", None)];
+        let groups = run(&rows, GroupBy::Sprint);
+
+        assert_eq!(groups.len(), 1);
+        assert_eq!(groups[0].key, "");
+        assert_eq!(groups[0].label, "No sprint");
+        assert_eq!(groups[0].mark, None);
+        assert_eq!(groups[0].row_ids, ["1"]);
     }
 
     #[test]

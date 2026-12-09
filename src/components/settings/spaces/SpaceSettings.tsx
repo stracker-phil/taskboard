@@ -17,7 +17,7 @@ import { SpaceTeam } from "./SpaceTeam";
 
 const LAYOUTS: Layout[] = ["list", "board", "table"];
 const LAYOUT_NAMES: Record<Layout, string> = { list: "List", board: "Board", table: "Table" };
-const GROUPS: GroupBy[] = ["status", "statusType", "assignee", "priority", "epic", "release", "due", "none"];
+const GROUPS: GroupBy[] = ["status", "statusType", "assignee", "priority", "epic", "release", "sprint", "due", "none"];
 const TABS = ["general", "team", "statuses", "fields"] as const;
 type Tab = (typeof TABS)[number];
 const TAB_NAMES: Record<Tab, string> = { general: "General", team: "Team", statuses: "Statuses", fields: "Custom Fields" };

@@ -360,7 +360,7 @@ hiddenFields: Array<FilterField>, statuses: Array<Choice>, types: Array<Choice>,
 
 export type Group = { key: string, label: string, mark: GroupMark | null, count: number, collapsedByDefault: boolean, rowIds: Array<string>, };
 
-export type GroupBy = "status" | "statusType" | "project" | "client" | "assignee" | "epic" | "release" | "priority" | "due" | "none";
+export type GroupBy = "status" | "statusType" | "project" | "client" | "assignee" | "epic" | "release" | "sprint" | "priority" | "due" | "none";
 
 /**
  * What the group header draws before its label.

@@ -32,6 +32,7 @@ pub enum GroupBy {
     Assignee,
     Epic,
     Release,
+    Sprint,
     Priority,
     Due,
     None,

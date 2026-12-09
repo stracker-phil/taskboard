@@ -20,7 +20,7 @@ describe("groupMenu", () => {
     const { menu } = build("epic");
 
     const groupings = groupingsOf(menu);
-    expect(groupings.map((e) => e.text)).toEqual(["Status", "Status type", "Space", "Client", "Assignee", "Epic", "Release", "Priority", "Due date", "None"]);
+    expect(groupings.map((e) => e.text)).toEqual(["Status", "Status type", "Space", "Client", "Assignee", "Epic", "Release", "Sprint", "Priority", "Due date", "None"]);
     expect(groupings.filter((e) => e.checked).map((e) => e.text)).toEqual(["Epic"]);
   });
 
@@ -63,6 +63,17 @@ describe("groupMenu", () => {
     menu.find((e) => e.text === "Priority")!.run!();
 
     expect(setGroup).toHaveBeenCalledWith("priority");
+  });
+
+  it("offers Sprint right after Release and groups by sprint when it is chosen", () => {
+    const { menu, setGroup } = build();
+
+    const names = groupingsOf(menu).map((e) => e.text);
+    expect(names.indexOf("Sprint")).toBe(names.indexOf("Release") + 1);
+
+    menu.find((e) => e.text === "Sprint")!.run!();
+
+    expect(setGroup).toHaveBeenCalledWith("sprint");
   });
 
   it("checks the current sort key and direction in the Sort by submenu", () => {

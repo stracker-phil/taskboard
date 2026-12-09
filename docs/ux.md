@@ -829,7 +829,7 @@ column is a drop zone with the action, in the column's color; the columns keep t
 the same way ([writes.md](writes.md#drag-and-drop)).
 
 - Columns scroll sideways (padding 6 20 20 24, gap 12), one per group of the view's Group by: per status in the
-  Board order (also when ungrouped), else one per person, priority, epic, release, due bucket or Space as the List
+  Board order (also when ungrouped), else one per person, priority, epic, release, sprint, due bucket or Space as the List
   groups them, on the neutral To do tint with a gray pill holding the List's group mark (avatar, flag). An open column is
   300 wide, 12px radius, on its status tint (`--status-*-tint`), with the header pill, the count in
   `--status-*-count` and a collapse button; a collapsed one is a 48 × 300 strip with the header pill turned 90° (`status-pill--vertical`: the

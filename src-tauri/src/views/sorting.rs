@@ -114,6 +114,8 @@ mod tests {
             project_id: "p1".to_string(),
             assignee_id: None,
             release_id: None,
+            sprint_id: None,
+            sprint_state: None,
             due_date: None,
             updated_at: String::new(),
             created_at: String::new(),

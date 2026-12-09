@@ -194,6 +194,7 @@ unread issue read and a read one unread.
 | `assignee` | me, the others A–Z, then Unassigned |
 | `epic` | epics A–Z, then No epic |
 | `release` | the first fix version, by release date, then No release |
+| `sprint` | the active sprint, future sprints oldest first, closed sprints newest first (they start collapsed), then No sprint; an issue in several sprints counts under the one the Sprint column shows |
 | `priority` | Highest to Lowest, then No priority |
 | `due` | Overdue, Today, This week (to Sunday), Later, No due date |
 | `none` | one group, no header |

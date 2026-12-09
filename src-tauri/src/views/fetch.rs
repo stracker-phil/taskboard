@@ -28,8 +28,8 @@ const SELECT: &str = "i.id, i.key, i.summary, i.status_id, COALESCE(st.name, '')
     i.comment_count, i.assignee_id, u.name, e.id, e.summary, e.epic_color, i.fix_versions, i.priority,
     i.labels, i.sprint, i.due_date, i.updated_at, i.created_at, i.project_id, i.parent_id,
     (SELECT COUNT(*) FROM cache.issue c WHERE c.parent_id = i.id AND c.gone = 0), a.viewed_at, a.interacted_at,
-    i.reporter_id, r.name";
-const CUSTOM_AT: usize = 26;
+    i.reporter_id, r.name, i.sprint_id, i.sprint_state";
+const CUSTOM_AT: usize = 28;
 
 pub(super) fn fetch(
     conn: &Connection,
@@ -146,6 +146,8 @@ fn row_from(r: &rusqlite::Row, source: &Source) -> AppResult<(Row, Facts)> {
         project_id: r.get(19)?,
         assignee_id,
         release_id,
+        sprint_id: r.get(26)?,
+        sprint_state: r.get(27)?,
         due_date,
         updated_at: r.get(17)?,
         created_at: r.get(18)?,

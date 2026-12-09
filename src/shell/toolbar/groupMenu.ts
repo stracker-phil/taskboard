@@ -9,6 +9,7 @@ export const GROUP_NAMES: Record<GroupBy, string> = {
   assignee: "Assignee",
   epic: "Epic",
   release: "Release",
+  sprint: "Sprint",
   priority: "Priority",
   due: "Due date",
   none: "None",
