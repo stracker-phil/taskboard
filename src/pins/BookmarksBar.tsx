@@ -85,7 +85,7 @@ export function BookmarksBar() {
             >
               <PinIcon pin={pin} />
               {pin.id === renaming ? (
-                <InlineText value={pinName(pin)} label="Bookmark name" onSave={(title) => rename(pin, title)} required editing onEditingChange={() => setRenaming(null)} className="bookmarks-bar__rename" />
+                <InlineText value={pinName(pin)} label="Bookmark name" onSave={(title) => rename(pin, title)} required editing onEditingChange={() => setRenaming(null)} />
               ) : (
                 <span className="bookmarks-bar__name">{pinName(pin)}</span>
               )}

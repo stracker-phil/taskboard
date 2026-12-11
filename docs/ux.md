@@ -161,7 +161,10 @@ body, the one scroll box. Top to bottom:
   field of the row's text height with the text in place, Burrow's field look and focus ring; ↩ or leaving the
   field saves a changed, non-empty name, esc keeps the old one; leaving the app keeps the field open. The
   header's title is the `InlineText` itself, so the focus goes back to it; a row, tab or bookmark shows the
-  field only while renaming (`editing`), since a click on it opens. No rename uses a dialog.
+  field only while renaming (`editing`), since a click on it opens. No rename uses a dialog. The field keeps the
+  size of the name it replaces (Burrow's `field-sizing`), so starting a rename moves nothing: the header's title,
+  a view tab (bold like the label, `header.css`) and a bookmark in the bar. Only a sidebar row and a Bookmarks
+  page cell let the field fill their name slot (`shell.css`, `pins.css`), where nothing stands beside it.
 - **Reordering** (`useDragReorder`): drag a Space, or a filter list within its Space, with the mouse; after
   4px a 2px `--accent` line shows where it lands, and the drop runs `space_move` or `list_move` with the new
   index. The dragged row dims to half.

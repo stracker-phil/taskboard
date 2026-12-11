@@ -22,10 +22,9 @@
 .content-header__tile { display: flex; flex: none; padding: 0; border: none; border-radius: 8px; background: none; color: var(--text-tertiary); }
 /* The title's own box would clip the name's hover fill and focus ring. */
 .content-header__title:has(> .inline-text) { min-width: 0; overflow: visible; }
-.content-header__title:has(> .inline-text--editing) { flex: 0 1 360px; }
 /* InlineText's negative margins let the name grow past the title by its padding. */
 .content-header__name { max-width: calc(100% + 2 * var(--space-1)); overflow: hidden; text-overflow: ellipsis; }
-.content-header__name.inline-text--editing { width: 100%; height: 30px; }
+.content-header__name.inline-text--editing { height: 30px; }
 .content-header__icon { flex: none; color: var(--text-tertiary); }
 .content-header__slash { color: var(--text-faint); }
 .content-header__crumb {
@@ -86,7 +85,8 @@
 .view-tab__name { display: inline-flex; flex-direction: column; }
 .view-tab__name::after { content: attr(data-text) / ""; height: 0; overflow: hidden; visibility: hidden; font-weight: 600; }
 .view-tab__look { display: flex; flex: none; align-items: center; }
-.view-tab .inline-text--editing { flex: none; width: 140px; font-weight: 400; }
+/* The field takes the bold label's place to the pixel: same weight, its border inside the label's width. */
+.view-tab .inline-text--editing { flex: none; margin: 0 -5px; font-weight: 600; }
 .view-tab__tile {
   display: flex;
   flex: none;
