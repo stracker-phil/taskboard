@@ -152,7 +152,8 @@ src-tauri/
   src/jira/gateway/          the one door to Jira: endpoint allowlist, validated values, guard, the HTTP client,
                              the avatar client (avatar.rs)
   src/connection/            the Jira connection: Keychain access, Test Connection, tracked projects, scope
-  src/sync/                  the sync engine: one task, the full sync, Jira JSON to rows, change records
+  src/sync/                  the sync engine: one task, the full sync, Jira JSON to rows, change records; the
+                             schedule restarts after a panic (Burrow's `task::supervise`)
   src/notify/                Settings → Notifications: which changes make issues unread (rules, people
                              fields) and the macOS notifications after a change sync
   src/writes/                changes to Jira (assignee, status, priority, title, comments, web links, several issues at
