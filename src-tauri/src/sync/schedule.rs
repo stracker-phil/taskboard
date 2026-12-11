@@ -83,35 +83,40 @@ impl Focus {
 }
 
 /// Ticks for as long as the app runs and queues what is due on `engine`. The first deltas wait one interval:
-/// the engine already syncs at start (a full sync for a never-synced cache, a delta otherwise).
+/// the engine already syncs at start (a full sync for a never-synced cache, a delta otherwise). A panic restarts
+/// the loop, so one bug never stops the sync for the rest of the session.
 pub fn start_schedule(ctx: SyncContext, engine: SyncEngine, focus: Focus) {
-    tauri::async_runtime::spawn(async move {
-        let now = Utc::now();
-        let last_full = ctx
-            .db
-            .read(super::store::last_full_at)
-            .await
-            .ok()
-            .flatten()
-            .and_then(|at| DateTime::parse_from_rfc3339(&at).ok())
-            .map_or(now, |at| at.with_timezone(&Utc));
-        let mut last = Last {
-            delta: now,
-            reconcile: now,
-            full: last_full,
-            tick: now,
-        };
-        loop {
-            tokio::time::sleep(TICK).await;
-            let now = Utc::now();
-            let retry_at = engine.state().retry_at();
-            if let Some(job) = due(now, &last, focus.get(), retry_at, &ctx.settings.get().sync) {
-                engine.queue(job);
-                queued(&mut last, job, now);
-            }
-            last.tick = now;
-        }
+    burrow_tauri::task::supervise("sync schedule", move || {
+        run_schedule(ctx.clone(), engine.clone(), focus.clone())
     });
+}
+
+async fn run_schedule(ctx: SyncContext, engine: SyncEngine, focus: Focus) {
+    let now = Utc::now();
+    let last_full = ctx
+        .db
+        .read(super::store::last_full_at)
+        .await
+        .ok()
+        .flatten()
+        .and_then(|at| DateTime::parse_from_rfc3339(&at).ok())
+        .map_or(now, |at| at.with_timezone(&Utc));
+    let mut last = Last {
+        delta: now,
+        reconcile: now,
+        full: last_full,
+        tick: now,
+    };
+    loop {
+        tokio::time::sleep(TICK).await;
+        let now = Utc::now();
+        let retry_at = engine.state().retry_at();
+        if let Some(job) = due(now, &last, focus.get(), retry_at, &ctx.settings.get().sync) {
+            engine.queue(job);
+            queued(&mut last, job, now);
+        }
+        last.tick = now;
+    }
 }
 
 #[cfg(test)]

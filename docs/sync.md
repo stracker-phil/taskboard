@@ -10,7 +10,9 @@ reads the cache and listens to the events.
 (clones of the settings store, `connection::JiraAccess` and `Db`) and an `Emit` callback that turns its events
 into Tauri events. Jobs arrive on a channel (`queue`), run one at a time, and a job already waiting isn't
 queued twice. Each job runs in a task of its own (`isolated`): a panic in it ends that job as `error` (kind
-`internal`) and the engine goes on with the next. Every start syncs right away: a full sync for a cache that was never synced, a delta otherwise.
+`internal`) and the engine goes on with the next; the engine's own loop holds the channel and has no restart.
+The schedule (`schedule.rs` `start_schedule`) runs under Burrow's `task::supervise`: a panic starts it again
+shortly after, from a fresh start state. Every start syncs right away: a full sync for a cache that was never synced, a delta otherwise.
 
 | `SyncState` | When | What runs next |
 |---|---|---|
