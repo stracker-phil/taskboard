@@ -134,7 +134,7 @@ describe("ViewTabs", () => {
       await userEvent.click(screen.getByRole("button", { name: "+ View" }));
 
       const menu = within(screen.getByRole("menu", { name: "New view" }));
-      expect(menu.getAllByRole("menuitem").map((b) => b.textContent)).toEqual(["ListGroups of rows", "BoardStatus columns", "TableA dense grid"]);
+      expect(menu.getAllByRole("menuitem").map((b) => b.textContent)).toEqual(["List Groups of rows", "Board Status columns", "Table A dense grid"]);
     });
 
     it("offers only the layouts the Space offers", async () => {

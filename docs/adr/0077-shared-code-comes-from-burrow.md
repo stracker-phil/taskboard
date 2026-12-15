@@ -48,5 +48,5 @@ pieces.
   (ADR 0020) is about what the running app reaches, not the build.
 - `burrow-tauri` brings `tauri-plugin-autostart` into the build even while Taskboard does not register it.
 - Taskboard's look and key labels follow the family's (`⇧⌘K`, the accent menu highlight).
-- Every module Taskboard had a copy of is Burrow's now; the pin is `v0.6.0` in `package.json` and
+- Every module Taskboard had a copy of is Burrow's now; the pin is `v0.11.0` in `package.json` and
   `src-tauri/Cargo.toml`. A Burrow export Taskboard has no copy of is adopted only as a feature of its own.

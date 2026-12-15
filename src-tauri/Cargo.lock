@@ -489,8 +489,8 @@ checksum = "72f5acc6cb2ba439de613abc23857ec3d78374d8ed5ac84e9d11336e87da8649"
 
 [[package]]
 name = "burrow-core"
-version = "0.9.1"
-source = "git+https://github.com/stracker-phil/burrow?tag=v0.9.1#53b301735dac104814553e6f949596fffbdad544"
+version = "0.11.0"
+source = "git+https://github.com/stracker-phil/burrow?tag=v0.11.0#87b08ee700c07b1ed90ebbedb5595ff00d457291"
 dependencies = [
  "chrono",
  "libc",
@@ -506,8 +506,8 @@ dependencies = [
 
 [[package]]
 name = "burrow-tauri"
-version = "0.9.1"
-source = "git+https://github.com/stracker-phil/burrow?tag=v0.9.1#53b301735dac104814553e6f949596fffbdad544"
+version = "0.11.0"
+source = "git+https://github.com/stracker-phil/burrow?tag=v0.11.0#87b08ee700c07b1ed90ebbedb5595ff00d457291"
 dependencies = [
  "burrow-core",
  "log",

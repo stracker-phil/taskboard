@@ -201,6 +201,7 @@ mod tests {
             code: Some(if success { 0 } else { 1 }),
             stdout: stdout.to_owned(),
             stderr: stderr.to_owned(),
+            combined: format!("{stdout}{stderr}"),
         }
     }
 
@@ -232,6 +233,7 @@ mod tests {
         let ran = Err(RunError::TimedOut {
             program: "gh".into(),
             timeout: TIMEOUT,
+            output: Box::new(output(false, "", "")),
         });
 
         assert_eq!(answer(ran), Err("gh took too long to answer".to_owned()));

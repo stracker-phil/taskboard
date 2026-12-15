@@ -1,4 +1,4 @@
-import { api, type Accent } from "../../api";
+import { api } from "../../api";
 import { useSettings } from "../../queries/settings";
 import { attempt } from "../../state/requests";
 import { AccentRow, AppearanceRow, Group } from "@burrow/ui";
@@ -18,7 +18,7 @@ export function AppearancePage() {
         anchor="accent"
         description="Selection, links and focus. A Space can choose its own."
         value={settings?.accent ?? null}
-        onChange={(accent) => void attempt(api.accentSet(accent as Accent), "Could not change the accent color")}
+        onChange={(accent) => void attempt(api.accentSet(accent), "Could not change the accent color")}
       />
     </Group>
   );
