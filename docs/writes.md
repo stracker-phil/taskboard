@@ -142,8 +142,11 @@ and `issue_sync_comments`) keep `pending:` rows. Jira accepts: its answer replac
 and the box keeps the text. There is no reverse; editing and deleting comments aren't built. The box sits above
 the Issue view's activity (`CommentBox`): **C** (`issue.comment`, Issue → Comment…) focuses it, ⌘↩ sends, esc leaves it. Unsent text is a draft of that issue
 (`commentDrafts` in the page's store): it comes back with the issue, every tab showing the issue shares it, and
-it is gone when Taskboard quits. Typing `@` and letters opens the people to
-mention under the caret (`MentionList`, `writes/mentions.ts`); ↑↓ move, ↩ or ⇥ insert `@Full Name `, esc hides it.
+it is gone when Taskboard quits. The field is Burrow's `MarkdownEditor` (`@burrow/ui/markdown`,
+CodeMirror): the Markdown shows as it is typed (bold, italic, code, links), its marks stay visible and dimmed; ⌘B
+and ⌘I wrap the selection in `**` and `*`, ⌘K makes it a link (the palette keeps ⌘K everywhere else). Typing `@`
+and letters opens the people to mention (`writes/mentions.ts` `matching`); ↑↓ move, ↩ inserts `@Full Name `, esc
+hides the list.
 
 ## Titles
 

@@ -303,7 +303,7 @@ function IssueKeys({ issue, neighbors }: { issue: IssueDetail | undefined; neigh
       toggleRead: () => withIssue(toggleRead),
       comment: () => {
         // Absent while comments are off.
-        const box = document.querySelector<HTMLTextAreaElement>(".comment-box__input");
+        const box = document.querySelector<HTMLElement>(".comment-box__input [contenteditable]");
         if (box) box.focus();
         else explainWritesOff();
       },

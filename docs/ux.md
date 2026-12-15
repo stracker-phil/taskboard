@@ -623,9 +623,9 @@ view with its place intact).
   back to 400; Burrow's `Splitter`, saved in `ui_state.json` `activityWidth` for every issue; `--panel-subtle-bg`): All / Comments / Changes
   (⌥1 / ⌥2 / ⌥3, `commands/activityKeys.ts`; the choice is saved in `ui_state.json` `activityFilter` and every issue
   opens with it), comment cards and change lines (status
-  changes as activity pills; a change line shows who changed what on its first line and from → to on a second, each line truncating instead of wrapping), newest first; the comment box is absent while changes to Jira, or comments, are off (`useJiraChange`). It is two lines tall when empty and grows with the text (no resize corner; `useAutoGrow`), up to 60% of the window, then scrolls inside; it snaps back after sending. It takes Markdown; its hint reads "Markdown · @ mentions · ⌘↩ to send". `@` and a few letters open the
-  matching team members under the caret's line (the menu's look, avatar and name, 248px tall at most, above the line
-  when there is no room below); the focus stays in the field, ↑↓ move, ↩ or ⇥ insert the name, esc hides the list. Opening an issue fetches its
+  changes as activity pills; a change line shows who changed what on its first line and from → to on a second, each line truncating instead of wrapping), newest first; the comment box is absent while changes to Jira, or comments, are off (`useJiraChange`). It is Burrow's `MarkdownEditor`: two lines tall when empty, it grows with the text up to 60% of the window, then scrolls inside; it snaps back after sending. The Markdown shows as typed (bold, italic, code, links) with its marks dimmed; ⌘B, ⌘I and ⌘K bold, italicize and link the selection; its hint reads "Markdown · @ mentions · ⌘↩ to send". `@` and a few letters open the
+  matching team members under the caret (the editor's completion list in the menu's look); the focus stays in the
+  field, ↑↓ move, ↩ inserts the name, esc hides the list. Opening an issue fetches its
   comments when the cached ones may be behind (`issue_sync_comments`). Change lines come from Jira's changelog
   ([ADR 0031](adr/0031-issue-history-comes-from-the-changelog-on-demand.md)) and the sync's own records: "<Author>
   changed priority Medium → High", "Changed description" for long text without values, other fields by their

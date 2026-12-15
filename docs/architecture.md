@@ -239,8 +239,9 @@ scripts/*.sh scripts/dev/    release, install, stop, signing, clean build; the d
 
 The webviews show company content (Jira's HTML), so they are locked down
 ([ADR 0049](adr/0049-hardened-runtime-strict-csp-and-no-navigation.md)):
-- The CSP in `tauri.conf.json` allows only the bundled scripts and style sheets (`style-src-elem 'self'`; React's
-  `style` attributes stay allowed), images from the app, `data:` and `inline-image:`, no frames, objects, forms or
+- The CSP in `tauri.conf.json` allows only the bundled scripts; styles come from the bundle and from the comment
+  editor's CodeMirror, which injects its own (`style-src 'self' 'unsafe-inline'`); Jira's HTML passes an allow-list
+  without `<style>` (`lib/jiraHtml.ts`). Images from the app, `data:` and `inline-image:`, no frames, objects, forms or
   `<base>`.
 - Burrow's `navigation::guard()` (a plugin on every webview, registered in `app.rs`) blocks any navigation away
   from the app's own pages; web links open in the browser through `open_url`.

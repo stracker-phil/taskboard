@@ -1315,7 +1315,7 @@ describe("IssueView", () => {
     it("C focuses the comment box", async () => {
       allowChanges();
       renderIssue("10042");
-      const box = await screen.findByRole("combobox", { name: "Add a comment" });
+      const box = await screen.findByRole("textbox", { name: "Add a comment" });
 
       await press("issue.comment");
 

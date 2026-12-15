@@ -1,14 +1,40 @@
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { useAutoGrow } from "@burrow/ui";
-import { api, type Person } from "../api";
+import { Prec } from "@codemirror/state";
+import { keymap } from "@codemirror/view";
+import { MarkdownEditor, type MarkdownKeys, type MentionSource } from "@burrow/ui/markdown";
+import { api } from "../api";
 import { useIssueMentionable } from "../queries/issues";
 import { attempt } from "../state/requests";
 import { useStore } from "../state/store";
-import { insertMention, matching, mentionAt } from "./mentions";
-import { MentionList } from "./MentionList";
+import { matching } from "./mentions";
 import { useJiraChange } from "./useJiraChanges";
 import { toast } from "../components/Toasts";
+
+/** Jira's comments have no underline and no task list; ⌘K makes a link while the field has focus. */
+const KEYS: Partial<MarkdownKeys> = { underline: null, task: null, link: "Mod-k" };
+
+/** ⌘↩ sends through the form, Escape leaves the field; both before CodeMirror's own keys. */
+const EXTENSIONS = [
+  Prec.high(
+    keymap.of([
+      {
+        key: "Mod-Enter",
+        run: (view) => {
+          view.dom.closest("form")?.requestSubmit();
+          return true;
+        },
+      },
+      {
+        key: "Escape",
+        run: (view) => {
+          view.contentDOM.blur();
+          return true;
+        },
+      },
+    ]),
+  ),
+];
 
 /** Absent while changes to Jira, or comments, are off. */
 export function CommentBox({ issueId }: { issueId: string }) {
@@ -17,9 +43,9 @@ export function CommentBox({ issueId }: { issueId: string }) {
   const setDraft = useStore((s) => s.setCommentDraft);
   const setText = (next: string) => setDraft(issueId, next);
   const [sending, setSending] = useState(false);
-  const input = useRef<HTMLTextAreaElement>(null);
-  const mention = useMentionPicker(issueId, jiraChanges, text);
-  useAutoGrow(input, text);
+  const box = useRef<HTMLDivElement>(null);
+  const { data: team = [] } = useIssueMentionable(issueId, jiraChanges);
+  const mentions: MentionSource = { items: (query) => matching(team, query).map((p) => ({ label: p.name, insert: `@${p.name} ` })) };
   if (!jiraChanges) return null;
   const empty = text.trim() === "";
   const send = () => {
@@ -27,36 +53,15 @@ export function CommentBox({ issueId }: { issueId: string }) {
     setSending(true);
     void attempt(api.issueComment(issueId, text), "Could not add the comment").then((outcome) => {
       if (!outcome) return setSending(false);
-      // Re-enabled first: a disabled field ignores blur(), and blurring hands the keys back to the Issue view.
       flushSync(() => {
         setSending(false);
         setText("");
       });
-      input.current?.blur();
+      // Blurring hands the keys back to the Issue view.
+      const focused = document.activeElement;
+      if (focused instanceof HTMLElement && box.current?.contains(focused)) focused.blur();
       toast("success", outcome.done);
     });
-  };
-  const pick = (person: Person) => {
-    const field = input.current;
-    if (!field || !mention.open) return;
-    const next = insertMention(text, mention.caret, mention.open, person);
-    flushSync(() => setText(next.text));
-    field.setSelectionRange(next.caret, next.caret);
-    mention.moved(next.text, next.caret);
-  };
-  const activeId = mention.open ? `mention-${mention.open.people[mention.active].accountId}` : undefined;
-  const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    // Typing here never reaches the page's bubbling key listeners (the hover peek).
-    e.stopPropagation();
-    if (e.nativeEvent.isComposing) return;
-    if (e.key === "Enter" && e.metaKey) {
-      e.preventDefault();
-      send();
-    } else if (mention.open && mention.keyDown(e.key, pick)) {
-      e.preventDefault();
-    } else if (e.key === "Escape") {
-      e.currentTarget.blur();
-    }
   };
   return (
     <form
@@ -66,38 +71,21 @@ export function CommentBox({ issueId }: { issueId: string }) {
         send();
       }}
     >
-      <textarea
-        ref={input}
-        className="comment-box__input scroller"
-        aria-label="Add a comment"
-        placeholder="Add a comment…"
-        rows={2}
-        value={text}
-        disabled={sending}
-        role="combobox"
-        aria-autocomplete="list"
-        aria-expanded={!!mention.open}
-        aria-controls={mention.open ? "mention-list" : undefined}
-        aria-activedescendant={activeId}
-        onChange={(e) => {
-          setText(e.target.value);
-          mention.moved(e.target.value, e.target.selectionStart);
-        }}
-        onSelect={(e) => mention.moved(e.currentTarget.value, e.currentTarget.selectionStart)}
-        onFocus={() => mention.setFocused(true)}
-        onBlur={() => mention.setFocused(false)}
-        onKeyDown={onKeyDown}
-      />
-      {mention.open && (
-        <MentionList
-          people={mention.open.people}
-          active={mention.active}
-          input={input}
-          mentionStart={mention.open.start}
-          onHover={mention.setActive}
-          onPick={pick}
+      {/* Typing here never reaches the page's bubbling key listeners (the hover peek). */}
+      <div ref={box} className="comment-box__field" inert={sending} onKeyDown={(e) => e.stopPropagation()}>
+        <MarkdownEditor
+          className="comment-box__input"
+          value={text}
+          onChange={setText}
+          documentKey={issueId}
+          label="Add a comment"
+          placeholder="Add a comment…"
+          keys={KEYS}
+          clickableTasks={false}
+          mentions={mentions}
+          extensions={EXTENSIONS}
         />
-      )}
+      </div>
       <div className="comment-box__actions">
         <span className="comment-box__hint">Markdown · @ mentions · ⌘↩ to send</span>
         <button type="submit" className="btn btn--primary" disabled={empty || sending}>
@@ -106,47 +94,4 @@ export function CommentBox({ issueId }: { issueId: string }) {
       </div>
     </form>
   );
-}
-
-/** The team members matching the `@name` before the caret, while the field has focus. Escape hides them until
- *  the caret leaves that `@name`. */
-function useMentionPicker(issueId: string, enabled: boolean, text: string) {
-  const { data: team = [] } = useIssueMentionable(issueId, enabled);
-  const [caret, setCaret] = useState(0);
-  const [focused, setFocused] = useState(false);
-  const [dismissed, setDismissed] = useState<number | null>(null);
-  const [chosen, setActive] = useState(0);
-  const query = focused ? mentionAt(text, caret) : null;
-  const people = query ? matching(team, query.query) : [];
-  const open = query && people.length > 0 && dismissed !== query.start ? { ...query, people } : null;
-  const active = Math.min(chosen, Math.max(people.length - 1, 0));
-
-  const keyDown = (key: string, pick: (person: Person) => void): boolean => {
-    if (!open) return false;
-    if (key === "ArrowDown" || key === "ArrowUp") {
-      const step = key === "ArrowDown" ? 1 : -1;
-      setActive((active + step + people.length) % people.length);
-    } else if (key === "Enter" || key === "Tab") {
-      pick(people[active]);
-    } else if (key === "Escape") {
-      setDismissed(open.start);
-    } else {
-      return false;
-    }
-    return true;
-  };
-
-  return {
-    open,
-    active,
-    caret,
-    setActive,
-    setFocused,
-    keyDown,
-    moved: (to: string, at: number) => {
-      setCaret(at);
-      setActive(0);
-      if (!mentionAt(to, at)) setDismissed(null);
-    },
-  };
 }

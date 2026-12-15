@@ -288,13 +288,12 @@ button.web-link:hover { background: var(--row-hover-bg); }
 /* Add a comment (writes on), above the activity. */
 .comment-box { display: flex; flex: none; flex-direction: column; gap: 8px; padding: 4px 16px 12px; }
 .comment-box__input {
-  /* min-height is two lines; useAutoGrow sets the height in between. */
-  min-height: 64px; max-height: 60vh; padding: 10px 12px; box-sizing: border-box; resize: none;
+  /* min-height is two lines; the editor grows with its text up to max-height, then scrolls. */
+  min-height: 64px; padding: 6px 6px; box-sizing: border-box;
   border: 1px solid var(--card-border); border-radius: 10px; background: var(--panel-bg); color: inherit;
-  font: inherit; font-size: 14px; line-height: 1.5;
+  font-size: 14px; cursor: text;
 }
-.comment-box__input:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -1px; }
+.comment-box__input .cm-editor { max-height: 60vh; }
+.comment-box__input:focus-within { outline: 2px solid var(--focus-ring); outline-offset: -1px; }
 .comment-box__actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
 .comment-box__hint { font-size: 12px; color: var(--text-muted); }
-/* People to mention under the comment field's `@name` (`MentionList`): the menu's look, focus stays in the field. */
-.mention-list { max-height: 248px; }
