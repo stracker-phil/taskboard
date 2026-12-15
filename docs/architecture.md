@@ -40,7 +40,11 @@ These rules hold everywhere in the code. Keep them when you change things.
     only declared network crate and `reqwest` and `hyper` as the resolved ones.
 13. **Shared code comes from Burrow** ([ADR 0077](adr/0077-shared-code-comes-from-burrow.md)): `@burrow/ui`,
     `burrow-core` and `burrow-tauri` at a pinned tag; Taskboard keeps one thin wrapper where it adds its texts,
-    log, store or `AppError`, never a copy.
+    log, store or `AppError`, never a copy. Among them: the main window's show, hide and page commands
+    (`burrow_tauri::window::MainWindow`, wrapped in `window/mod.rs`), private files (`burrow_core::fs::write_new`
+    for the Quick Look copy), the activity column's `Splitter` and `usePaneSize`, `withBinding` (Shortcuts),
+    `revealIn` (Board, inbox), the Status page's `StatusGroup` types, and the comment field's `MarkdownEditor`
+    (`@burrow/ui/markdown`, CodeMirror).
 
 ## Process model
 
@@ -198,7 +202,7 @@ src-tauri/
   src/avatars/               people's profile pictures: freshness, the `cache.avatar` rows, `user_avatar` (data URLs)
   src/nav/                   where the main window is (level and view, its tabs, Back and Forward, nav.json); previous/next Space
   src/<feature>/             one folder per feature: types, pure logic, commands.rs, tests
-  src/window/ menu/          the main and Settings windows (window/settings.rs: Burrow's `settings_window`), the
+  src/window/ menu/          the main and Settings windows (window/mod.rs on Burrow's `MainWindow`; window/settings.rs: Burrow's `settings_window`), the
                              native app menu on Burrow's `menu` (menu/items.rs: `menus`, the table for the
                              current place; bar.rs: plan and show through `MenuBar`; place.rs: the place it reads;
                              palette.rs: the plan's items for the palette; shortcuts.rs: its keys for Settings →

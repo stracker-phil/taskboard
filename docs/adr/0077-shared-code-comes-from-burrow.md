@@ -10,6 +10,10 @@ Updated (2026-12-04): Taskboard pins Burrow 0.6.0.
 
 Updated (2026-12-03): Burrow's errors reach `AppError` through `from_burrow_errors!`.
 
+Updated (2026-12-15): Taskboard pins Burrow 0.11.0; `MainWindow`, `fs::write_new`, `Splitter`, `withBinding`,
+`revealIn`, the status types and `MarkdownEditor` replaced Taskboard's own code (`docs/architecture.md`, Design
+rules 13).
+
 ## Context
 
 Taskboard carried its own copies of code the family's apps share: the palette and controls CSS, menus, sheets,
