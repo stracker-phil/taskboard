@@ -10,6 +10,9 @@ Updated (2026-12-04): Taskboard pins Burrow 0.6.0.
 
 Updated (2026-12-03): Burrow's errors reach `AppError` through `from_burrow_errors!`.
 
+Updated (2026-12-15): Taskboard pins Burrow 0.12.0; the usage log's writer and recorder, `copyWithToast` and
+`KeybindingsStore::open_reported` replaced Taskboard's own (ADR 0078).
+
 Updated (2026-12-15): Taskboard pins Burrow 0.11.0; `MainWindow`, `fs::write_new`, `Splitter`, `withBinding`,
 `revealIn`, the status types and `MarkdownEditor` replaced Taskboard's own code (`docs/architecture.md`, Design
 rules 13).
@@ -52,5 +55,5 @@ pieces.
   (ADR 0020) is about what the running app reaches, not the build.
 - `burrow-tauri` brings `tauri-plugin-autostart` into the build even while Taskboard does not register it.
 - Taskboard's look and key labels follow the family's (`⇧⌘K`, the accent menu highlight).
-- Every module Taskboard had a copy of is Burrow's now; the pin is `v0.11.0` in `package.json` and
+- Every module Taskboard had a copy of is Burrow's now; the pin is `v0.12.0` in `package.json` and
   `src-tauri/Cargo.toml`. A Burrow export Taskboard has no copy of is adopted only as a feature of its own.

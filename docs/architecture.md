@@ -43,8 +43,8 @@ These rules hold everywhere in the code. Keep them when you change things.
     log, store or `AppError`, never a copy. Among them: the main window's show, hide and page commands
     (`burrow_tauri::window::MainWindow`, wrapped in `window/mod.rs`), private files (`burrow_core::fs::write_new`
     for the Quick Look copy), the activity column's `Splitter` and `usePaneSize`, `withBinding` (Shortcuts),
-    `revealIn` (Board, inbox), the Status page's `StatusGroup` types, and the comment field's `MarkdownEditor`
-    (`@burrow/ui/markdown`, CodeMirror).
+    `revealIn` (Board, inbox), the Status page's `StatusGroup` types, the comment field's `MarkdownEditor`
+    (`@burrow/ui/markdown`, CodeMirror), the usage log (`usage`) and `copyWithToast`.
 
 ## Process model
 
