@@ -1,6 +1,7 @@
 //! Demo text as Atlassian Document Format and as the HTML Jira renders from it.
 //!
-//! Each line is a paragraph; consecutive lines starting with `- ` form a bullet list, and lines between
+//! Each line is a paragraph; consecutive lines starting with `- ` form a bullet list, consecutive lines
+//! starting with `|` a table (the first row its header, cells split at `|`), and lines between
 //! ```` ```lang ```` and ```` ``` ```` a code block. Inside a line, `` `code` ``, `~~struck~~`, `@{Name}` (a
 //! mention) and `{status:TEXT}` (a lozenge) are marked up. A line `![name.png]` shows the issue's attachment of
 //! that name, as Jira's editor embeds it. The HTML is as lossy as Jira's: code comes back as `<tt>`.
@@ -12,6 +13,7 @@ use super::attachment_files::{PNG_HEIGHT, PNG_WIDTH};
 enum Block<'a> {
     Paragraph(&'a str),
     Bullets(Vec<&'a str>),
+    Table(Vec<Vec<&'a str>>),
     Code(&'a str, Vec<&'a str>),
     Image(&'a str),
 }
@@ -48,6 +50,18 @@ fn blocks(text: &str) -> Vec<Block<'_>> {
             .and_then(|rest| rest.strip_suffix(']'))
         {
             blocks.push(Block::Image(name));
+            continue;
+        }
+        if let Some(row) = trimmed.strip_prefix('|') {
+            let cells: Vec<&str> = row
+                .trim_end_matches('|')
+                .split('|')
+                .map(str::trim)
+                .collect();
+            match blocks.last_mut() {
+                Some(Block::Table(rows)) => rows.push(cells),
+                _ => blocks.push(Block::Table(vec![cells])),
+            }
             continue;
         }
         match (trimmed.strip_prefix("- "), blocks.last_mut()) {
@@ -132,6 +146,21 @@ pub fn doc(text: &str) -> Value {
                     .map(|item| json!({ "type": "listItem", "content": [paragraph(item)] }))
                     .collect::<Vec<_>>(),
             }),
+            Block::Table(rows) => json!({
+                "type": "table",
+                "content": rows
+                    .into_iter()
+                    .enumerate()
+                    .map(|(i, cells)| {
+                        let kind = if i == 0 { "tableHeader" } else { "tableCell" };
+                        let cells: Vec<Value> = cells
+                            .into_iter()
+                            .map(|cell| json!({ "type": kind, "content": [paragraph(cell)] }))
+                            .collect();
+                        json!({ "type": "tableRow", "content": cells })
+                    })
+                    .collect::<Vec<_>>(),
+            }),
             Block::Code(language, lines) => json!({
                 "type": "codeBlock",
                 "attrs": { "language": language },
@@ -168,6 +197,21 @@ pub fn html(text: &str) -> String {
                     .map(|item| format!("<li>{}</li>", inline_html(item)))
                     .collect();
                 format!("<ul>{items}</ul>")
+            }
+            Block::Table(rows) => {
+                let rows: String = rows
+                    .into_iter()
+                    .enumerate()
+                    .map(|(i, cells)| {
+                        let tag = if i == 0 { "th" } else { "td" };
+                        let cells: String = cells
+                            .into_iter()
+                            .map(|cell| format!("<{tag}>{}</{tag}>", inline_html(cell)))
+                            .collect();
+                        format!("<tr>{cells}</tr>")
+                    })
+                    .collect();
+                format!("<table><tbody>{rows}</tbody></table>")
             }
             Block::Code(_, lines) => format!(
                 "<div class=\"code panel\"><pre>{}</pre></div>",

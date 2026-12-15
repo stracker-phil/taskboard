@@ -14,6 +14,10 @@ steps. Scope for 2.4.0 is frozen; follow-ups go into 2.5.0.";
 const POSTCODES: &str =
     "Validate the postcode against the selected country before the payment step. Austria and \
 Switzerland use 4 digits, Germany uses 5.
+| Country | Format | Notes |
+| AT | 4 digits | Vienna starts with 1; leading zeros never occur, so a 0 at the start is always a typing error and the field says so right away. |
+| CH | 4 digits | Liechtenstein shares the Swiss range (9485 to 9498) and is validated as Switzerland, without a separate country rule or message. |
+| DE | 5 digits | Leading zeros are valid (01067 Dresden); keep the value as text everywhere so the zero survives the round trip to the payment provider. |
 - Show inline errors under the field, not in a toast.
 - Unknown countries pass without validation.
 - Guest checkout must never be blocked by this.

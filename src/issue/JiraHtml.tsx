@@ -11,11 +11,23 @@ const SLOT = "jira-image-slot";
 
 type Slot = Omit<InlineImageProps, "issueId"> & { host: HTMLElement };
 
+const PREPARE_MARKERS = ["data-attachment-id", "<pre", "<table"];
+
+/** A wide table scrolls sideways in a box of its own, so its columns keep their width. */
+function wrapTables(content: DocumentFragment) {
+  for (const table of Array.from(content.querySelectorAll("table"))) {
+    const box = document.createElement("div");
+    box.className = "jira-html__table scroller scroller--x";
+    table.replaceWith(box);
+    box.append(table);
+  }
+}
+
 /** Each inline image placeholder becomes an empty slot an `InlineImage` renders into; the slot keeps the
  *  placeholder's id, name and size, so finding the slots again after a re-run finds the same ones. Code blocks
- *  scroll sideways as Burrow's scroll boxes. */
+ *  and tables scroll in Burrow's scroll boxes. */
 function prepared(clean: string): string {
-  if (!clean.includes("data-attachment-id") && !clean.includes("<pre")) return clean;
+  if (!PREPARE_MARKERS.some((marker) => clean.includes(marker))) return clean;
   const template = document.createElement("template");
   template.innerHTML = clean;
   for (const image of Array.from(template.content.querySelectorAll("img[data-attachment-id]"))) {
@@ -28,6 +40,7 @@ function prepared(clean: string): string {
     image.replaceWith(slot);
   }
   for (const pre of Array.from(template.content.querySelectorAll("pre"))) pre.classList.add("scroller");
+  wrapTables(template.content);
   return template.innerHTML;
 }
 

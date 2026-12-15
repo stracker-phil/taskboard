@@ -161,8 +161,10 @@ button.pull-request:hover { background: var(--row-hover-bg); }
 .jira-html h1, .jira-html h2, .jira-html h3, .jira-html h4, .jira-html h5, .jira-html h6 { margin: 14px 0 8px; line-height: 1.3; }
 .jira-html hr { margin: 14px 0; border: 0; border-top: 1px solid var(--hairline); }
 .jira-html blockquote { margin: 0 0 10px; padding: 2px 0 2px 12px; border-left: 3px solid var(--border-strong); color: var(--text-secondary); }
-.jira-html table { margin: 0 0 10px; border-collapse: collapse; font-size: 0.93em; }
-.jira-html th, .jira-html td { padding: 6px 10px; border: 1px solid var(--border); text-align: left; vertical-align: top; }
+.jira-html__table { margin: 0 0 10px; }
+.jira-html table { border-collapse: collapse; font-size: 0.93em; }
+/* Cells break between words: `anywhere` would let a column shrink to one letter. */
+.jira-html th, .jira-html td { min-width: 4em; padding: 6px 10px; border: 1px solid var(--border); text-align: left; vertical-align: top; overflow-wrap: break-word; }
 .jira-html th { background: var(--fill-subtle); font-weight: 600; }
 .jira-html > :last-child, .jira-html :is(blockquote, td, th, li, .adf-panel, .adf-expand) > :last-child { margin-bottom: 0; }
 .jira-html .adf-mention { color: var(--accent-text); font-weight: 600; }

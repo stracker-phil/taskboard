@@ -156,6 +156,33 @@ describe("JiraHtml", () => {
     });
   });
 
+  describe("tables", () => {
+    const TABLE = (cell: string) =>
+      `<table><thead><tr><th>Region</th><th>Owner</th></tr></thead><tbody><tr><td>${cell}</td><td>Ada</td></tr></tbody></table>`;
+
+    it("renders a table inside a box that scrolls sideways, with its header and body cells intact", () => {
+      renderHtml(TABLE("North"));
+
+      const table = screen.getByRole("table");
+      expect(table.parentElement).toHaveClass("scroller--x");
+      expect(screen.getByRole("columnheader", { name: "Region" })).toBeInTheDocument();
+      expect(screen.getByRole("columnheader", { name: "Owner" })).toBeInTheDocument();
+      expect(screen.getByRole("cell", { name: "North" })).toBeInTheDocument();
+      expect(screen.getByRole("cell", { name: "Ada" })).toBeInTheDocument();
+    });
+
+    it("wraps each of two tables in its own scroll box", () => {
+      renderHtml(`${TABLE("North")}<p>Between</p>${TABLE("South")}`);
+
+      const tables = screen.getAllByRole("table");
+      expect(tables).toHaveLength(2);
+      for (const table of tables) expect(table.parentElement).toHaveClass("scroller--x");
+      expect(tables[0].parentElement).not.toBe(tables[1].parentElement);
+      expect(tables[0]).toHaveTextContent("North");
+      expect(tables[1]).toHaveTextContent("South");
+    });
+  });
+
   describe("inline images", () => {
     it("points the image at the app scheme for the issue and attachment, named by its alt text", () => {
       renderHtml(IMAGE_HTML);
