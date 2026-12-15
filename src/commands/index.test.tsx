@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MenuHost, Modal, openMenu, registerPageCommands, runPageCommand, shownToasts, useOverlay } from "@burrow/ui";
+import { MenuHost, Modal, openMenu, registerPageCommands, runPageCommand, setUsageRecorder, shownToasts, useOverlay } from "@burrow/ui";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -45,10 +45,12 @@ async function renderKeys(overlay: ReactNode = null) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  setUsageRecorder((event) => api.usageRecord(event));
   installCommands("main");
 });
 
 afterEach(() => {
+  setUsageRecorder(null);
   release?.();
   release = null;
 });

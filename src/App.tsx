@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useCommandKeys } from "./commands";
 import { useMenuKeysInTooltips } from "./commands/useMenuKeysInTooltips";
-import { ConfirmHost, MenuHost, TooltipHost, trackWindowFocus, useAppearance } from "@burrow/ui";
+import { ConfirmHost, MenuHost, TooltipHost, trackWindowFocus, useAppearance, useRecordedOverlays } from "@burrow/ui";
 import { Toasts } from "./components/Toasts";
 import { useErrorToasts } from "./lib/useErrorToasts";
 import { queryClient } from "./queries/queryClient";
@@ -16,7 +16,6 @@ import { MainBody } from "./shell/MainBody";
 import { Window } from "./shell/Window";
 import { useAppEvents } from "./state/useAppEvents";
 import { useStore } from "./state/store";
-import { useRecordedOverlays } from "./usage/useUsage";
 
 export default function App() {
   return (

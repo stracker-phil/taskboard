@@ -1,6 +1,7 @@
 import { getName, getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import type { UsageEvent } from "@burrow/ui";
 import type {
   ActivityItem,
   AppError,
@@ -63,7 +64,6 @@ import type {
   ScopeView,
   Settings,
   Privacy,
-  UsageEvent,
   SidebarTree,
   Sort,
   SpaceUpdate,

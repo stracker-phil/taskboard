@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { useRecordedView } from "@burrow/ui";
 import type { Narrowing, View } from "../api";
 import { PinnedView } from "../pins/PinnedView";
 import { useNav, useSidebar, useViews } from "../queries/sidebar";
@@ -12,7 +13,6 @@ import { ListView } from "../views/list/ListView";
 import { TableView } from "../views/table/TableView";
 import { BodySkeleton } from "./BodySkeleton";
 import { SyncStatusView } from "./SyncStatusView";
-import { useRecordedView } from "../usage/useUsage";
 
 /** What the body shows: the sync's progress, the Bookmarks page, or a view's layout. */
 type Body = { kind: "status" } | { kind: "pinned"; listId: number; viewId: number } | { kind: "view"; view: View; narrowing: Narrowing };

@@ -1,7 +1,6 @@
-import { createRequestHelpers } from "@burrow/ui";
+import { createRequestHelpers, recordUsage } from "@burrow/ui";
 import { api, toAppError } from "../api";
 import { toast } from "../components/Toasts";
-import { recordUsage } from "../usage/usage";
 
 /** Failures show as `failure: <reason>` in an error toast, which also logs them. */
 export const { fail, attempt, succeeded, refusalOf } = createRequestHelpers({

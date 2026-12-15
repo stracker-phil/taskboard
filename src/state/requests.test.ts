@@ -1,5 +1,5 @@
-import { shownToasts } from "@burrow/ui";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { setUsageRecorder, shownToasts } from "@burrow/ui";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
@@ -10,7 +10,10 @@ const mocked = vi.mocked(api, true);
 
 beforeEach(() => {
   vi.clearAllMocks();
+  setUsageRecorder((event) => api.usageRecord(event));
 });
+
+afterEach(() => setUsageRecorder(null));
 
 describe("fail", () => {
   it.each(["io", "offline", "auth", "not_found"])("records the %s kind of the error it shows", (kind) => {

@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { api, toAppError, type LaunchEvent, type Location } from "../api";
-import { runPageCommand, useLaunchEvents } from "@burrow/ui";
-import { runVia } from "../usage/usage";
+import { runPageCommand, runVia, useLaunchEvents } from "@burrow/ui";
 import { narrowingKey } from "./slices/narrowing";
 import { useStore } from "./store";
 import { toast } from "../components/Toasts";

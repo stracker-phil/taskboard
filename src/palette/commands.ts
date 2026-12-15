@@ -1,9 +1,8 @@
 import type { MenuCommand } from "../api";
 import { BUS_TWINS } from "../commands";
-import { bindingOf, chordLabel, getPageCommand, listPageCommands, type MenuEntry, type MenuItem, type PageCommand, type SettingsPage } from "@burrow/ui";
+import { bindingOf, chordLabel, getPageCommand, listPageCommands, recordCommand, type MenuEntry, type MenuItem, type PageCommand, type SettingsPage } from "@burrow/ui";
 import { SETTINGS_PAGES } from "../components/settings/pages";
 import { runBusCommand } from "../state/requests";
-import { recordCommand } from "../usage/usage";
 import { paletteMenus } from "./menus";
 
 /** A row of the palette's commands. */

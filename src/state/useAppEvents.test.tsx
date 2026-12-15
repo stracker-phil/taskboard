@@ -1,7 +1,7 @@
 import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { installPageKeys, isMenuOpen, MenuHost, openMenu, registerPageCommands, shownToasts, useOverlay } from "@burrow/ui";
+import { installPageKeys, isMenuOpen, MenuHost, openMenu, registerPageCommands, setUsageRecorder, shownToasts, useOverlay } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
@@ -27,8 +27,11 @@ const pageCommand = (id: string) => act(() => emitEvent(api, "page_command", id)
 
 beforeEach(() => {
   vi.clearAllMocks();
+  setUsageRecorder((event) => api.usageRecord(event));
   resetStore();
 });
+
+afterEach(() => setUsageRecorder(null));
 
 const origin = { listId: 3, viewId: 7 };
 const key = narrowingKey(origin.listId, origin.viewId);

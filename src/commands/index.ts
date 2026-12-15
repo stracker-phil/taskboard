@@ -1,10 +1,9 @@
 import { useEffect } from "react";
-import { focusSettingsSearch, installPageKeys, parseBinding, registerPageCommands, registerPageScope, setBindingOverrides, setPageCommandErrorHandler } from "@burrow/ui";
+import { focusSettingsSearch, installPageKeys, parseBinding, recordCommand, registerPageCommands, registerPageScope, setBindingOverrides, setPageCommandErrorHandler } from "@burrow/ui";
 import { api, toAppError } from "../api";
 import { toast } from "../components/Toasts";
 import { runBusCommand } from "../state/requests";
 import { useStore } from "../state/store";
-import { recordCommand } from "../usage/usage";
 import type { Command } from "./registry";
 import { ISSUE_KEY_COMMANDS } from "./issueKeys";
 import { VIEW_KEY_COMMANDS } from "./viewKeys";

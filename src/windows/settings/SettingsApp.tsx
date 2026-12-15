@@ -11,6 +11,8 @@ import {
   TooltipHost,
   trackWindowFocus,
   useAppearance,
+  useRecordedOverlays,
+  useRecordedView,
   type SettingsReveal,
 } from "@burrow/ui";
 import { Toasts } from "../../components/Toasts";
@@ -18,7 +20,6 @@ import { useErrorToasts } from "../../lib/useErrorToasts";
 import { queryClient as defaultClient } from "../../queries/queryClient";
 import { useMenuKeys, useSettings } from "../../queries/settings";
 import { useEvents } from "../../queries/useEvents";
-import { useRecordedOverlays, useRecordedView } from "../../usage/useUsage";
 
 /** What the window shows: a page id or `<page>/<detail>`, and the row to reveal there (a new object per ask). */
 interface Shown {

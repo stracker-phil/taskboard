@@ -2,8 +2,12 @@
 
 ## Status
 
-Accepted (2026-12-15). Inherits the family decision `usage-log` (Core); Taskboard is the first app to build it,
-and Burrow takes the writer in from here. Owner, 2026-12-15: build it here; a `view` names the kind of page only.
+Accepted (2026-12-15). Inherits the family decision `usage-log` (Core); Taskboard built it first, and Burrow
+took it in with 0.12.0. Owner, 2026-12-15: build it here; a `view` names the kind of page only.
+
+Updated (2026-12-15): the writer, the events and the page's recorder are Burrow's (`burrow_core::usage`,
+`burrow_tauri::usage`, `@burrow/ui`); `src-tauri/src/usage/mod.rs` keeps the source, the switch, `usage_record`
+and Show Usage Log.
 
 ## Context
 
@@ -12,15 +16,15 @@ unused, where two apps could hand over to each other. The diagnostic log is rota
 
 ## Decision
 
-- **One line per event** in `<log dir>/usage/usage-YYYY-MM.jsonl` (`usage::UsageLog`):
+- **One line per event** in `<log dir>/usage/usage-YYYY-MM.jsonl` (Burrow's `UsageLog`):
   `{"v":1,"at":"<local time with offset>","app":"taskboard","build":"<version>","event":…}`.
-- **Events** (`usage::UsageEvent`): `launch` (`how`: dock, login, cli), `quit`, `window` (`main` or `settings`;
+- **Events** (Burrow's `UsageEvent`): `launch` (`how`: dock, login, cli), `quit`, `window` (`main` or `settings`;
   open, focus, close), `view` (`issue`, `list/<layout>`, `bookmarks`, `sync`, `settings/<page>`), `command`
   (`id`, `via`: key, menu, palette, notification, cli, link), `overlay` (sheet or popover, open or close),
   `error` (the kind of an error the owner saw).
 - **Where they are recorded:** where every action passes. Rust: launch and quit (`app.rs`), the windows
   (`window`), the bus's `spawn` (menu bar, notification buttons), links (`remote/links.rs`) and command line
-  requests (`remote::handle`, as `cli:<Request>`). The page (`src/usage/`): every page command through one
+  requests (`remote::handle`, as `cli:<Request>`). The page (`@burrow/ui`'s recorder, set in `src/modules.ts`): every page command through one
   wrapper (`commands/index.ts`, via key unless `runVia` says palette), the palette's Rust commands, the shown
   page (`MainBody`, `Window` for the Issue view, the Settings window), Burrow's overlay registry, and `fail` (the error's kind). A page
   command a menu started was recorded by Rust already (`runVia(null)`).

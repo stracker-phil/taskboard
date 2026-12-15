@@ -23,7 +23,7 @@ use crate::notify::{self, FinishedJobs, Notifier};
 use crate::state::AppState;
 use crate::sync::schedule::{Focus, start_schedule};
 use crate::sync::{Job, SyncContext, SyncEngine, SyncEvent};
-use crate::usage::{self, LaunchHow, UsageEvent, UsageLog};
+use crate::usage::{self, LaunchHow, UsageEvent};
 use crate::{bus, menu, remote, window};
 
 /// `instance_lock` is held until the app ends; it lets the app take over the socket. The state opens once
@@ -48,12 +48,7 @@ pub fn start(
             })?;
             let record_usage = state.settings.get().privacy.record_usage;
             app.manage(state);
-            match app.path().app_log_dir() {
-                Ok(logs) => {
-                    app.manage(UsageLog::start(logs.join("usage"), record_usage));
-                }
-                Err(e) => log::warn!("The usage log doesn't record: no log folder ({e})"),
-            }
+            usage::manage(app, record_usage);
             Ok(())
         }))
         .plugin(tauri_plugin_opener::init())

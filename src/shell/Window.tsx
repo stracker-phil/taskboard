@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
+import { useRecordedView } from "@burrow/ui";
 import { IssueView } from "../issue/IssueView";
 import { BookmarksBar } from "../pins/BookmarksBar";
 import { useModes } from "../queries/modes";
@@ -6,7 +7,6 @@ import { useNav, useReportShownIssue, useSidebar, useViews } from "../queries/si
 import { narrowingKey } from "../state/slices/narrowing";
 import { useStore } from "../state/store";
 import { HoverPeek } from "../issue/hoverPeek/HoverPeek";
-import { useRecordedView } from "../usage/useUsage";
 import { InboxButton } from "../inbox/InboxButton";
 import { CurrentPeek } from "./CurrentPeek";
 import { Header } from "./Header";

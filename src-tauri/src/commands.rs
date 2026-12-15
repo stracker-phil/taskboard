@@ -18,7 +18,6 @@ use crate::store::places::ViewPlace;
 use crate::store::settings::{Appearance, Behaviour, MAX_SEEN_AFTER_SECONDS, Privacy, Settings};
 use crate::store::ui_state::UiState;
 use crate::time::LocalDays;
-use crate::usage::UsageLog;
 
 #[tauri::command]
 pub fn get_settings(state: State<'_, AppState>) -> Settings {
@@ -57,12 +56,11 @@ pub async fn accent_set(
 pub async fn privacy_set(
     app: AppHandle,
     state: State<'_, AppState>,
-    usage: State<'_, UsageLog>,
     privacy: Privacy,
 ) -> AppResult<Settings> {
     let record_usage = privacy.record_usage;
     let saved = state.settings.edit(move |s| s.privacy = privacy).await?;
-    usage.set_enabled(record_usage);
+    crate::usage::set_enabled(&app, record_usage);
     announce_settings(&app, &saved);
     Ok(saved)
 }

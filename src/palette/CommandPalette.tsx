@@ -9,9 +9,8 @@ import { useIssueActions } from "../views/list/useIssueActions";
 import { collectCommands, snapshotPage, type PaletteCommand } from "./commands";
 import { PaletteFooter, rowOf, type Item } from "./PaletteRows";
 import { parsePrefix, PREFIXES, SCOPES, type Prefix } from "./prefixes";
-import { Palette, ranked, type PaletteRow, type PaletteRunEvent } from "@burrow/ui";
+import { Palette, ranked, runVia, type PaletteRow, type PaletteRunEvent } from "@burrow/ui";
 import { saveSearch } from "./saveSearch";
-import { runVia } from "../usage/usage";
 
 /** Without a prefix at most this many commands show, so issues and lists stay in sight. */
 const COMMAND_LIMIT = 6;
