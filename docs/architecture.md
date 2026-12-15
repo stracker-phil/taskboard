@@ -97,6 +97,11 @@ missing file loads as defaults, unknown keys are ignored and a file that cannot 
 Status shows a "Settings: Reset at launch" warning naming the kept copy (`SettingsStore::moved_aside`); `keybindings.json` (Burrow's `KeybindingsStore`, which has no report yet) and the window-state stores
 start over silently. A store saves a changed copy before it swaps it in; an unchanged value is not saved.
 
+The usage log (`usage/`, `src/usage/`, [ADR 0078](adr/0078-a-usage-log-records-what-the-owner-does.md)) appends
+one JSON line per command, page kind, window, overlay and error kind to `<log dir>/usage/usage-YYYY-MM.jsonl`
+from a writer thread; ids and kinds only, files older than 12 months go at launch, and Settings → Privacy & Data
+switches it off.
+
 Taskboard's data is two SQLite files ([data.md](data.md), [ADR 0019](adr/0019-two-sqlite-files-through-rusqlite.md)):
 `local.sqlite` holds the owner's setup (Spaces, filter lists, views, bookmarks); the Jira mirror is an in-memory
 database attached as `cache`, gone at every quit ([ADR 0066](adr/0066-jira-data-lives-in-memory-only.md)). Nothing a
@@ -141,6 +146,7 @@ src-tauri/
   src/events.rs state.rs     every event name; AppState
   src/error.rs lock.rs       AppError (+ ErrorKind); poison-tolerant lock helpers (Burrow's `lock`)
   src/time.rs text.rs        stored timestamps (UTC text with milliseconds); HTML as plain text for search
+  src/usage/                 the usage log: events, the monthly files, the writer thread (ADR 0078)
   src/store/                 JsonFile, JsonStore and keybindings (Burrow's), settings/, ui_state, modes (app-wide
                              Me, bookmarks bar), places (each view's place)
   src/bus/                   the command bus (Burrow's `bus`: app.rs `Bus`, `Command`, `spawn`, `run_command`;
@@ -223,6 +229,7 @@ src/
   pins/ palette/             Bookmarks; the command palette on @burrow/ui's `Palette` (prefixes, ranking, the
                              menus' and the page's commands, the rows and their keys)
   commands/                  in-window keys (the scopes and commands on @burrow/ui's page commands and keys)
+  usage/                     the usage log's page side: commands, pages, overlays and error kinds (ADR 0078)
   components/ (issue/: rings, pills, chips, avatars; look/: tiles and the look editor)
                              Toasts.tsx, ErrorBoundary.tsx: thin wrappers of @burrow/ui's (sheets, popovers, tooltips,
                              confirmations, menus, pop-up buttons, segmented controls and the appearance (`useAppearance`) come

@@ -3,6 +3,7 @@ import { BUS_TWINS } from "../commands";
 import { bindingOf, chordLabel, getPageCommand, listPageCommands, type MenuEntry, type MenuItem, type PageCommand, type SettingsPage } from "@burrow/ui";
 import { SETTINGS_PAGES } from "../components/settings/pages";
 import { runBusCommand } from "../state/requests";
+import { recordCommand } from "../usage/usage";
 import { paletteMenus } from "./menus";
 
 /** A row of the palette's commands. */
@@ -52,7 +53,11 @@ function fromMenu(item: MenuCommand, page: PageSnapshot, twins: Map<string, Page
   }
   const twin = twins.get(item.command);
   if (twin) return { ...base, shortcut: keyOf(twin), run: () => void twin.run() };
-  return { ...base, shortcut: chordLabel(item.accelerator) || undefined, run: () => runBusCommand(item.command, `Could not run “${item.label}”`) };
+  const run = () => {
+    recordCommand(item.command);
+    runBusCommand(item.command, `Could not run “${item.label}”`);
+  };
+  return { ...base, shortcut: chordLabel(item.accelerator) || undefined, run };
 }
 
 /** A menu's rows, submenus flattened: "Group: Sort by › Updated". Captions and separators drop, greyed rows too. */

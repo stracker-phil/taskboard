@@ -52,6 +52,7 @@ pub mod team;
 pub mod test_support;
 pub mod text;
 pub mod time;
+pub mod usage;
 pub mod views;
 pub mod window;
 pub mod writes;

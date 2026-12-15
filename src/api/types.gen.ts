@@ -519,6 +519,8 @@ tint: number, };
  */
 export type LaunchEvent = { "type": "error", message: string, } | { "type": "activate" } | { "type": "openIssue", id: string, origin: Location, } | { "type": "onlyMine", on: boolean | null, } | { "type": "search", text: string, };
 
+export type LaunchHow = "dock" | "login" | "cli";
+
 export type Layout = "list" | "board" | "table";
 
 /**
@@ -751,6 +753,8 @@ export type NotifyScope = "allIssues" | "involved";
 
 export type Op = "is" | "isNot" | "in" | "notIn" | "isEmpty" | "isNotEmpty" | "contains" | "before" | "after" | "withinLastDays" | "withinLastHours" | "withinNextDays";
 
+export type OverlayAction = "open" | "close";
+
 export type PaletteResults = { issues: Array<IssueHit>, lists: Array<ListHit>, 
 /**
  * Views by their path (Space › list › view); only once something is typed.
@@ -833,6 +837,15 @@ export type Priority = { name: string,
  * 1 Highest … 5 Lowest; an unknown name counts as Medium.
  */
 level: number, };
+
+/**
+ * Settings → Privacy & Data.
+ */
+export type Privacy = { 
+/**
+ * Whether the usage log records (`usage`); on by default.
+ */
+recordUsage: boolean, };
 
 export type ProjectCounts = { id: string, key: string, name: string, 
 /**
@@ -948,7 +961,7 @@ sync: SyncSettings, appearance: Appearance, accent: Accent, behaviour: Behaviour
 /**
  * Changed only through `notifications_save`, which settles the recorded changes again.
  */
-notifications: Notifications, };
+notifications: Notifications, privacy: Privacy, };
 
 export type SidebarTree = { everything: ListNode, 
 /**
@@ -1175,6 +1188,8 @@ activityFilter: ActivityFilter,
  */
 recentSearches: Array<string>, };
 
+export type UsageEvent = { "event": "launch", how: LaunchHow, } | { "event": "quit" } | { "event": "window", name: string, action: WindowAction, } | { "event": "view", route: string, } | { "event": "command", id: string, via: Via, } | { "event": "overlay", kind: string, action: OverlayAction, } | { "event": "error", kind: string, };
+
 /**
  * A user field the Me popup may offer, for Settings' "Add Field…".
  */
@@ -1190,6 +1205,11 @@ export type Value = number | string | Array<string>;
  * How a field's value is picked.
  */
 export type ValueKind = "status" | "statusCategory" | "type" | "user" | "priority" | "epic" | "issueKeys" | "parentKeys" | "release" | "sprint" | "label" | "project" | "date" | "timestamp" | "text" | "number" | "search";
+
+/**
+ * Where a command came from.
+ */
+export type Via = "key" | "menu" | "palette" | "notification" | "cli" | "link";
 
 export type View = { id: number, listId: number, name: string, layout: Layout, 
 /**
@@ -1295,6 +1315,8 @@ reference: string | null,
 openable: boolean, };
 
 export type WebLinkKind = "pullRequest" | "link";
+
+export type WindowAction = "open" | "focus" | "close";
 
 /**
  * What a write did, for the page's toast.

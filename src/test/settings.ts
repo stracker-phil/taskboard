@@ -47,5 +47,6 @@ export const settings = (patch: Partial<Settings> = {}): Settings => ({
   accent: "blue",
   behaviour: behaviour(),
   notifications: notifications(),
+  privacy: { recordUsage: true },
   ...patch,
 });

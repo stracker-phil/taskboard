@@ -20,6 +20,7 @@ pub static WINDOW: LazyLock<SettingsWindow> = LazyLock::new(|| {
 
 /// Shows Settings at `page` when given (else where it was) and brings it forward.
 pub fn open(app: &AppHandle, page: Option<&str>) {
+    super::record(app, LABEL, crate::usage::WindowAction::Open);
     if let Some(window) = WINDOW.open(app, page) {
         super::bring_to_front(&window);
     }

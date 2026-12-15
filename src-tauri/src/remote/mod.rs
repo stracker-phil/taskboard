@@ -6,6 +6,7 @@ mod places;
 
 pub(crate) use places::open_issue;
 
+use crate::usage::Via;
 use std::time::Duration;
 
 use serde::Serialize;
@@ -66,6 +67,9 @@ impl burrow_core::ipc::Handler for Remote {
 /// Handles one message from another process and returns what its sender prints.
 pub async fn handle(app: AppHandle, message: IpcMessage) -> HandlerResult {
     log::info!("Received {} from another process", message.kind());
+    if message.is_request() {
+        crate::usage::record_command(&app, &format!("cli:{}", message.kind()), Via::Cli);
+    }
     match message {
         IpcMessage::Show { focus } => {
             if focus {

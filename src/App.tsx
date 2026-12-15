@@ -16,6 +16,7 @@ import { MainBody } from "./shell/MainBody";
 import { Window } from "./shell/Window";
 import { useAppEvents } from "./state/useAppEvents";
 import { useStore } from "./state/store";
+import { useRecordedOverlays } from "./usage/useUsage";
 
 export default function App() {
   return (
@@ -36,6 +37,7 @@ function MainWindow() {
   useAppearance(settings?.appearance, spaceAccent ?? settings?.accent);
   useErrorToasts();
   useEffect(trackWindowFocus, []);
+  useRecordedOverlays();
   const sidebarHidden = useStore((s) => s.sidebarHidden);
   return (
     <>

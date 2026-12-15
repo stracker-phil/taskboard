@@ -4,13 +4,15 @@
 pub mod settings;
 
 use burrow_tauri::window::MainWindow;
-use tauri::{AppHandle, Emitter, WebviewWindow};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
 #[cfg(debug_assertions)]
 pub use burrow_tauri::window::reload_focused;
 pub use burrow_tauri::window::{close_focused, focused_label};
 
 use crate::events::TOGGLE_SIDEBAR_EVENT;
+use crate::sync::schedule::Focus;
+use crate::usage::{UsageEvent, WindowAction};
 
 /// The main window's label.
 pub const MAIN: &str = "main";
@@ -32,13 +34,42 @@ fn bring_to_front(window: &WebviewWindow) {
     let _ = window.set_focus();
 }
 
+/// Records a window opening, coming to the front or closing.
+pub fn record(app: &AppHandle, label: &str, action: WindowAction) {
+    let event = UsageEvent::Window {
+        name: label.to_string(),
+        action,
+    };
+    crate::usage::record(app, event);
+}
+
+/// A window came to the front or went behind: recorded, and the main window's tells the sync schedule.
+pub fn focused(app: &AppHandle, label: &str, focused: bool) {
+    if focused {
+        record(app, label, WindowAction::Focus);
+    }
+    if label == MAIN
+        && let Some(focus) = app.try_state::<Focus>()
+    {
+        focus.set(focused);
+    }
+}
+
+fn record_opened(app: &AppHandle) {
+    if !main_visible(app) {
+        record(app, MAIN, WindowAction::Open);
+    }
+}
+
 /// Shows the hidden or minimized main window and brings it to the front.
 pub fn show_main(app: &AppHandle) {
+    record_opened(app);
     MAIN_WINDOW.show(app);
 }
 
 /// Shows the main window without bringing the app to the front.
 pub fn show_main_in_background(app: &AppHandle) {
+    record_opened(app);
     MAIN_WINDOW.show_in_background(app);
 }
 
@@ -52,6 +83,7 @@ pub fn hide_main(app: &AppHandle) {
 
 /// Hides the main window or Settings on close and returns true, so the close doesn't proceed.
 pub fn close_requested(app: &AppHandle, label: &str) -> bool {
+    record(app, label, WindowAction::Close);
     if label == MAIN {
         hide_main(app);
         return true;

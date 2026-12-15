@@ -6,6 +6,7 @@ use burrow_core::log_text::sanitize_log_text;
 use tauri::{AppHandle, Manager};
 
 use crate::error::{AppError, AppResult};
+use crate::usage::Via;
 
 /// The app's commands, registered once at startup and kept as Tauri state.
 pub type Bus = bus::CommandBus<AppHandle, AppError>;
@@ -15,8 +16,9 @@ pub fn new() -> Bus {
     Bus::new(|_, id, error| log::error!("{} failed: {error}", sanitize_log_text(id)))
 }
 
-/// Runs a command without waiting for it (menu items).
-pub fn spawn(app: &AppHandle, id: &str) {
+/// Runs a command without waiting for it (menu items, notification buttons) and records it as used.
+pub fn spawn(app: &AppHandle, id: &str, via: Via) {
+    crate::usage::record_command(app, id, via);
     let app = app.clone();
     let id = id.to_string();
     tauri::async_runtime::spawn(async move {

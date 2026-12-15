@@ -235,6 +235,18 @@ describe("useAppEvents page_command", () => {
     expect(run).not.toHaveBeenCalled();
   });
 
+  it("records no command event, because Rust recorded the menu or notification click", async () => {
+    installCommands("main");
+    const run = vi.fn();
+    renderHook(() => usePageAction("view.save", run));
+    await mountEvents();
+
+    pageCommand("view.save");
+
+    expect(run).toHaveBeenCalled();
+    expect(mocked.usageRecord).not.toHaveBeenCalledWith(expect.objectContaining({ event: "command" }));
+  });
+
   it("closes an open menu when a menu command runs", async () => {
     const run = vi.fn();
     registerPageCommands([{ id: "test.menu", title: "Menu item", scope: "main", run }]);

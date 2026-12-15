@@ -35,6 +35,13 @@ describe("PrivacyPage", () => {
     expect(await screen.findByText("Jira data")).toBeInTheDocument();
   });
 
+  it("shows the Usage group with the Record usage switch", async () => {
+    renderPage();
+
+    expect(await screen.findByRole("switch", { name: /Record usage/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show Usage Log" })).toBeInTheDocument();
+  });
+
   it("does not list what Taskboard reads or the token scopes; those live on the Connection page", async () => {
     renderPage();
 

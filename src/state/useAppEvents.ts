@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { api, toAppError, type LaunchEvent, type Location } from "../api";
 import { runPageCommand, useLaunchEvents } from "@burrow/ui";
+import { runVia } from "../usage/usage";
 import { narrowingKey } from "./slices/narrowing";
 import { useStore } from "./store";
 import { toast } from "../components/Toasts";
@@ -50,7 +51,8 @@ export function useAppEvents() {
     const unlisten = [
       api.listen("toggle_sidebar", toggleSidebar),
       // A menu or notification click is deliberate, so an open sheet or popover does not hold it back.
-      api.listen("page_command", (id) => void runPageCommand(id, { fromMenuBar: true })),
+      // Rust recorded where the command came from.
+      api.listen("page_command", (id) => void runVia(null, () => runPageCommand(id, { fromMenuBar: true }))),
     ];
     return () => unlisten.forEach((p) => void p.then((fn) => fn()).catch(() => {}));
   }, []);

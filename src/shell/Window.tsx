@@ -6,6 +6,7 @@ import { useNav, useReportShownIssue, useSidebar, useViews } from "../queries/si
 import { narrowingKey } from "../state/slices/narrowing";
 import { useStore } from "../state/store";
 import { HoverPeek } from "../issue/hoverPeek/HoverPeek";
+import { useRecordedView } from "../usage/useUsage";
 import { InboxButton } from "../inbox/InboxButton";
 import { CurrentPeek } from "./CurrentPeek";
 import { Header } from "./Header";
@@ -29,6 +30,8 @@ interface Props {
  *  sidebar toggle fixed in the lower-left corner, in the sidebar footer's row or the status bar's. */
 export function Window({ sidebarHidden, children }: Props) {
   const issueView = useStore((s) => s.issueView);
+  // The body records its own page; the Issue view takes its place.
+  useRecordedView(issueView ? "issue" : null);
   const { bookmarksBar } = useModes();
   const { data: nav } = useNav();
   const tabbed = (nav?.tabs.length ?? 0) > 1;

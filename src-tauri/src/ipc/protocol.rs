@@ -95,6 +95,18 @@ pub enum IpcMessage {
 
 impl IpcMessage {
     /// The message type for logs; never its contents (scripts).
+    /// A command line request, not an activation, a launch error or a dev hook.
+    pub fn is_request(&self) -> bool {
+        match self {
+            IpcMessage::Activate { .. } | IpcMessage::Error { .. } => false,
+            #[cfg(debug_assertions)]
+            IpcMessage::DevDrift
+            | IpcMessage::DevSeedSynthetic { .. }
+            | IpcMessage::Eval { .. } => false,
+            _ => true,
+        }
+    }
+
     pub fn kind(&self) -> &'static str {
         match self {
             IpcMessage::Activate { .. } => "Activate",
@@ -120,6 +132,62 @@ impl IpcMessage {
             IpcMessage::DevSeedSynthetic { .. } => "DevSeedSynthetic",
             #[cfg(debug_assertions)]
             IpcMessage::Eval { .. } => "Eval",
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn activations_and_launch_errors_are_not_requests() {
+        for message in [
+            IpcMessage::Activate { hidden: false },
+            IpcMessage::Activate { hidden: true },
+            IpcMessage::Error {
+                message: "no instance".into(),
+            },
+        ] {
+            assert!(!message.is_request(), "{message:?}");
+        }
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    fn dev_hooks_are_not_requests() {
+        for message in [
+            IpcMessage::DevDrift,
+            IpcMessage::DevSeedSynthetic { count: 3 },
+            IpcMessage::Eval { js: "1".into() },
+        ] {
+            assert!(!message.is_request(), "{message:?}");
+        }
+    }
+
+    #[test]
+    fn command_line_messages_are_requests() {
+        for message in [
+            IpcMessage::Show { focus: true },
+            IpcMessage::Hide,
+            IpcMessage::Quit,
+            IpcMessage::Status,
+            IpcMessage::Open {
+                key: "NW-1".into(),
+                new_tab: false,
+            },
+            IpcMessage::Sync { full: false },
+            IpcMessage::Go {
+                level: "home".into(),
+                view: None,
+                new_tab: false,
+            },
+            IpcMessage::Search {
+                text: "plan".into(),
+            },
+            IpcMessage::ResetCache,
+        ] {
+            assert!(message.is_request(), "{message:?}");
         }
     }
 }

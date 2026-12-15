@@ -62,6 +62,8 @@ import type {
   Related,
   ScopeView,
   Settings,
+  Privacy,
+  UsageEvent,
   SidebarTree,
   Sort,
   SpaceUpdate,
@@ -241,6 +243,8 @@ export const api = {
   viewSetColumnCollapsed: (id: number, statusId: string, collapsed: boolean) => invoke<View>("view_set_column_collapsed", { id, statusId, collapsed }),
   /** How long an open issue takes to count as seen, and the default pin duration. */
   behaviourSet: (behaviour: Behaviour) => invoke<Settings>("behaviour_set", { behaviour }),
+  privacySet: (privacy: Privacy) => invoke<Settings>("privacy_set", { privacy }),
+  usageRecord: (event: UsageEvent) => invoke<void>("usage_record", { event }),
   /** Light, dark or following macOS; every window repaints. */
   appearanceSet: (appearance: Appearance) => invoke<Settings>("appearance_set", { appearance }),
   accentSet: (accent: Accent) => invoke<Settings>("accent_set", { accent }),

@@ -579,6 +579,16 @@ describe("CommandPalette", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 
+    it("records a page command chosen in the palette as run from the palette", async () => {
+      await renderPalette({ menu: [menuCommand({ menu: "Go", label: "Reopen search", command: "page:palette.open" })] });
+      await search(">reopen");
+
+      await userEvent.click(screen.getByRole("option", { name: /Reopen search/ }));
+
+      expect(mocked.usageRecord).toHaveBeenCalledWith({ event: "command", id: "palette.open", via: "palette" });
+      expect(mocked.usageRecord).not.toHaveBeenCalledWith({ event: "command", id: "palette.open", via: "key" });
+    });
+
     it("shows the command's key",async () => {
       registerPageCommands([{ id: "test.next", title: "Next view", scope: "main", defaultBinding: "Mod+]", run: vi.fn() }]);
       await renderPalette({ menu: [NEXT] });
@@ -856,6 +866,15 @@ describe("CommandPalette", () => {
 
       expect(mocked.runCommand).toHaveBeenCalledWith("sync:refresh");
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("records the chosen command as run from the palette", async () => {
+      await renderPalette({ menu: FILE_MENU });
+      await search("refresh");
+
+      await userEvent.click(screen.getByRole("option", { name: /Refresh now/ }));
+
+      expect(mocked.usageRecord).toHaveBeenCalledWith({ event: "command", id: "sync:refresh", via: "palette" });
     });
 
     it("runs the selected command on Enter", async () => {

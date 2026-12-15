@@ -11,6 +11,7 @@ import { PaletteFooter, rowOf, type Item } from "./PaletteRows";
 import { parsePrefix, PREFIXES, SCOPES, type Prefix } from "./prefixes";
 import { Palette, ranked, type PaletteRow, type PaletteRunEvent } from "@burrow/ui";
 import { saveSearch } from "./saveSearch";
+import { runVia } from "../usage/usage";
 
 /** Without a prefix at most this many commands show, so issues and lists stay in sight. */
 const COMMAND_LIMIT = 6;
@@ -177,7 +178,7 @@ function PaletteSheet({ initialText }: { initialText: string }) {
     if (item.kind === "list") return openPlace(item.hit.id, null, target);
     if (item.kind === "view") return openPlace(item.hit.list.id, item.hit.viewId, target);
     if (item.kind === "saved") return openPlace(item.saved.listId, null, target);
-    return item.command.run();
+    return runVia("palette", item.command.run);
   };
 
   const onRun = (row: PaletteRow, event: PaletteRunEvent) => {

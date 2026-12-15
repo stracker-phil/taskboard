@@ -23,6 +23,7 @@ use crate::notify::{self, FinishedJobs, Notifier};
 use crate::state::AppState;
 use crate::sync::schedule::{Focus, start_schedule};
 use crate::sync::{Job, SyncContext, SyncEngine, SyncEvent};
+use crate::usage::{self, LaunchHow, UsageEvent, UsageLog};
 use crate::{bus, menu, remote, window};
 
 /// `instance_lock` is held until the app ends; it lets the app take over the socket. The state opens once
@@ -45,7 +46,14 @@ pub fn start(
             let state = AppState::open(&config_dir).inspect_err(|e| {
                 log::error!("Taskboard can't open its data: {:?}", e.kind());
             })?;
+            let record_usage = state.settings.get().privacy.record_usage;
             app.manage(state);
+            match app.path().app_log_dir() {
+                Ok(logs) => {
+                    app.manage(UsageLog::start(logs.join("usage"), record_usage));
+                }
+                Err(e) => log::warn!("The usage log doesn't record: no log folder ({e})"),
+            }
             Ok(())
         }))
         .plugin(tauri_plugin_opener::init())
@@ -70,11 +78,8 @@ pub fn start(
         })
         .on_menu_event(|app, event| menu::clicked(app, event.id().as_ref()))
         .on_window_event(|window, event| {
-            if let WindowEvent::Focused(focused) = event
-                && window.label() == "main"
-                && let Some(focus) = window.app_handle().try_state::<Focus>()
-            {
-                focus.set(*focused);
+            if let WindowEvent::Focused(focused) = event {
+                window::focused(window.app_handle(), window.label(), *focused);
             }
             if let WindowEvent::CloseRequested { api, .. } = event
                 && window::close_requested(window.app_handle(), window.label())
@@ -84,6 +89,12 @@ pub fn start(
         })
         .setup(move |app| {
             log::info!("Taskboard {} started", env!("CARGO_PKG_VERSION"));
+            usage::record(
+                app.handle(),
+                UsageEvent::Launch {
+                    how: launch_how(&initial, hidden),
+                },
+            );
             clear_attachments(app.handle());
             menu::show_first(app.handle());
             let state = app.state::<AppState>();
@@ -124,6 +135,8 @@ pub fn start(
             } => api.prevent_exit(),
             RunEvent::Reopen { .. } => window::show_main(app),
             RunEvent::Exit => {
+                usage::record(app, UsageEvent::Quit);
+                usage::close(app);
                 clear_attachments(app);
                 let state = app.state::<AppState>();
                 if let Err(e) = tauri::async_runtime::block_on(state.db.optimize()) {
@@ -132,6 +145,17 @@ pub fn start(
             }
             _ => {}
         });
+}
+
+/// A command line request that started the app, a hidden start (at login), or a click in Finder or the Dock.
+fn launch_how(initial: &IpcMessage, hidden: bool) -> LaunchHow {
+    if initial.is_request() {
+        LaunchHow::Cli
+    } else if hidden {
+        LaunchHow::Login
+    } else {
+        LaunchHow::Dock
+    }
 }
 
 /// A write cut off by the last quit can't settle; its issue keeps what it shows until the sync brings more.

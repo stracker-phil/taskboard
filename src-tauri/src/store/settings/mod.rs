@@ -35,6 +35,22 @@ pub struct Settings {
     pub behaviour: Behaviour,
     /// Changed only through `notifications_save`, which settles the recorded changes again.
     pub notifications: Notifications,
+    pub privacy: Privacy,
+}
+
+/// Settings → Privacy & Data.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, TS)]
+#[ts(export, export_to = "src/api/types.gen.ts")]
+#[serde(default, rename_all = "camelCase")]
+pub struct Privacy {
+    /// Whether the usage log records (`usage`); on by default.
+    pub record_usage: bool,
+}
+
+impl Default for Privacy {
+    fn default() -> Self {
+        Self { record_usage: true }
+    }
 }
 
 /// How long an open issue takes to count as seen, the most a delay can be.
@@ -107,5 +123,40 @@ impl Settings {
             },
             ..self
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn read(json: &str) -> Settings {
+        serde_json::from_str(json).unwrap()
+    }
+
+    #[test]
+    fn usage_recording_is_on_when_the_file_has_no_privacy_part() {
+        assert!(read("{}").privacy.record_usage);
+        assert!(Settings::default().privacy.record_usage);
+    }
+
+    #[test]
+    fn usage_recording_is_on_when_the_privacy_part_is_empty() {
+        assert!(read(r#"{"privacy":{}}"#).privacy.record_usage);
+    }
+
+    #[test]
+    fn usage_recording_reads_off_from_the_file() {
+        assert!(
+            !read(r#"{"privacy":{"recordUsage":false}}"#)
+                .privacy
+                .record_usage
+        );
+    }
+
+    #[test]
+    fn privacy_is_sent_to_the_page_as_record_usage() {
+        let value = serde_json::to_value(Privacy::default()).unwrap();
+        assert_eq!(value, serde_json::json!({ "recordUsage": true }));
     }
 }

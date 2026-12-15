@@ -4,6 +4,7 @@ import { api, toAppError } from "../api";
 import { toast } from "../components/Toasts";
 import { runBusCommand } from "../state/requests";
 import { useStore } from "../state/store";
+import { recordCommand } from "../usage/usage";
 import type { Command } from "./registry";
 import { ISSUE_KEY_COMMANDS } from "./issueKeys";
 import { VIEW_KEY_COMMANDS } from "./viewKeys";
@@ -66,11 +67,20 @@ function withOverlayRule(command: Command): Command {
   return { ...command, aboveOverlays: command.aboveOverlays ?? (!!chord && (chord.mod || chord.ctrl || chord.alt)) };
 }
 
+/** Running the command records it in the usage log, with where it came from (`runVia`). */
+const recorded = (command: Command): Command => ({
+  ...command,
+  run: () => {
+    recordCommand(command.id);
+    return command.run();
+  },
+});
+
 /** Every window registers every command, so Settings can list them; a scope keeps a key to its window. */
 export function installCommands(windowName: WindowName) {
   currentWindow = windowName;
   registerCoreScopes();
-  registerPageCommands(APP_COMMANDS.map(withOverlayRule));
+  registerPageCommands(APP_COMMANDS.map(withOverlayRule).map(recorded));
 }
 
 const reportFailure = (error: unknown) => toast("error", `Unexpected error: ${toAppError(error).message}`);

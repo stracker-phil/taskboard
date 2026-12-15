@@ -76,5 +76,6 @@ the slug; they state the decision as it holds for Taskboard. The numbers in this
 | [0074](0074-the-owners-days-come-from-rust.md) | The owner's days come from Rust; the page formats with Intl | Accepted (2026-11-12) |
 | [0076](0076-issue-links-always-relate.md) | Issue links always “relate”; keys in comments become links | Accepted (2026-11-18) |
 | [0077](0077-shared-code-comes-from-burrow.md) | Shared code comes from Burrow at a pinned tag | Accepted (2026-12-02), updated (2026-12-02) |
+| [0078](0078-a-usage-log-records-what-the-owner-does.md) | A usage log records what the owner does | Accepted (2026-12-15) |
 
 Open: integrations with Daybook and TimeTracker.

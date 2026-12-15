@@ -17,6 +17,8 @@ pub fn handlers() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         commands::accent_set,
         commands::local_days,
         commands::behaviour_set,
+        commands::privacy_set,
+        crate::usage::usage_record,
         commands::jira_capabilities,
         commands::jira_capability_set,
         commands::get_keybindings,

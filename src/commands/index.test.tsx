@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MenuHost, Modal, openMenu, registerPageCommands, shownToasts, useOverlay } from "@burrow/ui";
+import { MenuHost, Modal, openMenu, registerPageCommands, runPageCommand, shownToasts, useOverlay } from "@burrow/ui";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -289,6 +289,33 @@ describe("a command that fails", () => {
     fireEvent.keyDown(document.body, { key: "F9" });
 
     await waitFor(() => expect(shownToasts()).toMatchObject([{ kind: "error", message: "Unexpected error: Network down" }]));
+  });
+});
+
+describe("usage log", () => {
+  beforeEach(() => resetStore());
+
+  it("records a page command as run by its key", () => {
+    runPageCommand("palette.open");
+
+    expect(mocked.usageRecord).toHaveBeenCalledWith({ event: "command", id: "palette.open", via: "key" });
+    expect(useStore.getState().paletteOpen).toBe(true);
+  });
+
+  it("records a page command pressed on the keyboard", async () => {
+    await renderKeys();
+
+    fireEvent.keyDown(document.body, { key: "k", metaKey: true });
+
+    expect(mocked.usageRecord).toHaveBeenCalledWith({ event: "command", id: "palette.open", via: "key" });
+  });
+
+  it("records no command for a key the page does not bind", async () => {
+    await renderKeys();
+
+    fireEvent.keyDown(document.body, { key: "F12" });
+
+    expect(mocked.usageRecord).not.toHaveBeenCalled();
   });
 });
 

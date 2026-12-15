@@ -12,6 +12,7 @@ import { ListView } from "../views/list/ListView";
 import { TableView } from "../views/table/TableView";
 import { BodySkeleton } from "./BodySkeleton";
 import { SyncStatusView } from "./SyncStatusView";
+import { useRecordedView } from "../usage/useUsage";
 
 /** What the body shows: the sync's progress, the Bookmarks page, or a view's layout. */
 type Body = { kind: "status" } | { kind: "pinned"; listId: number; viewId: number } | { kind: "view"; view: View; narrowing: Narrowing };
@@ -19,6 +20,9 @@ type Body = { kind: "status" } | { kind: "pinned"; listId: number; viewId: numbe
 const NO_VIEW_DATA = { queryKey: ["noViewData"], queryFn: () => Promise.resolve(null) };
 
 const bodyKey = (body: Body) => (body.kind === "view" ? `view:${body.view.id}:${body.view.layout}:${JSON.stringify(body.narrowing)}` : body.kind === "pinned" ? `pinned:${body.listId}` : "status");
+
+/** The kind of page the usage log records: never which list or issue. */
+const routeOf = (body: Body) => (body.kind === "view" ? `list/${body.view.layout}` : body.kind === "pinned" ? "bookmarks" : "sync");
 
 /** The current view's issues, narrowed by the toolbar, once the cache holds any; before that, what the sync is
  *  doing. A view shows once its data is loaded: until then the one before stays, so switching views, layouts or
@@ -37,6 +41,7 @@ export function MainBody() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nextKey]);
   const body = ready ? next : previous;
+  useRecordedView(body && routeOf(body));
   if (!body) return next?.kind === "view" ? <BodySkeleton layout={next.view.layout} /> : null;
   switch (body.kind) {
     case "status":

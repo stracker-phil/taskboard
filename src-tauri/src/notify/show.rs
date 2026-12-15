@@ -38,7 +38,7 @@ pub fn install(app: &AppHandle) {
         if let Some(command) = command
             && handle.state::<bus::Bus>().knows(&command)
         {
-            bus::spawn(&handle, &command);
+            bus::spawn(&handle, &command, crate::usage::Via::Notification);
         }
     });
     if let Err(e) = installed {

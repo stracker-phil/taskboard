@@ -26,6 +26,18 @@ pub enum Link {
     Command { id: String },
 }
 
+impl Link {
+    /// What the usage log names it by: its kind, or the command it runs; never the issue, level or text.
+    pub fn usage_id(&self) -> String {
+        match self {
+            Link::Issue { .. } => "link:issue".into(),
+            Link::Go { .. } => "link:go".into(),
+            Link::Search { .. } => "link:search".into(),
+            Link::Command { id } => id.clone(),
+        }
+    }
+}
+
 /// Commands a link may run: none changes data in Jira or on the Mac, since any web page can open a link.
 const LINKABLE_COMMANDS: &[&str] = &["sync:refresh", "app:show", "app:settings"];
 /// Families a link may run with any argument (a Settings page).
@@ -157,6 +169,35 @@ mod tests {
             level: level.to_string(),
             view: view.map(str::to_string),
             new_tab: false,
+        }
+    }
+
+    #[test]
+    fn the_usage_log_names_a_link_by_its_kind_or_command() {
+        let cases = [
+            (
+                Link::Issue {
+                    key: "NW-12".into(),
+                    new_tab: true,
+                },
+                "link:issue",
+            ),
+            (go("42", Some("7")), "link:go"),
+            (
+                Link::Search {
+                    text: "quarterly plan".into(),
+                },
+                "link:search",
+            ),
+            (
+                Link::Command {
+                    id: "sync:refresh".into(),
+                },
+                "sync:refresh",
+            ),
+        ];
+        for (link, expected) in cases {
+            assert_eq!(link.usage_id(), expected, "{link:?}");
         }
     }
 

@@ -48,6 +48,6 @@ pub fn refresh(app: &AppHandle) {
 pub fn clicked(app: &AppHandle, id: &str) {
     app.state::<MenuBar>().clicked(app, id);
     if app.state::<Bus>().knows(id) {
-        bus::spawn(app, id);
+        bus::spawn(app, id, crate::usage::Via::Menu);
     }
 }
