@@ -1,11 +1,11 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render, waitFor } from "@testing-library/react";
-import { settingsIndexProblems } from "@burrow/ui";
+import { settingsIndexProblems, type StatusRow } from "@burrow/ui";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
-import { api, type StatusReportRow } from "../../api";
+import { api } from "../../api";
 import { installCommands } from "../../commands";
 import { createQueryClient } from "../../queries/queryClient";
 import { resetStore } from "../../state/store";
@@ -14,7 +14,7 @@ import { SETTINGS_PAGES } from "./pages";
 
 const mocked = vi.mocked(api, true);
 
-const diagnosticRow = (label: string): StatusReportRow => ({ label, value: "Fine", tone: "info" });
+const diagnosticRow = (label: string): StatusRow => ({ label, value: "Fine", tone: "info" });
 const diagnostics = () => ({ groups: ["Jira", "Sync", "This Mac", "Changes Sent to Jira"].map((title) => ({ title, rows: [diagnosticRow(`${title} detail`)] })) });
 
 beforeEach(() => {

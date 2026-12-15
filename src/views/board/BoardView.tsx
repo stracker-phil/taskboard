@@ -1,4 +1,4 @@
-import { useGlide, useHeightGlide } from "@burrow/ui";
+import { revealIn, useGlide, useHeightGlide } from "@burrow/ui";
 import { ChevronLeft } from "lucide-react";
 import { type PointerEvent, type RefObject, useCallback, useEffect, useRef } from "react";
 import { api, type BoardColumn, type BoardData, type Narrowing, type View } from "../../api";
@@ -159,8 +159,9 @@ function useCurrentColumnInView(boardRef: RefObject<HTMLDivElement | null>, data
     const column = data.columns.find((c) => !c.collapsed && c.ids.includes(selected));
     if (!column) return;
     done.current = true;
-    const element = [...(boardRef.current?.querySelectorAll<HTMLElement>("[data-column]") ?? [])].find((e) => e.dataset.column === column.key);
-    element?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    const board = boardRef.current;
+    const element = [...(board?.querySelectorAll<HTMLElement>("[data-column]") ?? [])].find((e) => e.dataset.column === column.key);
+    if (board && element) revealIn(board, element);
   }, [boardRef, data, selected]);
 }
 

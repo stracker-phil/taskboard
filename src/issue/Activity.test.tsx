@@ -206,33 +206,42 @@ describe("Activity", () => {
       expect(await handle()).toHaveAttribute("aria-valuenow", "720");
     });
 
+    it("resets to 400 and saves it on a double-click of the handle", async () => {
+      resetStore({ activityWidth: 600 });
+      renderActivity([]);
+
+      await userEvent.dblClick(await handle());
+
+      expect(await handle()).toHaveAttribute("aria-valuenow", "400");
+      expect(mocked.setUiState).toHaveBeenLastCalledWith({ sidebarHidden: false, activityWidth: 400, activityFilter: "all", recentSearches: [] });
+    });
+
+    it("sets the width of the activity column to the clamped stored width", async () => {
+      resetStore({ activityWidth: 1000 });
+      renderActivity([]);
+
+      await handle();
+
+      expect(screen.getByRole("complementary", { name: "Activity" })).toHaveStyle({ width: "720px" });
+    });
+
     describe("dragging", () => {
-      const column = () => screen.getByRole("complementary", { name: "Activity" });
       const grip = async () => {
         const el = await handle();
         el.setPointerCapture = vi.fn();
         return el;
       };
 
-      it("keeps the browser from starting a text selection on a primary-button press", async () => {
-        renderActivity([]);
-
-        const proceeded = fireEvent.pointerDown(await grip(), { button: 0, clientX: 500, pointerId: 1 });
-
-        expect(proceeded).toBe(false);
-      });
-
-      it("widens the column while the handle is dragged left and keeps the width on release", async () => {
+      it("widens the column while the handle is dragged left and saves the width on release", async () => {
         renderActivity([]);
         const el = await grip();
 
         fireEvent.pointerDown(el, { button: 0, clientX: 500, pointerId: 1 });
         fireEvent.pointerMove(el, { clientX: 450, pointerId: 1 });
-        expect(column()).toHaveAttribute("data-resizing", "true");
         expect(el).toHaveAttribute("aria-valuenow", "450");
+        expect(useStore.getState().activityWidth).toBeNull();
 
         fireEvent.pointerUp(el, { pointerId: 1 });
-        expect(column()).not.toHaveAttribute("data-resizing");
         expect(el).toHaveAttribute("aria-valuenow", "450");
         expect(useStore.getState().activityWidth).toBe(450);
       });
@@ -241,25 +250,10 @@ describe("Activity", () => {
         renderActivity([]);
         const el = await grip();
 
-        const proceeded = fireEvent.pointerDown(el, { button: 2, clientX: 500, pointerId: 1 });
+        fireEvent.pointerDown(el, { button: 2, clientX: 500, pointerId: 1 });
         fireEvent.pointerMove(el, { clientX: 450, pointerId: 1 });
 
-        expect(proceeded).toBe(true);
-        expect(column()).not.toHaveAttribute("data-resizing");
         expect(el).toHaveAttribute("aria-valuenow", "400");
-      });
-
-      it("ends the drag and keeps the dragged width when the pointer is cancelled", async () => {
-        renderActivity([]);
-        const el = await grip();
-
-        fireEvent.pointerDown(el, { button: 0, clientX: 500, pointerId: 1 });
-        fireEvent.pointerMove(el, { clientX: 450, pointerId: 1 });
-        fireEvent.pointerCancel(el, { pointerId: 1 });
-
-        expect(column()).not.toHaveAttribute("data-resizing");
-        expect(el).toHaveAttribute("aria-valuenow", "450");
-        expect(useStore.getState().activityWidth).toBe(450);
       });
     });
   });

@@ -1,5 +1,5 @@
 import { useEffect, useRef, type RefObject } from "react";
-import { isTopOverlay, useOverlay } from "@burrow/ui";
+import { isTopOverlay, revealIn, useOverlay } from "@burrow/ui";
 import { api } from "../api";
 import { holdUnread } from "../issue/useSeenAfter";
 import { useNav } from "../queries/sidebar";
@@ -58,7 +58,9 @@ export function InboxDropdown({ bell, onClose }: Props) {
   useDismiss(ref, bell, onClose, ".hover-peek--interactive");
 
   useEffect(() => {
-    listRef.current?.querySelector(".inbox__row--selected")?.scrollIntoView?.({ block: "nearest" });
+    const list = listRef.current;
+    const row = list?.querySelector<HTMLElement>(".inbox__row--selected");
+    if (list && row) revealIn(list, row);
   }, [selected]);
 
   return (

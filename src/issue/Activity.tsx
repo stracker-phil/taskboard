@@ -1,6 +1,6 @@
 import { CircleDot, Bookmark } from "lucide-react";
 import { Fragment } from "react";
-import { SegmentedControl } from "@burrow/ui";
+import { SegmentedControl, Splitter, usePaneSize } from "@burrow/ui";
 import { api, type ActivityFilter, type ActivityItem, type ChangeValue } from "../api";
 import { ACTIVITY_FILTERS } from "../commands/activityKeys";
 import { useShortcuts } from "../commands/useShortcuts";
@@ -15,7 +15,6 @@ import { attempt } from "../state/requests";
 import { useStore } from "../state/store";
 import { JiraHtml } from "./JiraHtml";
 import { holdUnread } from "./useSeenAfter";
-import { ACTIVITY_WIDTH, useActivityWidth } from "./useActivityWidth";
 import { CommentBox } from "../writes/CommentBox";
 
 
@@ -104,6 +103,9 @@ function ChangeText({ item }: { item: Change }) {
   );
 }
 
+/** The activity column's width in px, saved for every issue. */
+const ACTIVITY_WIDTH = { default: 400, min: 300, max: 720 } as const;
+
 export function ActivityEntry({ item, issueId }: { item: ActivityItem; issueId: string }) {
   const days = useLocalDays();
   if (item.kind === "comment") return <CommentCard comment={item} issueId={issueId} />;
@@ -147,20 +149,18 @@ export function Activity({ id }: { id: string }) {
   const { title } = useShortcuts();
   const { data: items = [] } = useIssueActivity(id);
   const shown = items.filter((item) => isShown(item, filter));
-  const { width, dragging, handle } = useActivityWidth();
+  const storedWidth = useStore((s) => s.activityWidth);
+  const setActivityWidth = useStore((s) => s.setActivityWidth);
+  const pane = usePaneSize({
+    stored: storedWidth,
+    fallback: ACTIVITY_WIDTH.default,
+    min: ACTIVITY_WIDTH.min,
+    max: ACTIVITY_WIDTH.max,
+    onStore: setActivityWidth,
+  });
   return (
-    <aside className="activity" aria-label="Activity" style={{ width }} data-resizing={dragging || undefined}>
-      <div
-        className="activity__resize"
-        role="separator"
-        aria-orientation="vertical"
-        aria-label="Activity width"
-        aria-valuenow={width}
-        aria-valuemin={ACTIVITY_WIDTH.min}
-        aria-valuemax={ACTIVITY_WIDTH.max}
-        tabIndex={0}
-        {...handle}
-      />
+    <aside className="activity" aria-label="Activity" style={{ width: pane.size }}>
+      <Splitter axis="x" paneAfter className="activity__resize" label="Activity width" {...pane} />
       <header className="activity__header">
         <h2>Activity</h2>
         <SegmentedControl

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { registerPageCommands, registerPageScope, setBindingOverrides } from "@burrow/ui";
-import { conflicts, withBinding, type Command } from "./registry";
+import { conflicts, type Command } from "./registry";
 
 const command = (id: string, scope: string, defaultBinding?: string): Command => ({ id, title: id, scope, defaultBinding, run: () => {} });
 
@@ -68,46 +68,5 @@ describe("conflicts", () => {
     setBindingOverrides({ b: "shift+mod+k" });
 
     expect(conflicts().map((c) => c.binding)).toEqual(["Mod+Shift+K"]);
-  });
-});
-
-describe("withBinding", () => {
-  const a = command("a", "main", "Mod+K");
-  const b = command("b", "main", "Mod+J");
-
-  it("sets the command's override and keeps the others", () => {
-    expect(withBinding({ z: "Mod+Z" }, a, "Mod+L")).toEqual({ z: "Mod+Z", a: "Mod+L" });
-  });
-
-  it("normalizes the binding", () => {
-    expect(withBinding({}, a, "l+shift+mod")).toEqual({ a: "Mod+Shift+L" });
-  });
-
-  it("stores null for no key", () => {
-    expect(withBinding({}, a, null)).toEqual({ a: null });
-  });
-
-  it("stores null for no key on a command with no default", () => {
-    expect(withBinding({ a: "Mod+L" }, command("a", "main"), null)).toEqual({});
-  });
-
-  it("leaves each from command without a key in the same object", () => {
-    expect(withBinding({}, a, "Mod+J", [b])).toEqual({ a: "Mod+J", b: null });
-  });
-
-  it("drops the override when the binding equals the default", () => {
-    expect(withBinding({ a: "Mod+L", z: "Mod+Z" }, a, "mod+k")).toEqual({ z: "Mod+Z" });
-  });
-
-  it("still unbinds the from commands when the binding is the default", () => {
-    expect(withBinding({ a: "Mod+L" }, a, "Mod+K", [b])).toEqual({ b: null });
-  });
-
-  it("does not change the object passed in", () => {
-    const custom = { a: "Mod+L" };
-
-    withBinding(custom, a, null, [b]);
-
-    expect(custom).toEqual({ a: "Mod+L" });
   });
 });

@@ -20,6 +20,5 @@ the generated file differs from the committed one. Nobody edits it by hand.
 
 - A changed Rust shape breaks `tsc` where the page uses it.
 - Unit tests and lint both regenerate the file, so they never run at the same time.
-- A type Burrow owns has no ts-rs export: `diagnostics_get`'s groups (`burrow_core::status`) are typed by hand
-  in `src/api/types.ts` (`Diagnostics`, `StatusReportRow`), built on @burrow/ui's `DiagnosticRow` and
-  `StatusTone`, the page side of the same shape.
+- A type Burrow owns has no ts-rs export of Taskboard's: `diagnostics_get`'s groups (`burrow_core::status`) are
+  @burrow/ui's `StatusGroup` and `StatusRow` (`Diagnostics` in `src/api/types.ts`), the page side of the same shape.

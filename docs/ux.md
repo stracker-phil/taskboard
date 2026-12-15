@@ -619,8 +619,8 @@ view with its place intact).
   each status for 5 minutes (`pull_requests::FRESH_FOR`); opening the issue refreshes older ones, and while a pull
   request is open or a draft it refreshes again every 5 minutes (merged and closed ones don't change). The preview
   shows the same rows under a "Pull requests" heading, after its chips, with a hairline under them.
-- Activity (400 wide by default, 300–720 by dragging its left edge or ←/→ on the focused edge; saved in
-  `ui_state.json` `activityWidth` for every issue, `useActivityWidth`; `--panel-subtle-bg`): All / Comments / Changes
+- Activity (400 wide by default, 300–720 by dragging its left edge or ←/→ on the focused edge, a double-click
+  back to 400; Burrow's `Splitter`, saved in `ui_state.json` `activityWidth` for every issue; `--panel-subtle-bg`): All / Comments / Changes
   (⌥1 / ⌥2 / ⌥3, `commands/activityKeys.ts`; the choice is saved in `ui_state.json` `activityFilter` and every issue
   opens with it), comment cards and change lines (status
   changes as activity pills; a change line shows who changed what on its first line and from → to on a second, each line truncating instead of wrapping), newest first; the comment box is absent while changes to Jira, or comments, are off (`useJiraChange`). It is two lines tall when empty and grows with the text (no resize corner; `useAutoGrow`), up to 60% of the window, then scrolls inside; it snaps back after sending. It takes Markdown; its hint reads "Markdown · @ mentions · ⌘↩ to send". `@` and a few letters open the

@@ -9,10 +9,11 @@ import {
   type SettingsRow,
   type ShortcutGroup,
   type ShortcutItem,
+  withBinding,
 } from "@burrow/ui";
 import { api, type Keybindings, type MenuShortcut } from "../../api";
 import { BUS_TWINS } from "../../commands";
-import { conflicts, withBinding } from "../../commands/registry";
+import { conflicts } from "../../commands/registry";
 import { useKeybindings, useMenuKeys } from "../../queries/settings";
 import { attempt } from "../../state/requests";
 
@@ -90,10 +91,9 @@ export function ShortcutsPage() {
   const commands = usePageCommands();
   const { data: menuKeys = [] } = useMenuKeys();
   const save = (item: ShortcutItem, binding: string | null, takenFrom: string[]) => {
-    const command = commands.find((candidate) => candidate.id === item.id);
-    if (!command) return;
-    const from = commands.filter((candidate) => takenFrom.includes(candidate.id));
-    void attempt(api.setKeybindings(withBinding(bindings, command, binding, from)), "Could not save the shortcut");
+    const known = (id: string) => commands.some((command) => command.id === id);
+    if (!known(item.id)) return;
+    void attempt(api.setKeybindings(withBinding(bindings, item.id, binding, takenFrom.filter(known))), "Could not save the shortcut");
   };
   return (
     <>

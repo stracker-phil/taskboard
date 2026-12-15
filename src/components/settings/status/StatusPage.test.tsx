@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../../test/apiMock")).createApiMock() }));
 
-import { api, type Diagnostics, type StatusReportRow } from "../../../api";
+import type { StatusRow } from "@burrow/ui";
+import { api, type Diagnostics } from "../../../api";
 import { createQueryClient } from "../../../queries/queryClient";
 import { resetStore } from "../../../state/store";
 import { Toasts } from "../../Toasts";
@@ -14,7 +15,7 @@ import { StatusPage } from "./StatusPage";
 
 const mocked = vi.mocked(api, true);
 
-const row = (patch: Partial<StatusReportRow> = {}): StatusReportRow => ({
+const row = (patch: Partial<StatusRow> = {}): StatusRow => ({
   label: "Connection",
   value: "Connected as Alex Morgan",
   tone: "ok",
@@ -56,7 +57,7 @@ describe("StatusPage", () => {
   });
 
   describe("Changes Sent to Jira group", () => {
-    const sent = (patch: Partial<StatusReportRow> = {}) => row({ label: "1 Nov, 14:02 · NW-12", tone: "info", ...patch });
+    const sent = (patch: Partial<StatusRow> = {}) => row({ label: "1 Nov, 14:02 · NW-12", tone: "info", ...patch });
 
     it("shows every row when two rows share a label", async () => {
       renderPage({
