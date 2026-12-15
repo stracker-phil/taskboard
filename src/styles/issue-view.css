@@ -194,7 +194,7 @@ button.pull-request:hover { background: var(--row-hover-bg); }
 
 .activity { position: relative; display: flex; flex: none; flex-direction: column; width: 400px; max-width: 60%; min-height: 0; border-left: 1px solid var(--hairline); background: var(--panel-subtle-bg); }
 /* A 7px grab strip over the left border; the line lights up while hovered or dragged. */
-.activity__resize { position: absolute; z-index: 2; top: 0; bottom: 0; left: -4px; width: 7px; cursor: col-resize; }
+.activity__resize { position: absolute; z-index: 2; top: 0; bottom: 0; left: -4px; width: 7px; cursor: col-resize; touch-action: none; }
 .activity__resize::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 1px; background: transparent; transition: background-color var(--motion-fast) var(--ease-out); }
 .activity__resize:hover::after, .activity[data-resizing] .activity__resize::after, .activity__resize:focus-visible::after { background: var(--accent); }
 .activity[data-resizing] { user-select: none; }

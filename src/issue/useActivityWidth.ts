@@ -14,8 +14,15 @@ export function useActivityWidth() {
   const start = useRef({ x: 0, width: 0 });
   const width = dragging ?? clamp(saved ?? ACTIVITY_WIDTH.default);
 
+  const end = () => {
+    if (dragging !== null) save(dragging);
+    setDragging(null);
+  };
   const handle = {
     onPointerDown: (e: PointerEvent<HTMLElement>) => {
+      if (e.button !== 0) return;
+      // Without this WebKit also starts a text selection that the drag spreads over the issue.
+      e.preventDefault();
       e.currentTarget.setPointerCapture(e.pointerId);
       start.current = { x: e.clientX, width };
       setDragging(width);
@@ -24,10 +31,8 @@ export function useActivityWidth() {
     onPointerMove: (e: PointerEvent<HTMLElement>) => {
       if (dragging !== null) setDragging(clamp(start.current.width + start.current.x - e.clientX));
     },
-    onPointerUp: () => {
-      if (dragging !== null) save(dragging);
-      setDragging(null);
-    },
+    onPointerUp: end,
+    onPointerCancel: end,
     onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
       const step = e.key === "ArrowLeft" ? STEP : e.key === "ArrowRight" ? -STEP : 0;
       if (step === 0) return;

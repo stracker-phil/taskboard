@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -204,6 +204,63 @@ describe("Activity", () => {
       await userEvent.keyboard("{ArrowLeft}");
 
       expect(await handle()).toHaveAttribute("aria-valuenow", "720");
+    });
+
+    describe("dragging", () => {
+      const column = () => screen.getByRole("complementary", { name: "Activity" });
+      const grip = async () => {
+        const el = await handle();
+        el.setPointerCapture = vi.fn();
+        return el;
+      };
+
+      it("keeps the browser from starting a text selection on a primary-button press", async () => {
+        renderActivity([]);
+
+        const proceeded = fireEvent.pointerDown(await grip(), { button: 0, clientX: 500, pointerId: 1 });
+
+        expect(proceeded).toBe(false);
+      });
+
+      it("widens the column while the handle is dragged left and keeps the width on release", async () => {
+        renderActivity([]);
+        const el = await grip();
+
+        fireEvent.pointerDown(el, { button: 0, clientX: 500, pointerId: 1 });
+        fireEvent.pointerMove(el, { clientX: 450, pointerId: 1 });
+        expect(column()).toHaveAttribute("data-resizing", "true");
+        expect(el).toHaveAttribute("aria-valuenow", "450");
+
+        fireEvent.pointerUp(el, { pointerId: 1 });
+        expect(column()).not.toHaveAttribute("data-resizing");
+        expect(el).toHaveAttribute("aria-valuenow", "450");
+        expect(useStore.getState().activityWidth).toBe(450);
+      });
+
+      it("ignores a press with a non-primary button", async () => {
+        renderActivity([]);
+        const el = await grip();
+
+        const proceeded = fireEvent.pointerDown(el, { button: 2, clientX: 500, pointerId: 1 });
+        fireEvent.pointerMove(el, { clientX: 450, pointerId: 1 });
+
+        expect(proceeded).toBe(true);
+        expect(column()).not.toHaveAttribute("data-resizing");
+        expect(el).toHaveAttribute("aria-valuenow", "400");
+      });
+
+      it("ends the drag and keeps the dragged width when the pointer is cancelled", async () => {
+        renderActivity([]);
+        const el = await grip();
+
+        fireEvent.pointerDown(el, { button: 0, clientX: 500, pointerId: 1 });
+        fireEvent.pointerMove(el, { clientX: 450, pointerId: 1 });
+        fireEvent.pointerCancel(el, { pointerId: 1 });
+
+        expect(column()).not.toHaveAttribute("data-resizing");
+        expect(el).toHaveAttribute("aria-valuenow", "450");
+        expect(useStore.getState().activityWidth).toBe(450);
+      });
     });
   });
 
