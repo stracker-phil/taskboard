@@ -8,7 +8,6 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, Mutex, Weak};
 
 use rusqlite::OptionalExtension;
-use tokio::io::AsyncWriteExt;
 
 use super::attachments::find_attachment;
 use super::download::quarantine;
@@ -94,7 +93,7 @@ pub(super) async fn local_copy(
         return Ok(path);
     }
     let bytes = source.attachment_content(&attachment.id).await?;
-    save(&path, &bytes).await?;
+    save(&path, bytes).await?;
     Ok(path)
 }
 
@@ -164,7 +163,7 @@ pub fn is_reusable(path: &Path, size: Option<u64>) -> bool {
 }
 
 /// Written next to its place first under a name of its own, so a half-written file is never shown.
-async fn save(path: &Path, bytes: &[u8]) -> AppResult<()> {
+async fn save(path: &Path, bytes: Vec<u8>) -> AppResult<()> {
     let folder = path
         .parent()
         .ok_or_else(|| AppError::Internal("An attachment path without a folder".into()))?;
@@ -187,15 +186,11 @@ async fn save(path: &Path, bytes: &[u8]) -> AppResult<()> {
     Ok(())
 }
 
-async fn write_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    let mut file = tokio::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o600)
-        .open(path)
-        .await?;
-    file.write_all(bytes).await?;
-    file.flush().await
+async fn write_private(path: &Path, bytes: Vec<u8>) -> io::Result<()> {
+    let path = path.to_owned();
+    tokio::task::spawn_blocking(move || burrow_core::fs::write_new(&path, &bytes, 0o600))
+        .await
+        .map_err(io::Error::other)?
 }
 
 fn io_error(e: io::Error) -> AppError {
@@ -408,7 +403,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = cached_path(&cache_root(dir.path()), "80001", "notes.pdf").unwrap();
 
-        save(&path, b"made-up pdf bytes").await.unwrap();
+        save(&path, b"made-up pdf bytes".to_vec()).await.unwrap();
 
         assert_eq!(fs::read(&path).unwrap(), b"made-up pdf bytes");
         assert_eq!(mode_of(&path), 0o600);
@@ -420,7 +415,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = cached_path(&cache_root(dir.path()), "80001", "installer.dmg").unwrap();
 
-        save(&path, b"made-up bytes").await.unwrap();
+        save(&path, b"made-up bytes".to_vec()).await.unwrap();
 
         assert!(quarantine_of(&path).starts_with("0081;"));
     }
@@ -430,8 +425,8 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = cached_path(&cache_root(dir.path()), "80001", "notes.pdf").unwrap();
 
-        save(&path, b"first").await.unwrap();
-        save(&path, b"second").await.unwrap();
+        save(&path, b"first".to_vec()).await.unwrap();
+        save(&path, b"second".to_vec()).await.unwrap();
 
         let names: Vec<_> = fs::read_dir(path.parent().unwrap())
             .unwrap()

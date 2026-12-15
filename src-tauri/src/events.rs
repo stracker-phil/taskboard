@@ -3,7 +3,7 @@
 /// Payload: a `LaunchEvent`, to the main window; held until the page calls `launch_listen`.
 pub const LAUNCH_EVENT: &str = "launch";
 /// No payload; the hidden main window was shown again.
-pub const WINDOW_OPENED_EVENT: &str = "window_opened";
+pub use burrow_tauri::window::WINDOW_OPENED_EVENT;
 /// Payload: the saved `Settings`.
 pub const SETTINGS_CHANGED_EVENT: &str = "settings_changed";
 
@@ -41,6 +41,6 @@ pub const JIRA_ACTIVITY_EVENT: &str = "jira_activity";
 /// To the main window. No payload; shows or hides the sidebar.
 pub const TOGGLE_SIDEBAR_EVENT: &str = "toggle_sidebar";
 /// To the main window. Payload: the id of a page command to run (a menu item for something the page does).
-pub const PAGE_COMMAND_EVENT: &str = "page_command";
+pub use burrow_tauri::window::PAGE_COMMAND_EVENT;
 /// Payload: the `Nav` after a command outside the page moved the main window (previous/next Space).
 pub const NAV_CHANGED_EVENT: &str = "nav_changed";

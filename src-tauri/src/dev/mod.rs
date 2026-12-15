@@ -6,12 +6,7 @@ mod fake;
 
 pub use fake::{drift, seed_synthetic, start_fake_jira};
 
-const PREFIX: &str = "TASKBOARD";
-
-/// `TASKBOARD_BACKGROUND=1` keeps the windows from taking focus.
-pub fn background() -> bool {
-    burrow_tauri::dev::background(PREFIX)
-}
+use crate::window::DEV_PREFIX as PREFIX;
 
 /// Runs JavaScript sent by `scripts/dev/js.sh` in the main window, or in another one named by a first
 /// line `@<label>`.
