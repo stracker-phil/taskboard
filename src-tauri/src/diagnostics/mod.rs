@@ -3,6 +3,8 @@
 pub mod groups;
 mod sent;
 
+use std::path::Path;
+
 use chrono::{DateTime, Local};
 use tauri::{AppHandle, Manager, State};
 
@@ -61,6 +63,7 @@ pub async fn diagnostics_get(
         cli_path: std::env::current_exe().map_err(|e| e.to_string()),
         home: paths.home_dir().ok(),
         version: app.package_info().version.to_string(),
+        settings_moved_aside: state.settings.moved_aside().map(Path::to_path_buf),
     };
     let sent_changes = state
         .db

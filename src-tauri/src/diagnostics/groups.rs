@@ -156,6 +156,8 @@ pub struct LocalFacts {
     /// Paths under it show as `~/…`.
     pub home: Option<PathBuf>,
     pub version: String,
+    /// Where a broken `settings.json` was moved at launch.
+    pub settings_moved_aside: Option<PathBuf>,
 }
 
 /// A path the app looked up, or why the lookup failed (shown in its place).
@@ -177,8 +179,27 @@ pub fn local_group(facts: &LocalFacts) -> StatusGroup {
             path_row("Data folder", &facts.data_dir, home).offering("app:data", "Show"),
             path_row("Log folder", &facts.log_dir, home).offering("app:logs", "Show"),
             path_row("Command-line tool", &facts.cli_path, home),
-        ],
+        ]
+        .into_iter()
+        .chain(
+            facts
+                .settings_moved_aside
+                .as_deref()
+                .map(settings_reset_row),
+        )
+        .collect(),
     )
+}
+
+fn settings_reset_row(moved_to: &Path) -> StatusRow {
+    let kept_as = moved_to
+        .file_name()
+        .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
+    StatusRow::new("Settings", "Reset at launch", StatusTone::Warning)
+        .describing(format!(
+            "The settings file couldn't be read, so Taskboard started from the defaults. The old file is kept in the data folder as {kept_as}."
+        ))
+        .offering("app:data", "Show")
 }
 
 #[cfg(test)]
@@ -238,6 +259,7 @@ mod tests {
             cli_path,
             home: home.map(PathBuf::from),
             version: "1.2.3".into(),
+            settings_moved_aside: None,
         }
     }
 
@@ -587,6 +609,40 @@ mod tests {
                 ),
             ]
         );
+    }
+
+    #[test]
+    fn a_reset_settings_file_adds_a_warning_row_naming_the_kept_file_only() {
+        let mut facts = local_facts(
+            found("/Users/demo/Library/Application Support/x"),
+            found("/Users/demo/Library/Logs/x"),
+            found("/Applications/Taskboard.app/Contents/MacOS/taskboard"),
+            Some("/Users/demo"),
+        );
+        assert!(
+            local_group(&facts)
+                .rows
+                .iter()
+                .all(|row| row.label != "Settings")
+        );
+
+        facts.settings_moved_aside = Some(PathBuf::from(
+            "/Users/demo/Library/Application Support/x/settings.json.20260301-090000.corrupt",
+        ));
+        let group = local_group(&facts);
+        let row = group
+            .rows
+            .iter()
+            .find(|row| row.label == "Settings")
+            .expect("a Settings row");
+
+        assert_eq!(row.value, "Reset at launch");
+        assert_eq!(row.tone, StatusTone::Warning);
+        assert_eq!(row.command.as_deref(), Some("app:data"));
+        assert_eq!(row.command_label.as_deref(), Some("Show"));
+        let description = row.description.as_deref().unwrap();
+        assert!(description.contains("settings.json.20260301-090000.corrupt"));
+        assert!(!description.contains("/Users/demo"), "{description}");
     }
 
     #[test]

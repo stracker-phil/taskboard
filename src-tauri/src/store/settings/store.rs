@@ -1,6 +1,8 @@
 //! `settings.json` on disk.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
+
+use burrow_core::json_file::Loaded;
 
 use super::Settings;
 use super::notifications::old_notify_about;
@@ -12,15 +14,25 @@ pub const FILE_NAME: &str = "settings.json";
 #[derive(Clone)]
 pub struct SettingsStore {
     store: JsonStore<Settings>,
+    moved_aside: Option<PathBuf>,
 }
 
 impl SettingsStore {
     pub fn open(dir: &Path) -> Self {
         let path = dir.join(FILE_NAME);
         let notify_about = old_notify_about(&path);
-        Self {
-            store: JsonStore::open_with(path, move |s: Settings| s.loaded(notify_about)),
-        }
+        let (store, loaded) =
+            JsonStore::open_reported(path, move |s: Settings| s.loaded(notify_about));
+        let moved_aside = match loaded {
+            Loaded::MovedAside { to } => Some(to),
+            _ => None,
+        };
+        Self { store, moved_aside }
+    }
+
+    /// Where a broken settings file was moved at launch; the app started from defaults then.
+    pub fn moved_aside(&self) -> Option<&Path> {
+        self.moved_aside.as_deref()
     }
 
     pub fn get(&self) -> Settings {
@@ -82,6 +94,29 @@ mod tests {
 
         assert_eq!(SettingsStore::open(dir.path()).get(), Settings::default());
         assert_eq!(file_names(dir.path()), vec![FILE_NAME.to_string()]);
+    }
+
+    #[test]
+    fn a_corrupt_file_reports_where_it_was_moved() {
+        let dir = temp_config_dir();
+        fs::write(dir.path().join(FILE_NAME), "{ not json").unwrap();
+
+        let store = SettingsStore::open(dir.path());
+
+        let moved = store.moved_aside().expect("moved aside");
+        assert_eq!(moved.parent(), Some(dir.path()));
+        assert_ne!(moved.file_name().unwrap(), FILE_NAME);
+        assert!(moved.exists());
+    }
+
+    #[test]
+    fn a_missing_or_readable_file_reports_nothing_moved() {
+        let missing = temp_config_dir();
+        assert_eq!(SettingsStore::open(missing.path()).moved_aside(), None);
+
+        let valid = temp_config_dir();
+        fs::write(valid.path().join(FILE_NAME), "{}").unwrap();
+        assert_eq!(SettingsStore::open(valid.path()).moved_aside(), None);
     }
 
     #[test]
