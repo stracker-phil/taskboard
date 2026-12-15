@@ -1,10 +1,11 @@
-/* The main window's frame: the sidebar on the window background beside the inset content panel. */
+/* The main window's frame: the sidebar on the window background, tinted with the app's hue, beside the inset
+   content panel. */
 .shell {
   position: relative;
   display: grid;
   grid-template-columns: 264px 1fr;
   height: 100%;
-  background: var(--window-bg);
+  background: var(--sidebar-bg);
 }
 
 .shell--sidebar-hidden {

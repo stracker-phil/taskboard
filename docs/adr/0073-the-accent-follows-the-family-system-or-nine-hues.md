@@ -3,7 +3,7 @@
 ## Status
 
 Accepted (2026-11-12). Inherited from the family catalog (appearance, option "one palette each, plus an accent";
-reference: Launcher ADR 0042).
+reference: Launcher ADR 0042; and `app-identity` for the signature hue).
 2026-12-03: folded in 0009 and 0028 (appearance modes and palettes).
 
 ## Context
@@ -29,6 +29,10 @@ the current Settings page with the accent.
 - Stored values of the earlier hues read as their nearest one: pink as magenta, yellow as gold, green as teal; an
   unknown value reads as System.
 - The current Settings page is filled with the accent; gray while another window is in front.
+- **Signature hue** (2026-12-15, catalog `app-identity`): Taskboard's hue is blue (`--app-hue`, Apple system
+  blue). The window frame with the sidebar (`--sidebar-bg`) and the Settings page list (`--settings-nav-bg`) are
+  mixed toward it in OKLCH, 6% in Light and 12% in Dark, so Taskboard reads as itself beside its siblings. Nothing
+  else takes the hue; the accent stays the owner's choice.
 - Rejected: a scheme per macOS mode from three looks and four palettes (Daybook's; one look in the mockup, no
   second to choose); no accent choice, the mockup's blue only (the owner uses the accent); Taskboard's own hues
   (the apps would differ for no reason); following the macOS accent only.

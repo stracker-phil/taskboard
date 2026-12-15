@@ -46,7 +46,7 @@ The owner's rule (2026-10-30), for every control, list and popover:
 ## Window
 
 - **Frame** (`src/shell/Window.tsx`, `styles/shell.css`): a 264px sidebar on
-  `--window-bg`, beside the content panel: `--panel-bg`, inset 8px at the top and right (none toward the
+  `--sidebar-bg` (the window background tinted with Taskboard's blue, see Tokens), beside the content panel: `--panel-bg`, inset 8px at the top and right (none toward the
   sidebar or the status bar below), 12px radius, `--shadow-panel`. Popovers anchor to the panel. The content column and every strip
   above the panel drag the window: each bar and the panel keep 8px of window above them (the column's 4px top
   padding plus a 34px strip's 4px around its 26px items), so there is always room to grab the window.
@@ -879,6 +879,7 @@ low strength), and both pass the same contrast checks.
 
 | Group | Tokens | Light |
 |---|---|---|
+| Signature hue | `--app-hue` (Apple system blue, catalog `app-identity`); `--sidebar-bg` (the window frame and sidebar) and `--settings-nav-bg` (the Settings page list) mix it into their neutral surface in OKLCH, 6% in Light and 12% in Dark; nothing else takes it, the accent stays the owner's | `#007AFF` (Dark `#0A84FF`) |
 | Surfaces | `--window-bg`, `--panel-bg`, `--panel-subtle-bg` (popover footers), `--fill-subtle` (key hints, tracks), `--fill-hover`, `--scrim` | `#EDEDEF`, white, `#FAFAFA`, `#F4F4F5`, `#E4E4E8`, black 38% |
 | Text | `--text`, `--text-strong-body`, `--text-secondary`, `--text-tertiary`, `--text-muted`, `--text-faint` (decorative glyphs only), `--danger-text` (destructive menu rows), `--text-on-accent`, `--link`, `--link-hover` | zinc 900 → 400, white, blue 700, blue 900 |
 | Lines | `--border` (controls, the tree guide), `--border-strong` (selects, dashed adds), `--hairline` (section edges), `--row-hairline` (between rows), `--card-border` | `#E4E4E7`, `#D4D4D8`, `#EDEDF0`, `#F1F1F3`, `#E9E9EC` |

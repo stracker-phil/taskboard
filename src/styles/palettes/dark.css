@@ -5,6 +5,10 @@
 
   /* Surfaces */
   --window-bg: #19191b;
+  /* Taskboard's signature hue (Apple system blue, catalog `app-identity`): only the sidebar and the Settings
+     page list are tinted toward it. */
+  --app-hue: #0a84ff;
+  --sidebar-bg: color-mix(in oklch, var(--window-bg), var(--app-hue) 12%);
   --panel-bg: #232326;
   --panel-subtle-bg: #26262a;
   --fill-subtle: #2c2c30;
@@ -240,6 +244,7 @@
   /* Settings window and its controls, drawn as System Settings draws them in dark (ADR 0017) */
   /* Settings surfaces: the page, the page list, inset groups */
   --settings-bg: #1e1e1e;
+  --settings-nav-bg: color-mix(in oklch, var(--settings-chrome), var(--app-hue) 12%);
   --settings-chrome: #2a2a2a;
   --settings-fill-quiet: rgba(255, 255, 255, 0.04);
   --fill-pressed: rgba(255, 255, 255, 0.12);

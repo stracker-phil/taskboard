@@ -1,6 +1,5 @@
 /* What Taskboard's Settings pages add to @burrow/ui's Settings stylesheets. */
 :root {
-  --settings-nav-bg: var(--settings-chrome);
   --settings-group-fill: var(--settings-fill-quiet);
 }
 
