@@ -11,6 +11,12 @@ Last aligned with the catalog: 2026-12-11. The next adoption or upgrade checks e
 `references/log.md` (the `burrow` plugin's `app-blueprint` skill) after this date and moves the date forward
 when its plan is done.
 
+Process files kept on purpose (the owner confirmed them on 2026-12-15, so an alignment leaves them alone):
+`scripts/app-pids.sh` counts only the bare binary and its options as the app, because no Taskboard subcommand
+ever becomes the app. `ship-step` steps 4 and 7 name the fake Jira and what Daybook reads (ADR 0070).
+`CLAUDE.md`, `AGENTS.md`, `.claude/rules/plan.md` (no tray), `demo-data.md`, `sign-app.sh` and
+`create-signing-cert.sh` differ from the templates only in names, ADR numbers and Taskboard's own rules.
+
 ## Identity
 
 The app's name and ids live in a few places. Change them together. Debug builds are a second app with their

@@ -9,7 +9,7 @@ cd "$ROOT"
 export PATH=/opt/homebrew/opt/rustup/bin:$PATH
 FILES=(package.json src-tauri/tauri.conf.json src-tauri/Cargo.toml src-tauri/Cargo.lock)
 
-usage() { echo "Usage: bun run release major|minor|patch|X.Y.Z (docs/adr/0054)"; exit 1; }
+usage() { echo "Usage: bun run release major|minor|patch|X.Y.Z (ADR 0065)"; exit 1; }
 [[ $# -eq 1 ]] || usage
 [[ -z "$(git status --porcelain)" ]] || { echo "Commit or stash the changes first: a release is built from a commit"; exit 1; }
 
