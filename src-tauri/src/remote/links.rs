@@ -21,8 +21,12 @@ pub async fn open(app: &AppHandle, link: &str) {
 async fn follow(app: &AppHandle, link: &str) -> Result<(), String> {
     let run = |result: AppResult<()>| result.map_err(|e| e.to_string());
     match parse(link)? {
-        Link::Issue { key } => run(places::open_issue(app, key).await),
-        Link::Go { level, view } => run(places::go(app, level, view).await.map(|_| ())),
+        Link::Issue { key, new_tab } => run(places::open_issue(app, key, new_tab).await),
+        Link::Go {
+            level,
+            view,
+            new_tab,
+        } => run(places::go(app, level, view, new_tab).await.map(|_| ())),
         Link::Search { text } => {
             launch::queue_event(app, LaunchEvent::Search { text });
             Ok(())

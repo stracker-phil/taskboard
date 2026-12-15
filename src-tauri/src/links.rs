@@ -11,10 +11,15 @@ use crate::LINK_SCHEME;
 /// What a link asks for.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Link {
-    /// `issue/NW-12`
-    Issue { key: String },
-    /// `go/<level>[/<view>]`: a level and view as the command line names them (`remote::levels`).
-    Go { level: String, view: Option<String> },
+    /// `issue/NW-12`; `?newTab=1` opens it in a new tab.
+    Issue { key: String, new_tab: bool },
+    /// `go/<level>[/<view>]`: a level and view as the command line names them (`remote::levels`); `?newTab=1`
+    /// opens it in a new tab.
+    Go {
+        level: String,
+        view: Option<String>,
+        new_tab: bool,
+    },
     /// `search?q=<text>`: the palette with the text typed in.
     Search { text: String },
     /// `command/<id>`: only a command `linkable` allows.
@@ -40,17 +45,23 @@ pub fn parse(link: &str) -> Result<Link, String> {
         .map(|part| percent_decode_str(part).decode_utf8_lossy().into_owned())
         .collect();
     let unknown = || format!("Taskboard doesn't know the link “{link}”.");
+    let new_tab = url
+        .query_pairs()
+        .any(|(name, value)| name == "newTab" && matches!(value.as_ref(), "1" | "true"));
     match (url.host_str().unwrap_or_default(), parts.as_slice()) {
         ("issue", [key]) if is_issue_key(key) => Ok(Link::Issue {
             key: key.to_uppercase(),
+            new_tab,
         }),
         ("go", [level]) => Ok(Link::Go {
             level: level.clone(),
             view: None,
+            new_tab,
         }),
         ("go", [level, view]) => Ok(Link::Go {
             level: level.clone(),
             view: Some(view.clone()),
+            new_tab,
         }),
         ("search", []) => {
             let text = url
@@ -145,6 +156,7 @@ mod tests {
         Link::Go {
             level: level.to_string(),
             view: view.map(str::to_string),
+            new_tab: false,
         }
     }
 
@@ -159,7 +171,8 @@ mod tests {
         assert_eq!(
             parse(&link("issue/NW-12")),
             Ok(Link::Issue {
-                key: "NW-12".into()
+                key: "NW-12".into(),
+                new_tab: false
             })
         );
     }
@@ -169,7 +182,8 @@ mod tests {
         assert_eq!(
             parse(&link("issue/NW-12")),
             Ok(Link::Issue {
-                key: "NW-12".into()
+                key: "NW-12".into(),
+                new_tab: false
             })
         );
     }
@@ -179,9 +193,66 @@ mod tests {
         assert_eq!(
             parse(&link("issue/nw-12")),
             Ok(Link::Issue {
-                key: "NW-12".into()
+                key: "NW-12".into(),
+                new_tab: false
             })
         );
+    }
+
+    #[test]
+    fn new_tab_is_set_by_the_new_tab_parameter_being_1_or_true() {
+        for (rest, expected) in [
+            ("issue/NW-12?newTab=1", true),
+            ("issue/NW-12?newTab=true", true),
+            ("issue/NW-12?newTab=0", false),
+            ("issue/NW-12?other=1", false),
+            ("issue/NW-12?newTab=", false),
+        ] {
+            assert_eq!(
+                parse(&link(rest)),
+                Ok(Link::Issue {
+                    key: "NW-12".into(),
+                    new_tab: expected
+                }),
+                "{rest}"
+            );
+        }
+        for (rest, expected) in [
+            (
+                "go/NW/Board?newTab=true",
+                Link::Go {
+                    level: "NW".into(),
+                    view: Some("Board".into()),
+                    new_tab: true,
+                },
+            ),
+            (
+                "go/NW?newTab=1",
+                Link::Go {
+                    level: "NW".into(),
+                    view: None,
+                    new_tab: true,
+                },
+            ),
+            (
+                "go/NW/Board?newTab=0",
+                Link::Go {
+                    level: "NW".into(),
+                    view: Some("Board".into()),
+                    new_tab: false,
+                },
+            ),
+            (
+                "go/NW/Board?x=1",
+                Link::Go {
+                    level: "NW".into(),
+                    view: Some("Board".into()),
+                    new_tab: false,
+                },
+            ),
+        ] {
+            assert_eq!(parse(&link(rest)), Ok(expected), "{rest}");
+        }
     }
 
     #[test]
@@ -335,6 +406,7 @@ mod tests {
                 },
                 Link::Issue {
                     key: "NW-12".into(),
+                    new_tab: false,
                 },
             ),
             (

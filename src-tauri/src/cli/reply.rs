@@ -266,6 +266,7 @@ mod tests {
             IpcMessage::Show { focus: false },
             IpcMessage::Open {
                 key: "NW-12".into(),
+                new_tab: false,
             },
             IpcMessage::Sync { full: false },
             IpcMessage::Sync { full: true },

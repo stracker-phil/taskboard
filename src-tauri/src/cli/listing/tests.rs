@@ -20,6 +20,7 @@ fn go() -> IpcMessage {
     IpcMessage::Go {
         level: "NW".into(),
         view: None,
+        new_tab: false,
     }
 }
 

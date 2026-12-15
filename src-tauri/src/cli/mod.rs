@@ -40,6 +40,7 @@ impl From<LogLevel> for log::LevelFilter {
 const EXAMPLES: &str = "Examples:
   taskboard                          start Taskboard or bring it to the front
   taskboard open nw-12               open an issue in the full Issue view
+  taskboard open -n nw-12            open it in a new tab
   taskboard spaces                   the tracked Spaces with their keys
   taskboard filters NW               a Space's filter lists with their ids
   taskboard go NW Board              open a Space at one of its views
@@ -90,6 +91,9 @@ enum Command {
     Open {
         #[arg(value_parser = issue_key)]
         key: String,
+        /// Open it in a new tab instead of the current one
+        #[arg(short = 'n', long)]
+        new_tab: bool,
     },
     /// List the tracked Spaces with their keys and ids
     Spaces,
@@ -109,6 +113,9 @@ enum Command {
         level: String,
         /// A view's name or id (default: the one it showed last)
         view: Option<String>,
+        /// Open it in a new tab instead of the current one
+        #[arg(short = 'n', long)]
+        new_tab: bool,
     },
     /// Show only my issues in the current view: on, off, or flip it without an argument
     Me {
@@ -238,11 +245,19 @@ fn message(command: Command) -> IpcMessage {
         Command::Focus => IpcMessage::Activate { hidden: false },
         Command::Hide => IpcMessage::Hide,
         Command::Quit => IpcMessage::Quit,
-        Command::Open { key } => IpcMessage::Open { key },
+        Command::Open { key, new_tab } => IpcMessage::Open { key, new_tab },
         Command::Spaces => IpcMessage::Spaces,
         Command::Filters { space } => IpcMessage::Filters { space },
         Command::Views { level } => IpcMessage::Views { level },
-        Command::Go { level, view } => IpcMessage::Go { level, view },
+        Command::Go {
+            level,
+            view,
+            new_tab,
+        } => IpcMessage::Go {
+            level,
+            view,
+            new_tab,
+        },
         Command::Me { on } => IpcMessage::Me { on },
         Command::Layout { layout } => IpcMessage::Layout {
             layout: layout.into(),

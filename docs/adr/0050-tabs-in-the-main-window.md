@@ -47,5 +47,6 @@ Unread's read-here follow it.
 
 ## Consequences
 
-- The command line's `go` and links move the active tab.
+- The command line's `open` and `go` and links move the active tab; `-n`/`--new-tab` (links: `?newTab=1`) opens a
+  new tab there instead.
 - Switching tabs counts as moving: Unread's read-here starts over, as it does on any move.

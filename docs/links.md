@@ -11,6 +11,7 @@ debug build, `taskboard-debug://issue/<KEY>`; both forms are a contract pinned b
 | `taskboard://issue/NW-12` | the issue in the full Issue view, over its Space, as `taskboard open NW-12` does |
 | `taskboard://go/<level>` | a sidebar level at the view it showed last |
 | `taskboard://go/<level>/<view>` | a level at one of its views |
+| `…?newTab=1` on an `issue/` or `go/` link | the same in a new tab, as `taskboard open -n` and `go -n` do |
 | `taskboard://search?q=<text>` | the palette with the text typed in |
 | `taskboard://command/<id>` | a command from a short allowlist (below) |
 

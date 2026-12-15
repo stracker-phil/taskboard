@@ -101,11 +101,11 @@ never changes Settings, and it never changes Jira.
 | `taskboard --version`, `--help` | prints and exits |
 | `taskboard show`, `focus`, `hide`, `quit` | shows the window (`focus` also brings it to the front; both start Taskboard if needed), hides it, quits |
 | `taskboard status` | the version, the window, where it is (`at: NW Website relaunch › Board`), the sync and each Space's cached and open issues |
-| `taskboard open <KEY>` | opens an issue (`NW-12`, any case) in the full Issue view over its Space, starting Taskboard if needed |
+| `taskboard open [-n] <KEY>` | opens an issue (`NW-12`, any case) in the full Issue view over its Space, starting Taskboard if needed; `-n`/`--new-tab` in a new tab |
 | `taskboard spaces` | the tracked Spaces with their ids and keys; `*` marks the open one |
 | `taskboard filters [SPACE]` | Everything, Home's lists and every Space's filter lists (`NW/Open bugs`) with their ids and issue counts |
 | `taskboard views [LEVEL]` | a level's views with their ids and layouts (default: the open level) |
-| `taskboard go <LEVEL> [VIEW]` | opens a level at a view, or at the one it showed last; prints where it went |
+| `taskboard go [-n] <LEVEL> [VIEW]` | opens a level at a view, or at the one it showed last; prints where it went; `-n`/`--new-tab` in a new tab |
 | `taskboard me [on\|off]` | shows only my issues in the current view; without an argument it flips |
 | `taskboard layout <list\|board\|table>` | shows the current view as a list, a board or a table |
 | `taskboard search <WORDS…>` | cached issues by key or text, as the command palette finds them |

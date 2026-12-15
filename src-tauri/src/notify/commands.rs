@@ -14,7 +14,7 @@ pub fn register(bus: &mut Bus) {
             .family("<key>")
             .run(|app, key| async move {
                 window::show_main(&app);
-                crate::remote::open_issue(&app, key).await
+                crate::remote::open_issue(&app, key, false).await
             }),
     );
     bus.add(

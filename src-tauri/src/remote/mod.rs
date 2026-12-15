@@ -92,9 +92,13 @@ pub async fn handle(app: AppHandle, message: IpcMessage) -> HandlerResult {
         IpcMessage::Spaces => json(places::spaces(&app).await?),
         IpcMessage::Filters { space } => json(places::filters(&app, space).await?),
         IpcMessage::Views { level } => json(places::views(&app, level).await?),
-        IpcMessage::Go { level, view } => json(places::go(&app, level, view).await?),
-        IpcMessage::Open { key } => {
-            places::open_issue(&app, key).await?;
+        IpcMessage::Go {
+            level,
+            view,
+            new_tab,
+        } => json(places::go(&app, level, view, new_tab).await?),
+        IpcMessage::Open { key, new_tab } => {
+            places::open_issue(&app, key, new_tab).await?;
             Ok(serde_json::Value::Null)
         }
         IpcMessage::Me { on } => {

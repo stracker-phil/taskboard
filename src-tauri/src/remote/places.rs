@@ -91,10 +91,22 @@ pub async fn place(app: &AppHandle) -> AppResult<Option<PlaceReport>> {
     }))
 }
 
-/// Moves the main window and tells the page.
-async fn go_to(app: &AppHandle, list_id: i64, view_id: Option<i64>) -> AppResult<Nav> {
+/// Moves the main window, or opens a new tab there, and tells the page.
+async fn go_to(
+    app: &AppHandle,
+    list_id: i64,
+    view_id: Option<i64>,
+    new_tab: bool,
+) -> AppResult<Nav> {
     let state = app.state::<AppState>();
-    let nav = state.nav.go(&state.db, list_id, view_id).await?;
+    let nav = if new_tab {
+        state
+            .nav
+            .new_tab(&state.db, Some(list_id), view_id, true)
+            .await?
+    } else {
+        state.nav.go(&state.db, list_id, view_id).await?
+    };
     announce(app, nav)
 }
 
@@ -110,6 +122,7 @@ pub async fn go(
     app: &AppHandle,
     word: String,
     view: Option<String>,
+    new_tab: bool,
 ) -> AppResult<Option<PlaceReport>> {
     let state = app.state::<AppState>();
     let list_id = level(&tree(&state).await?, &word)?;
@@ -120,12 +133,13 @@ pub async fn go(
         }
         None => None,
     };
-    go_to(app, list_id, view_id).await?;
+    go_to(app, list_id, view_id, new_tab).await?;
     place(app).await
 }
 
-/// Opens the issue in the full Issue view over its Space's last view, as one step Back returns from.
-pub async fn open_issue(app: &AppHandle, key: String) -> AppResult<()> {
+/// Opens the issue in the full Issue view over its Space's last view, as one step Back returns from; with
+/// `new_tab` in a new tab there.
+pub async fn open_issue(app: &AppHandle, key: String, new_tab: bool) -> AppResult<()> {
     let state = app.state::<AppState>();
     let wanted = key.clone();
     let found = state
@@ -151,6 +165,12 @@ pub async fn open_issue(app: &AppHandle, key: String) -> AppResult<()> {
         .iter()
         .find(|s| s.project_id == project_id)
         .map_or(tree.everything.id, |s| s.list_id);
+    if new_tab {
+        state
+            .nav
+            .new_tab(&state.db, Some(list_id), None, true)
+            .await?;
+    }
     let opened = state
         .nav
         .open_issue(&state.db, list_id, None, id.clone())

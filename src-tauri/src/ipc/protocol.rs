@@ -32,6 +32,9 @@ pub enum IpcMessage {
     /// Opens an issue by its key (`taskboard open NW-12`).
     Open {
         key: String,
+        /// In a new tab; absent from older senders (Daybook's `open <KEY>`).
+        #[serde(default)]
+        new_tab: bool,
     },
     /// Queues a sync (`taskboard sync [--full]`).
     Sync {
@@ -52,6 +55,9 @@ pub enum IpcMessage {
     Go {
         level: String,
         view: Option<String>,
+        /// In a new tab; absent from older senders.
+        #[serde(default)]
+        new_tab: bool,
     },
     /// Sets or flips the current view's Me chip (`taskboard me`).
     Me {

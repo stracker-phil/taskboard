@@ -1105,6 +1105,33 @@ mod opening_tabs {
     }
 
     #[tokio::test]
+    async fn an_issue_opened_in_a_new_tab_leaves_the_old_tab_untouched() {
+        let (dir, db) = lab().await;
+        let nav = NavStore::open(dir.path());
+        let nw = space(&db, NW).await;
+        let nws = space(&db, NWS).await;
+        nav.go(&db, nw, None).await.unwrap();
+        nav.set_issue(&db, Some("A".to_string())).await.unwrap();
+        let old = nav.current(&db).await.unwrap();
+
+        nav.new_tab(&db, Some(nws), None, true).await.unwrap();
+        let opened = nav
+            .open_issue(&db, nws, None, "B".to_string())
+            .await
+            .unwrap();
+        let back_on_old = nav.activate_tab(&db, old.active_tab).await.unwrap();
+
+        assert_ne!(opened.active_tab, old.active_tab);
+        assert_eq!(opened.issue, Some("B".to_string()));
+        assert_eq!(place(&opened), at_default(&db, nws).await);
+        assert_eq!(back_on_old.active_tab, old.active_tab);
+        assert_eq!(back_on_old.location, old.location);
+        assert_eq!(back_on_old.issue, Some("A".to_string()));
+        assert_eq!(back_on_old.can_back, old.can_back);
+        assert_eq!(back_on_old.can_forward, old.can_forward);
+    }
+
+    #[tokio::test]
     async fn every_tab_gets_its_own_id() {
         let (dir, db) = lab().await;
         let nav = NavStore::open(dir.path());

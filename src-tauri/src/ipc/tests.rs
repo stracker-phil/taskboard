@@ -100,6 +100,7 @@ async fn an_open_request_reaches_the_handler_with_its_key() {
     let mut served = serve_answering(dir.path());
     let message = IpcMessage::Open {
         key: "NW-12".into(),
+        new_tab: false,
     };
 
     let result = ask(&served.socket, message.clone()).await;
@@ -230,8 +231,16 @@ fn messages_have_their_wire_shape() {
         (
             IpcMessage::Open {
                 key: "NW-12".into(),
+                new_tab: false,
             },
-            serde_json::json!({ "type": "open", "key": "NW-12" }),
+            serde_json::json!({ "type": "open", "key": "NW-12", "new_tab": false }),
+        ),
+        (
+            IpcMessage::Open {
+                key: "NW-12".into(),
+                new_tab: true,
+            },
+            serde_json::json!({ "type": "open", "key": "NW-12", "new_tab": true }),
         ),
         (
             IpcMessage::Sync { full: true },
@@ -260,15 +269,19 @@ fn messages_have_their_wire_shape() {
             IpcMessage::Go {
                 level: "NW".into(),
                 view: None,
+                new_tab: false,
             },
-            serde_json::json!({ "type": "go", "level": "NW", "view": null }),
+            serde_json::json!({ "type": "go", "level": "NW", "view": null, "new_tab": false }),
         ),
         (
             IpcMessage::Go {
                 level: "NW/Open bugs".into(),
                 view: Some("Board".into()),
+                new_tab: true,
             },
-            serde_json::json!({ "type": "go", "level": "NW/Open bugs", "view": "Board" }),
+            serde_json::json!({
+                "type": "go", "level": "NW/Open bugs", "view": "Board", "new_tab": true
+            }),
         ),
         (
             IpcMessage::Me { on: None },
@@ -348,6 +361,27 @@ fn ipc_error_from_an_app_error_keeps_its_kind_and_display_text() {
 fn activate_without_hidden_deserializes_as_not_hidden() {
     let message: IpcMessage = serde_json::from_str(r#"{"type":"activate"}"#).unwrap();
     assert_eq!(message, IpcMessage::Activate { hidden: false });
+}
+
+#[test]
+fn open_and_go_without_new_tab_deserialize_as_the_same_tab() {
+    let open: IpcMessage = serde_json::from_str(r#"{"type":"open","key":"NW-12"}"#).unwrap();
+    assert_eq!(
+        open,
+        IpcMessage::Open {
+            key: "NW-12".into(),
+            new_tab: false
+        }
+    );
+    let go: IpcMessage = serde_json::from_str(r#"{"type":"go","level":"NW","view":null}"#).unwrap();
+    assert_eq!(
+        go,
+        IpcMessage::Go {
+            level: "NW".into(),
+            view: None,
+            new_tab: false
+        }
+    );
 }
 
 #[test]

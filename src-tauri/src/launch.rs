@@ -224,6 +224,7 @@ mod tests {
             IpcMessage::Status,
             IpcMessage::Open {
                 key: "NW-12".into(),
+                new_tab: false,
             },
             IpcMessage::Spaces,
             IpcMessage::Filters { space: None },
@@ -231,6 +232,7 @@ mod tests {
             IpcMessage::Go {
                 level: "NW".into(),
                 view: Some("Board".into()),
+                new_tab: false,
             },
             IpcMessage::Me { on: Some(true) },
             IpcMessage::Layout {

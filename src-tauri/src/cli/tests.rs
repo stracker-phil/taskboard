@@ -172,7 +172,8 @@ fn json_is_accepted_before_or_after_the_subcommand() {
         remote(
             IpcMessage::Go {
                 level: "NW".into(),
-                view: None
+                view: None,
+                new_tab: false
             },
             true
         )
@@ -252,7 +253,8 @@ fn go_takes_a_level_and_an_optional_view_and_may_start_the_app() {
         remote(
             IpcMessage::Go {
                 level: "NW".into(),
-                view: None
+                view: None,
+                new_tab: false
             },
             false
         )
@@ -262,7 +264,8 @@ fn go_takes_a_level_and_an_optional_view_and_may_start_the_app() {
         remote(
             IpcMessage::Go {
                 level: "NW/Open bugs".into(),
-                view: Some("Board".into())
+                view: Some("Board".into()),
+                new_tab: false
             },
             false
         )
@@ -449,7 +452,8 @@ fn open_keeps_the_arguments_daybook_passes() {
         parse_args(&["open", "NW-12"]),
         remote(
             IpcMessage::Open {
-                key: "NW-12".into()
+                key: "NW-12".into(),
+                new_tab: false
             },
             false
         )
@@ -465,10 +469,62 @@ fn open_upper_cases_the_issue_key() {
     ] {
         assert_eq!(
             parse_args(&["open", input]),
-            remote(IpcMessage::Open { key: key.into() }, false),
+            remote(
+                IpcMessage::Open {
+                    key: key.into(),
+                    new_tab: false
+                },
+                false
+            ),
             "{input}"
         );
     }
+}
+
+#[test]
+fn open_with_new_tab_asks_for_a_new_tab_and_may_start_the_app() {
+    for args in [
+        &["open", "-n", "NW-12"][..],
+        &["open", "--new-tab", "NW-12"],
+    ] {
+        assert_eq!(
+            parse_args(args),
+            remote(
+                IpcMessage::Open {
+                    key: "NW-12".into(),
+                    new_tab: true
+                },
+                false
+            ),
+            "{args:?}"
+        );
+    }
+}
+
+#[test]
+fn go_with_new_tab_asks_for_a_new_tab_and_may_start_the_app() {
+    assert_eq!(
+        parse_args(&["go", "-n", "NW", "Board"]),
+        remote(
+            IpcMessage::Go {
+                level: "NW".into(),
+                view: Some("Board".into()),
+                new_tab: true
+            },
+            false
+        )
+    );
+    assert_eq!(
+        parse_args(&["go", "NW", "--new-tab"]),
+        remote(
+            IpcMessage::Go {
+                level: "NW".into(),
+                view: None,
+                new_tab: true
+            },
+            false
+        )
+    );
 }
 
 #[test]
