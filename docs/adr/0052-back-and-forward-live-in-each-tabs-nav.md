@@ -17,6 +17,9 @@ gone unless its key was remembered. The Issue view is page state (`issueView`), 
 - A new place (`NavStore::go`: the sidebar, links, the CLI, previous or next Space or list) and another issue in
   the Issue view are steps. The page reports the shown issue (`nav_set_issue`) whenever it changes; Rust notes a
   step only when it differs. Showing a tab doesn't step.
+- Opening an issue at a place (`NavStore::open_issue`: the CLI's `open`, the `issue/KEY` link, an issue picked in
+  the palette) is one step: Rust lands with the issue already shown, so the page's report of it changes nothing
+  and Back returns straight to where the owner was.
 - `nav_back` and `nav_forward` move through the active tab's steps, skipping ones whose level is gone, and return
   the `Nav` with the issue to show there; the page opens or closes the Issue view to match. Going a new way clears
   Forward.

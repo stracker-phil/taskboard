@@ -24,6 +24,20 @@ pub async fn nav_go(
     state.nav.go(&state.db, list_id, view_id).await
 }
 
+/// Opens the level (at `view_id`, else its last or default view) with `issue` in its Issue view, as one step.
+#[tauri::command]
+pub async fn nav_open_issue(
+    state: State<'_, AppState>,
+    list_id: i64,
+    view_id: Option<i64>,
+    issue: String,
+) -> AppResult<Nav> {
+    state
+        .nav
+        .open_issue(&state.db, list_id, view_id, issue)
+        .await
+}
+
 /// A new tab at the level (at `view_id`, else its last or default view; the active tab's place without a level),
 /// switched to with `activate`.
 #[tauri::command]

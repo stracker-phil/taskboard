@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
-import { api, type IssueHit, type Nav } from "../api";
-import { NAV_KEY, useNav, useNavGo, useSidebar } from "../queries/sidebar";
+import { api, type IssueHit } from "../api";
+import { useNav, useNavGo, useNavOpenIssue, useSidebar } from "../queries/sidebar";
 import { openTarget, type OpenTarget, useOpenPlace } from "../shell/openInTab";
 import { runBusCommand } from "../state/requests";
 import { useStore } from "../state/store";
@@ -68,6 +68,7 @@ function PaletteSheet({ initialText }: { initialText: string }) {
   const { data: nav } = useNav();
   const client = useQueryClient();
   const go = useNavGo();
+  const openAt = useNavOpenIssue();
   const actions = useIssueActions();
   const openPlace = useOpenPlace();
 
@@ -156,8 +157,7 @@ function PaletteSheet({ initialText }: { initialText: string }) {
     const space = tree?.spaces.find((s) => s.projectId === hit.projectId);
     dismiss();
     if (!space) return;
-    await go(space.listId);
-    const location = client.getQueryData<Nav>(NAV_KEY)?.location;
+    const location = await openAt(space.listId, hit.id);
     if (!location) return;
     await loadPlace(location.listId, location.viewId);
     updatePlace(location.listId, location.viewId, { selectedId: hit.id, peekOpen: false });

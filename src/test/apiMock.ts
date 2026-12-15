@@ -161,6 +161,7 @@ const defaults = (): Omit<Api, "listen"> => ({
   spaceSetMember: async (): Promise<TeamMatrix> => ({ spaces: [], people: [] }),
   navCurrent: async (): Promise<Nav> => nav(null),
   navGo: async (listId: number, viewId: number | null): Promise<Nav> => nav({ listId, viewId: viewId ?? 0 }),
+  navOpenIssue: async (listId: number, viewId: number | null): Promise<Nav> => nav({ listId, viewId: viewId ?? 0 }),
   navTabNew: async (listId: number | null, viewId: number | null): Promise<Nav> => nav(listId === null ? null : { listId, viewId: viewId ?? 0 }),
   navTabActivate: async (): Promise<Nav> => nav(null),
   navTabClose: async (): Promise<Nav> => nav(null),

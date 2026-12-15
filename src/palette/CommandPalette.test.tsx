@@ -774,8 +774,22 @@ describe("CommandPalette", () => {
 
       await waitFor(() => expect(useStore.getState().issueView).toEqual({ origin: { listId: NW_ID, viewId: 0 }, stack: ["10043"] }));
       expect(useStore.getState().places["11:0"]).toMatchObject({ selectedId: "10043", peekOpen: false });
-      expect(mocked.navGo).toHaveBeenCalledWith(NW_ID, null);
+      expect(mocked.navOpenIssue).toHaveBeenCalledWith(NW_ID, null, "10043");
+      expect(mocked.navGo).not.toHaveBeenCalled();
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("does not open the issue view when Rust fails to open the issue", async () => {
+      await renderPalette({ results: { issues: [issueHit()], lists: [] } });
+      mocked.navOpenIssue.mockRejectedValueOnce({ kind: "io", message: "Disk full", code: null });
+      await search("contact");
+      await screen.findByRole("option", { name: /NW-43/ });
+
+      await userEvent.keyboard("{Enter}");
+
+      await waitFor(() => expect(mocked.navOpenIssue).toHaveBeenCalledWith(NW_ID, null, "10043"));
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(useStore.getState().issueView).toBeNull();
     });
 
     it("closes without navigating when the issue's project has no Space", async () => {
@@ -786,6 +800,7 @@ describe("CommandPalette", () => {
       await userEvent.keyboard("{Enter}");
 
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(mocked.navOpenIssue).not.toHaveBeenCalled();
       expect(mocked.navGo).not.toHaveBeenCalled();
       expect(useStore.getState().issueView).toBeNull();
     });

@@ -1684,6 +1684,60 @@ mod back_and_forward {
     }
 
     #[tokio::test]
+    async fn opening_an_issue_at_another_level_is_one_step_back_and_forward_restore() {
+        let (dir, db) = lab().await;
+        let nav = NavStore::open(dir.path());
+        let p1 = at_default(&db, everything(&db).await).await;
+        let p2 = at_default(&db, space(&db, NW).await).await;
+        nav.set_issue(&db, key("A")).await.unwrap();
+
+        let opened = nav
+            .open_issue(&db, p2.list_id, None, "B".to_string())
+            .await
+            .unwrap();
+        nav.set_issue(&db, key("B")).await.unwrap();
+        let earlier = back(&nav, &db).await;
+        let again = forward(&nav, &db).await;
+
+        assert_eq!((place(&opened), opened.issue), (p2, key("B")));
+        assert_eq!((place(&earlier), earlier.issue.clone()), (p1, key("A")));
+        assert!(earlier.can_forward);
+        assert_eq!((place(&again), again.issue), (p2, key("B")));
+    }
+
+    #[tokio::test]
+    async fn opening_another_issue_at_the_same_place_is_one_step() {
+        let (dir, db) = lab().await;
+        let nav = NavStore::open(dir.path());
+        let p1 = at_default(&db, everything(&db).await).await;
+        nav.set_issue(&db, key("A")).await.unwrap();
+
+        nav.open_issue(&db, p1.list_id, None, "B".to_string())
+            .await
+            .unwrap();
+        nav.set_issue(&db, key("B")).await.unwrap();
+        let earlier = back(&nav, &db).await;
+
+        assert_eq!((place(&earlier), earlier.issue), (p1, key("A")));
+    }
+
+    #[tokio::test]
+    async fn opening_the_issue_already_shown_records_no_step() {
+        let (dir, db) = lab().await;
+        let nav = NavStore::open(dir.path());
+        let p1 = at_default(&db, everything(&db).await).await;
+        let before = nav.set_issue(&db, key("A")).await.unwrap();
+
+        let after = nav
+            .open_issue(&db, p1.list_id, None, "A".to_string())
+            .await
+            .unwrap();
+
+        assert_eq!(after.can_back, before.can_back);
+        assert_eq!((place(&after), after.issue), (p1, key("A")));
+    }
+
+    #[tokio::test]
     async fn going_to_another_level_closes_the_issue_and_back_reopens_it() {
         let (dir, db) = lab().await;
         let nav = NavStore::open(dir.path());

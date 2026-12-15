@@ -182,6 +182,9 @@ export const api = {
   navCurrent: () => invoke<Nav>("nav_current"),
   /** Opens a level at `viewId`, or at its last or default view when `viewId` is null. */
   navGo: (listId: number, viewId: number | null) => invoke<Nav>("nav_go", { listId, viewId }),
+  /** Opens a level (at `viewId`, else its last or default view) with `issue` in its Issue view, as one step Back
+   *  returns from. */
+  navOpenIssue: (listId: number, viewId: number | null, issue: string) => invoke<Nav>("nav_open_issue", { listId, viewId, issue }),
   /** A new tab at the level (at `viewId`, else its last or default view; the active tab's place without a level),
    *  switched to with `activate`. */
   navTabNew: (listId: number | null, viewId: number | null, activate: boolean) => invoke<Nav>("nav_tab_new", { listId, viewId, activate }),

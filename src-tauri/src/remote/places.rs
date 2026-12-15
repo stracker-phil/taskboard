@@ -95,6 +95,10 @@ pub async fn place(app: &AppHandle) -> AppResult<Option<PlaceReport>> {
 async fn go_to(app: &AppHandle, list_id: i64, view_id: Option<i64>) -> AppResult<Nav> {
     let state = app.state::<AppState>();
     let nav = state.nav.go(&state.db, list_id, view_id).await?;
+    announce(app, nav)
+}
+
+fn announce(app: &AppHandle, nav: Nav) -> AppResult<Nav> {
     if let Err(e) = app.emit(NAV_CHANGED_EVENT, &nav) {
         log::warn!("Couldn't announce the new place: {e}");
     }
@@ -120,7 +124,7 @@ pub async fn go(
     place(app).await
 }
 
-/// In the full Issue view, over its Space's last view (where the row is selected), as the palette opens it.
+/// Opens the issue in the full Issue view over its Space's last view, as one step Back returns from.
 pub async fn open_issue(app: &AppHandle, key: String) -> AppResult<()> {
     let state = app.state::<AppState>();
     let wanted = key.clone();
@@ -147,7 +151,11 @@ pub async fn open_issue(app: &AppHandle, key: String) -> AppResult<()> {
         .iter()
         .find(|s| s.project_id == project_id)
         .map_or(tree.everything.id, |s| s.list_id);
-    let nav = go_to(app, list_id, None).await?;
+    let opened = state
+        .nav
+        .open_issue(&state.db, list_id, None, id.clone())
+        .await?;
+    let nav = announce(app, opened)?;
     if let Some(origin) = nav.location {
         launch::queue_event(app, LaunchEvent::OpenIssue { id, origin });
     }

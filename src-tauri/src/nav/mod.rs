@@ -161,16 +161,29 @@ impl NavStore {
     /// Opens `list_id` at `view_id`, or at the view it showed last, or its default view. A new place is a step
     /// Back returns from.
     pub async fn go(&self, db: &Db, list_id: i64, view_id: Option<i64>) -> AppResult<Nav> {
-        self.show(db, list_id, view_id, true).await
+        self.show(db, list_id, view_id, true, None).await
     }
 
-    /// `go`; `step` notes the place left in the active tab's history and closes its issue.
+    /// `go` with `issue` open there, as one step Back returns from: the page's later `set_issue` of the same
+    /// issue changes nothing.
+    pub async fn open_issue(
+        &self,
+        db: &Db,
+        list_id: i64,
+        view_id: Option<i64>,
+        issue: String,
+    ) -> AppResult<Nav> {
+        self.show(db, list_id, view_id, true, Some(issue)).await
+    }
+
+    /// `go`; `step` notes the place left in the active tab's history and opens `issue` there (none: closes it).
     async fn show(
         &self,
         db: &Db,
         list_id: i64,
         view_id: Option<i64>,
         step: bool,
+        issue: Option<String>,
     ) -> AppResult<Nav> {
         let saved = self.store.read(Saved::clone);
         let before = saved.location;
@@ -186,17 +199,17 @@ impl NavStore {
                 .update_async(move |s| {
                     normalize(s);
                     if step
-                        && left != Some(at)
                         && let Some(tab) = active_tab_mut(s)
+                        && (left != Some(at) || (issue.is_some() && tab.issue != issue))
                     {
                         if let Some(from) = left {
-                            let issue = tab.issue.take();
+                            let shown = tab.issue.take();
                             tab.history.left(Step {
                                 location: from,
-                                issue,
+                                issue: shown,
                             });
                         }
-                        tab.issue = None;
+                        tab.issue = issue;
                     }
                     s.location = Some(at);
                     s.last_views.insert(at.list_id.to_string(), at.view_id);

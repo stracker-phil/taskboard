@@ -136,7 +136,10 @@ impl NavStore {
             })
             .await?;
         match tab.location {
-            Some(at) => self.show(db, at.list_id, Some(at.view_id), false).await,
+            Some(at) => {
+                self.show(db, at.list_id, Some(at.view_id), false, None)
+                    .await
+            }
             None => self.current(db).await,
         }
     }

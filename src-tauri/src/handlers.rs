@@ -98,6 +98,7 @@ pub fn handlers() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         lists::space_set_accent,
         crate::nav::commands::nav_current,
         crate::nav::commands::nav_go,
+        crate::nav::commands::nav_open_issue,
         crate::nav::commands::nav_set_expanded,
         crate::nav::commands::nav_set_issue,
         crate::nav::commands::nav_back,

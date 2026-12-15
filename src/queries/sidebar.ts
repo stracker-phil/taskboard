@@ -66,6 +66,25 @@ export function useTravel() {
   );
 }
 
+/** Opens `issue` in a level's Issue view as one Back step and returns Rust's place (null on failure). */
+export function useNavOpenIssue() {
+  const client = useQueryClient();
+  return useCallback(
+    (listId: number, issue: string) =>
+      api.navOpenIssue(listId, null, issue).then(
+        (nav) => {
+          client.setQueryData<Nav>(NAV_KEY, nav);
+          return nav.location;
+        },
+        (e: unknown) => {
+          fail(e, "Could not open it");
+          return null;
+        },
+      ),
+    [client],
+  );
+}
+
 /** Tells Rust which issue the Issue view shows, so it is a step of the tab's history. */
 export function useReportShownIssue(issue: string | null) {
   const client = useQueryClient();
