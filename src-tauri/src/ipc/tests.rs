@@ -304,6 +304,14 @@ fn messages_have_their_wire_shape() {
             serde_json::json!({ "type": "search", "text": "login page" }),
         ),
         (
+            IpcMessage::Current { all: false },
+            serde_json::json!({ "type": "current", "all": false }),
+        ),
+        (
+            IpcMessage::Current { all: true },
+            serde_json::json!({ "type": "current", "all": true }),
+        ),
+        (
             IpcMessage::ResetCache,
             serde_json::json!({ "type": "resetCache" }),
         ),
@@ -361,6 +369,13 @@ fn ipc_error_from_an_app_error_keeps_its_kind_and_display_text() {
 fn activate_without_hidden_deserializes_as_not_hidden() {
     let message: IpcMessage = serde_json::from_str(r#"{"type":"activate"}"#).unwrap();
     assert_eq!(message, IpcMessage::Activate { hidden: false });
+}
+
+#[test]
+fn current_without_all_deserializes_as_the_active_tab_only() {
+    let current: IpcMessage = serde_json::from_str(r#"{"type":"current"}"#).unwrap();
+    assert_eq!(current, IpcMessage::Current { all: false });
+    assert_eq!(current.kind(), "Current");
 }
 
 #[test]

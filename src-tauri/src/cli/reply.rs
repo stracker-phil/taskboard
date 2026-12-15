@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::listing;
-use super::rows::{IssueRow, LevelRow, PlaceReport, SpaceRow, ViewsReport};
+use super::rows::{CurrentRow, IssueRow, LevelRow, PlaceReport, SpaceRow, ViewsReport};
 use crate::ipc::IpcMessage;
 use crate::sync::{SyncOverview, SyncState};
 
@@ -31,11 +31,29 @@ pub fn render(message: &IpcMessage, result: &Value) -> Result<Option<String>, St
         IpcMessage::Views { .. } => Some(listing::views(&read::<ViewsReport>(result)?)),
         IpcMessage::Go { .. } => read::<Option<PlaceReport>>(result)?.map(|p| listing::place(&p)),
         IpcMessage::Search { .. } => Some(listing::issues(&read::<Vec<IssueRow>>(result)?)),
+        IpcMessage::Current { all: false } => {
+            read::<Option<CurrentRow>>(result)?.and_then(|row| row.key)
+        }
+        IpcMessage::Current { all: true } => Some(
+            read::<Vec<CurrentRow>>(result)?
+                .iter()
+                .map(current_line)
+                .collect::<Vec<_>>()
+                .join("\n"),
+        ),
         IpcMessage::ResetCache => Some(read::<String>(result)?),
         #[cfg(debug_assertions)]
         IpcMessage::DevDrift | IpcMessage::DevSeedSynthetic { .. } => Some(read::<String>(result)?),
         _ => None,
     })
+}
+
+fn current_line(row: &CurrentRow) -> String {
+    match (&row.key, row.list_id) {
+        (Some(key), _) => key.clone(),
+        (None, Some(list_id)) => list_id.to_string(),
+        (None, None) => String::new(),
+    }
 }
 
 fn read<T: DeserializeOwned>(value: &Value) -> Result<T, String> {
@@ -256,6 +274,44 @@ mod tests {
                 "{state:?}"
             );
         }
+    }
+
+    #[test]
+    fn current_prints_the_key_of_the_active_tab() {
+        let reply = json!({ "active": true, "key": "NW-12", "listId": 3 });
+        assert_eq!(
+            render(&IpcMessage::Current { all: false }, &reply),
+            Ok(Some("NW-12".to_string()))
+        );
+    }
+
+    #[test]
+    fn current_prints_nothing_when_the_active_tab_shows_no_issue() {
+        let reply = json!({ "active": true, "key": null, "listId": 3 });
+        assert_eq!(
+            render(&IpcMessage::Current { all: false }, &reply),
+            Ok(None)
+        );
+    }
+
+    #[test]
+    fn current_prints_nothing_without_a_tab() {
+        assert_eq!(
+            render(&IpcMessage::Current { all: false }, &json!(null)),
+            Ok(None)
+        );
+    }
+
+    #[test]
+    fn current_all_prints_one_line_per_tab_with_the_key_else_the_list_id() {
+        let reply = json!([
+            { "active": true, "key": "NW-12", "listId": 3 },
+            { "active": false, "key": null, "listId": 9 },
+        ]);
+        assert_eq!(
+            render(&IpcMessage::Current { all: true }, &reply),
+            Ok(Some("NW-12\n9".to_string()))
+        );
     }
 
     #[test]

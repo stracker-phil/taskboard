@@ -97,6 +97,13 @@ export function useReportShownIssue(issue: string | null) {
   }, [client, issue]);
 }
 
+/** Reports the active tab's preview to Rust (`taskboard current`); re-sent per tab, as tabs at one place share it. */
+export function useReportPreview(issue: string | null, tab: number | undefined) {
+  useEffect(() => {
+    void api.navSetPreview(issue).catch(() => {});
+  }, [issue, tab]);
+}
+
 /** Saves which Spaces are expanded. */
 export function useSetExpanded() {
   const client = useQueryClient();

@@ -176,6 +176,36 @@ describe("CurrentPeek", () => {
     expect(screen.queryByRole("complementary", { name: "Issue preview" })).not.toBeInTheDocument();
   });
 
+  describe("reporting the shown preview to the backend", () => {
+    it("reports the id of the issue the preview shows", async () => {
+      resetStore({ places: { "11:101": PLACE } });
+
+      renderPeek();
+
+      await waitFor(() => expect(mocked.navSetPreview).toHaveBeenLastCalledWith("10042"));
+    });
+
+    it("reports null once the preview is closed", async () => {
+      resetStore({ places: { "11:101": PLACE } });
+      renderPeek();
+      await waitFor(() => expect(mocked.navSetPreview).toHaveBeenLastCalledWith("10042"));
+
+      await userEvent.click(await screen.findByRole("button", { name: "Close" }));
+
+      await waitFor(() => expect(mocked.navSetPreview).toHaveBeenLastCalledWith(null));
+    });
+
+    it("reports null in a Board view even when its place has a peek open", async () => {
+      mocked.viewsOf.mockResolvedValue([view({ layout: "board" })]);
+      resetStore({ places: { "11:101": PLACE } });
+
+      renderPeek();
+
+      await waitFor(() => expect(mocked.viewsOf).toHaveBeenCalledWith(11));
+      await waitFor(() => expect(mocked.navSetPreview).toHaveBeenLastCalledWith(null));
+    });
+  });
+
   describe("while the preview slides out", () => {
     const preview = () => screen.queryByRole("complementary", { name: "Issue preview" });
 

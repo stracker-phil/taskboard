@@ -50,6 +50,8 @@ const EXAMPLES: &str = "Examples:
   taskboard me on                    show only my issues in the current view
   taskboard layout table             show the current view as a table
   taskboard search \"login page\" --json
+  taskboard current                  the key of the issue on screen
+  taskboard current --all            each tab's issue key, or its list id
   taskboard sync --full              fetch every issue again
   taskboard status --json | jq .place";
 
@@ -132,6 +134,12 @@ enum Command {
         /// Words to find
         #[arg(required = true, num_args = 1..)]
         text: Vec<String>,
+    },
+    /// Print the key of the issue the current tab shows (its Issue view, else its preview); nothing on a list
+    Current {
+        /// One line per open tab: its issue's key, or for a list the id `go` takes
+        #[arg(long)]
+        all: bool,
     },
     /// Ask the running app to sync with Jira now; returns at once
     Sync {
@@ -265,6 +273,7 @@ fn message(command: Command) -> IpcMessage {
         Command::Search { text } => IpcMessage::Search {
             text: text.join(" "),
         },
+        Command::Current { all } => IpcMessage::Current { all },
         Command::Sync { full } => IpcMessage::Sync { full },
         Command::ResetCache { .. } => IpcMessage::ResetCache,
         #[cfg(debug_assertions)]

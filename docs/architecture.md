@@ -81,7 +81,7 @@ These rules hold everywhere in the code. Keep them when you change things.
   ([ADR 0016](adr/0016-closing-the-window-keeps-the-app-running.md)). There is no tray, LaunchAgent or global
   shortcut.
 - **The CLI**: `taskboard` starts or activates the app; `status [--json]`, `show`, `focus`, `hide`,
-  `open <KEY>`, `spaces`, `filters`, `views`, `go` (`open` and `go` take `-n`/`--new-tab`), `me`, `layout`, `search`, `sync [--full]` and `quit` (debug builds also `dev drift` and `dev seed-synthetic <n>`) ask the running app (`cli/`, `remote/`). `show`, `focus`, `open` and `go` start it
+  `open <KEY>`, `spaces`, `filters`, `views`, `go` (`open` and `go` take `-n`/`--new-tab`), `current [--all]`, `me`, `layout`, `search`, `sync [--full]` and `quit` (debug builds also `dev drift` and `dev seed-synthetic <n>`) ask the running app (`cli/`, `remote/`). `show`, `focus`, `open` and `go` start it
   when it isn't running; the others exit 2 with "Taskboard isn't running".
 - **Settings** is a window of its own ([ux.md](ux.md#settings)).
 

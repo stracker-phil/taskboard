@@ -105,6 +105,7 @@ never changes Settings, and it never changes Jira.
 | `taskboard spaces` | the tracked Spaces with their ids and keys; `*` marks the open one |
 | `taskboard filters [SPACE]` | Everything, Home's lists and every Space's filter lists (`NW/Open bugs`) with their ids and issue counts |
 | `taskboard views [LEVEL]` | a level's views with their ids and layouts (default: the open level) |
+| `taskboard current [--all]` | the key of the issue the current tab shows (its Issue view, else its preview), nothing on a list; `--all`: one line per tab, its issue's key or its level's id (what `go` takes) |
 | `taskboard go [-n] <LEVEL> [VIEW]` | opens a level at a view, or at the one it showed last; prints where it went; `-n`/`--new-tab` in a new tab |
 | `taskboard me [on\|off]` | shows only my issues in the current view; without an argument it flips |
 | `taskboard layout <list\|board\|table>` | shows the current view as a list, a board or a table |

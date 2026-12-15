@@ -101,6 +101,7 @@ pub fn handlers() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         crate::nav::commands::nav_open_issue,
         crate::nav::commands::nav_set_expanded,
         crate::nav::commands::nav_set_issue,
+        crate::nav::commands::nav_set_preview,
         crate::nav::commands::nav_back,
         crate::nav::commands::nav_forward,
         crate::nav::commands::nav_tab_new,

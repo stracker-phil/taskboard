@@ -62,6 +62,15 @@ pub struct IssueRow {
     pub gone: bool,
 }
 
+/// What a tab shows (`taskboard current`): an issue's key, else the id of its level.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct CurrentRow {
+    pub active: bool,
+    pub key: Option<String>,
+    pub list_id: Option<i64>,
+}
+
 /// Where the main window is (`status`, `go`).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]

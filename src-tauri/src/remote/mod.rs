@@ -110,6 +110,8 @@ pub async fn handle(app: AppHandle, message: IpcMessage) -> HandlerResult {
             Ok(serde_json::Value::Null)
         }
         IpcMessage::Search { text } => json(places::search(&app, text).await?),
+        IpcMessage::Current { all: true } => json(places::current(&app).await?),
+        IpcMessage::Current { all: false } => json(places::current_tab(&app).await?),
         IpcMessage::ResetCache => {
             app.state::<AppState>().db.reset_cache().await?;
             log::info!("Cache reset");

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Peek } from "../issue/Peek";
 import { usePresence } from "@burrow/ui";
-import { useNav, useViews } from "../queries/sidebar";
+import { useNav, useReportPreview, useViews } from "../queries/sidebar";
 import { narrowingKey } from "../state/slices/narrowing";
 import { useStore } from "../state/store";
 import { openTarget, useOpenIssue } from "./openInTab";
@@ -19,6 +19,7 @@ export function CurrentPeek() {
   const updatePlace = useStore((s) => s.updatePlace);
   const openIssue = useOpenIssue();
   const shownId = location && layout && layout !== "board" ? peekId : null;
+  useReportPreview(shownId, nav?.activeTab);
   // The issue it last showed stays while it slides out.
   const [lastId, setLastId] = useState<string | null>(null);
   if (shownId !== null && shownId !== lastId) setLastId(shownId);

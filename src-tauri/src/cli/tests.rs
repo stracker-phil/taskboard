@@ -199,12 +199,30 @@ fn only_show_focus_open_and_go_may_start_the_app() {
         &["me"],
         &["layout", "board"],
         &["search", "login"],
+        &["current"],
+        &["current", "--all"],
         &["sync"],
         &["reset-cache", "--yes"],
     ];
     for args in asking {
         assert!(matches!(parse_args(args), CliOutcome::Ask(_)), "{args:?}");
     }
+}
+
+#[test]
+fn current_asks_for_the_active_tab_only() {
+    assert_eq!(
+        parse_args(&["current"]),
+        ask(IpcMessage::Current { all: false }, false)
+    );
+}
+
+#[test]
+fn current_all_asks_for_every_tab() {
+    assert_eq!(
+        parse_args(&["current", "--all"]),
+        ask(IpcMessage::Current { all: true }, false)
+    );
 }
 
 #[test]

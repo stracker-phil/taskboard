@@ -11,8 +11,8 @@ pub use forget::forget_deleted;
 pub use history::Direction;
 use history::Step;
 use levels::{everything, section_levels, space_of, tracked_space_nodes};
-pub use tabs::Tab;
 use tabs::{SavedTab, active_tab_mut, normalize};
+pub use tabs::{ShownTab, Tab};
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -210,6 +210,11 @@ impl NavStore {
                             });
                         }
                         tab.issue = issue;
+                    }
+                    if before != Some(at)
+                        && let Some(tab) = active_tab_mut(s)
+                    {
+                        tab.preview = None;
                     }
                     s.location = Some(at);
                     s.last_views.insert(at.list_id.to_string(), at.view_id);

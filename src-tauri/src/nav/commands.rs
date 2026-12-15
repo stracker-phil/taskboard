@@ -79,6 +79,12 @@ pub async fn nav_set_issue(state: State<'_, AppState>, issue: Option<String>) ->
     state.nav.set_issue(&state.db, issue).await
 }
 
+/// The active tab's preview shows `issue`, or none (`taskboard current`).
+#[tauri::command]
+pub async fn nav_set_preview(state: State<'_, AppState>, issue: Option<String>) -> AppResult<()> {
+    state.nav.set_preview(issue).await
+}
+
 /// Back in the active tab's history; `Nav::issue` is the issue to show there.
 #[tauri::command]
 pub async fn nav_back(state: State<'_, AppState>) -> AppResult<Nav> {

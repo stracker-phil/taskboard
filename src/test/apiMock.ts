@@ -168,6 +168,7 @@ const defaults = (): Omit<Api, "listen"> => ({
   navTabMove: async (): Promise<Nav> => nav(null),
   navSetExpanded: async (expanded: number[]): Promise<Nav> => nav(null, { expanded }),
   navSetIssue: async (): Promise<Nav> => nav(null),
+  navSetPreview: async (): Promise<void> => undefined,
   navBack: async (): Promise<Nav> => nav(null),
   navForward: async (): Promise<Nav> => nav(null),
   viewsOf: resolving([]),

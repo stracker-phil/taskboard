@@ -49,4 +49,6 @@ Unread's read-here follow it.
 
 - The command line's `open` and `go` and links move the active tab; `-n`/`--new-tab` (links: `?newTab=1`) opens a
   new tab there instead.
+- Each tab also keeps the issue its preview shows, as the page reports it (`nav_set_preview`, cleared when the
+  tab moves), so `taskboard current` names what every tab shows; the Issue view's issue wins.
 - Switching tabs counts as moving: Unread's read-here starts over, as it does on any move.

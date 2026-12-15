@@ -11,7 +11,7 @@ use taskboard_lib::connection::track_project;
 use taskboard_lib::db::Db;
 use taskboard_lib::error::ErrorKind;
 use taskboard_lib::lists::{Viewer, list_create, list_delete, space_move};
-use taskboard_lib::nav::{Direction, Location, Nav, NavStore, Tab};
+use taskboard_lib::nav::{Direction, Location, Nav, NavStore, ShownTab, Tab};
 use taskboard_lib::test_support::temp_config_dir;
 use taskboard_lib::views::{View, view_delete, views_of};
 
@@ -1143,6 +1143,129 @@ mod opening_tabs {
 
         assert_eq!(ids.len(), 3);
         assert_eq!(nav.tab_count(), 3);
+    }
+}
+
+mod shown_tabs {
+    use super::*;
+
+    fn shown_tab(active: bool, location: Location, issue: Option<&str>) -> ShownTab {
+        ShownTab {
+            active,
+            location: Some(location),
+            issue: issue.map(str::to_string),
+        }
+    }
+
+    #[tokio::test]
+    async fn a_fresh_store_shows_one_active_tab_at_its_place_without_an_issue() {
+        let (dir, db) = lab().await;
+        let nav = NavStore::open(dir.path());
+
+        let shown = nav.shown(&db).await.unwrap();
+
+        let start = at_default(&db, everything(&db).await).await;
+        assert_eq!(shown, [shown_tab(true, start, None)]);
+    }
+
+    #[tokio::test]
+    async fn a_preview_is_the_issue_the_tab_shows() {
+        let (dir, db) = lab().await;
+        let nav = NavStore::open(dir.path());
+
+        nav.set_preview(Some("A".to_string())).await.unwrap();
+
+        let shown = nav.shown(&db).await.unwrap();
+        assert_eq!(shown.len(), 1);
+        assert_eq!(shown[0].issue, Some("A".to_string()));
+    }
+
+    #[tokio::test]
+    async fn the_issue_view_wins_over_the_preview() {
+        let (dir, db) = lab().await;
+        let nav = NavStore::open(dir.path());
+        nav.set_preview(Some("A".to_string())).await.unwrap();
+
+        nav.set_issue(&db, Some("B".to_string())).await.unwrap();
+
+        assert_eq!(
+            nav.shown(&db).await.unwrap()[0].issue,
+            Some("B".to_string())
+        );
+    }
+
+    #[tokio::test]
+    async fn clearing_the_preview_shows_no_issue() {
+        let (dir, db) = lab().await;
+        let nav = NavStore::open(dir.path());
+        nav.set_preview(Some("A".to_string())).await.unwrap();
+
+        nav.set_preview(None).await.unwrap();
+
+        assert_eq!(nav.shown(&db).await.unwrap()[0].issue, None);
+    }
+
+    #[tokio::test]
+    async fn going_to_another_level_clears_the_preview() {
+        let (dir, db) = lab().await;
+        let nav = NavStore::open(dir.path());
+        nav.set_preview(Some("A".to_string())).await.unwrap();
+
+        nav.go(&db, space(&db, NW).await, None).await.unwrap();
+
+        assert_eq!(nav.shown(&db).await.unwrap()[0].issue, None);
+    }
+
+    #[tokio::test]
+    async fn opening_an_issue_elsewhere_replaces_the_preview_with_that_issue() {
+        let (dir, db) = lab().await;
+        let nav = NavStore::open(dir.path());
+        nav.set_preview(Some("A".to_string())).await.unwrap();
+
+        nav.open_issue(&db, space(&db, NW).await, None, "B".to_string())
+            .await
+            .unwrap();
+
+        assert_eq!(
+            nav.shown(&db).await.unwrap()[0].issue,
+            Some("B".to_string())
+        );
+    }
+
+    #[tokio::test]
+    async fn every_tab_is_listed_in_strip_order_with_its_own_issue() {
+        let (dir, db) = lab().await;
+        let nav = NavStore::open(dir.path());
+        nav.set_preview(Some("A".to_string())).await.unwrap();
+        let start = at_default(&db, everything(&db).await).await;
+        let nw = at_default(&db, space(&db, NW).await).await;
+
+        nav.new_tab(&db, Some(nw.list_id), None, true)
+            .await
+            .unwrap();
+
+        assert_eq!(
+            nav.shown(&db).await.unwrap(),
+            [
+                shown_tab(false, start, Some("A")),
+                shown_tab(true, nw, None)
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn a_preview_adds_no_history_step() {
+        let (dir, db) = lab().await;
+        let nav = NavStore::open(dir.path());
+        let before = nav.current(&db).await.unwrap();
+
+        nav.set_preview(Some("A".to_string())).await.unwrap();
+        nav.set_preview(Some("B".to_string())).await.unwrap();
+
+        let after = nav.current(&db).await.unwrap();
+        assert_eq!(after.can_back, before.can_back);
+        assert_eq!(after.can_forward, before.can_forward);
+        assert_eq!(after.location, before.location);
     }
 }
 

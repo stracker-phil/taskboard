@@ -71,6 +71,11 @@ pub enum IpcMessage {
     Search {
         text: String,
     },
+    /// The issue the active tab shows, or with `all` what every tab shows (`taskboard current`).
+    Current {
+        #[serde(default)]
+        all: bool,
+    },
     /// Empties the Jira mirror and fetches it again (`taskboard reset-cache`).
     ResetCache,
     /// Changes the fake Jira's demo site (`taskboard dev drift`).
@@ -107,6 +112,7 @@ impl IpcMessage {
             IpcMessage::Me { .. } => "Me",
             IpcMessage::Layout { .. } => "Layout",
             IpcMessage::Search { .. } => "Search",
+            IpcMessage::Current { .. } => "Current",
             IpcMessage::ResetCache => "ResetCache",
             #[cfg(debug_assertions)]
             IpcMessage::DevDrift => "DevDrift",

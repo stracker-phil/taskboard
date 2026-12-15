@@ -5,7 +5,7 @@ use rusqlite::OptionalExtension;
 use tauri::{AppHandle, Emitter, Manager};
 
 use super::levels::{find_level, find_view, level_label, level_rows, space_rows, view_rows};
-use crate::cli::rows::{IssueRow, LevelRow, PlaceReport, SpaceRow, ViewsReport};
+use crate::cli::rows::{CurrentRow, IssueRow, LevelRow, PlaceReport, SpaceRow, ViewsReport};
 use crate::error::{AppError, AppResult};
 use crate::events::NAV_CHANGED_EVENT;
 use crate::launch::{self, LaunchEvent};
@@ -208,4 +208,47 @@ pub async fn search(app: &AppHandle, text: String) -> AppResult<Vec<IssueRow>> {
             gone: hit.gone,
         })
         .collect())
+}
+
+/// Every tab in strip order: the key of the issue it shows, else its level.
+pub async fn current(app: &AppHandle) -> AppResult<Vec<CurrentRow>> {
+    let state = app.state::<AppState>();
+    let tabs = state.nav.shown(&state.db).await?;
+    let ids = tabs.iter().map(|tab| tab.issue.clone()).collect();
+    let keys = issue_keys(&state, ids).await?;
+    Ok(tabs
+        .into_iter()
+        .zip(keys)
+        .map(|(tab, key)| CurrentRow {
+            active: tab.active,
+            list_id: match key {
+                Some(_) => None,
+                None => tab.location.map(|at| at.list_id),
+            },
+            key,
+        })
+        .collect())
+}
+
+/// The active tab's row of `current`.
+pub async fn current_tab(app: &AppHandle) -> AppResult<Option<CurrentRow>> {
+    Ok(current(app).await?.into_iter().find(|row| row.active))
+}
+
+/// Each issue id's key, in order; none for no id or an issue the cache no longer holds.
+async fn issue_keys(state: &AppState, ids: Vec<Option<String>>) -> AppResult<Vec<Option<String>>> {
+    state
+        .db
+        .read(move |conn| {
+            let mut statement = conn.prepare("SELECT key FROM cache.issue WHERE id = ?1")?;
+            ids.into_iter()
+                .map(|id| match id {
+                    Some(id) => Ok(statement
+                        .query_row([&id], |row| row.get::<_, String>(0))
+                        .optional()?),
+                    None => Ok(None),
+                })
+                .collect()
+        })
+        .await
 }

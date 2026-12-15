@@ -182,6 +182,8 @@ export const api = {
   navCurrent: () => invoke<Nav>("nav_current"),
   /** Opens a level at `viewId`, or at its last or default view when `viewId` is null. */
   navGo: (listId: number, viewId: number | null) => invoke<Nav>("nav_go", { listId, viewId }),
+  /** The active tab's preview shows `issue`, or none (`taskboard current`). */
+  navSetPreview: (issue: string | null) => invoke<void>("nav_set_preview", { issue }),
   /** Opens a level (at `viewId`, else its last or default view) with `issue` in its Issue view, as one step Back
    *  returns from. */
   navOpenIssue: (listId: number, viewId: number | null, issue: string) => invoke<Nav>("nav_open_issue", { listId, viewId, issue }),

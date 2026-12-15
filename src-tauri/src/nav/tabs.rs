@@ -22,6 +22,18 @@ pub(super) struct SavedTab {
     pub issue: Option<String>,
     #[serde(default)]
     pub history: History,
+    /// The issue its preview shows, as the page reports it (`NavStore::set_preview`); none after a move.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preview: Option<String>,
+}
+
+/// What a tab shows, for `taskboard current`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ShownTab {
+    pub active: bool,
+    pub location: Option<Location>,
+    /// The issue of its Issue view, else of its preview.
+    pub issue: Option<String>,
 }
 
 /// The active tab; `normalize` makes sure there is one.
@@ -64,6 +76,42 @@ pub(super) fn normalize(saved: &mut Saved) {
 }
 
 impl NavStore {
+    /// The page's preview in the active tab shows `issue`, or none; not a step.
+    pub async fn set_preview(&self, issue: Option<String>) -> AppResult<()> {
+        self.store
+            .update_async(move |s| {
+                normalize(s);
+                if let Some(tab) = active_tab_mut(s) {
+                    tab.preview = issue;
+                }
+            })
+            .await?;
+        Ok(())
+    }
+
+    /// Every tab in strip order with its place and the issue it shows.
+    pub async fn shown(&self, db: &Db) -> AppResult<Vec<ShownTab>> {
+        let nav = self.current(db).await?;
+        let issues: Vec<(u32, Option<String>)> = self.store.read(|s| {
+            s.tabs
+                .iter()
+                .map(|t| (t.id, t.issue.clone().or_else(|| t.preview.clone())))
+                .collect()
+        });
+        Ok(nav
+            .tabs
+            .iter()
+            .map(|tab| ShownTab {
+                active: tab.id == nav.active_tab,
+                location: tab.location,
+                issue: issues
+                    .iter()
+                    .find(|(id, _)| *id == tab.id)
+                    .and_then(|(_, issue)| issue.clone()),
+            })
+            .collect())
+    }
+
     pub fn tab_count(&self) -> usize {
         self.store.read(|s| s.tabs.len().max(1))
     }
