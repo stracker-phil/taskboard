@@ -11,14 +11,28 @@ const JONAS: &str = "712020:5a1e0c3f-8d2b-4f61-9c7e-1b2a3c4d5e02";
 const MARTA: &str = "712020:5a1e0c3f-8d2b-4f61-9c7e-1b2a3c4d5e03";
 
 const POSTCODES_HTML: &str = "<p>Validate the postcode against the selected country before the \
-    payment step. Austria and Switzerland use 4 digits, Germany uses 5.</p><ul>\
+    payment step. Austria and Switzerland use 4 digits, Germany uses 5.</p>\
+    <table><tbody>\
+    <tr><th>Country</th><th>Format</th><th>Notes</th></tr>\
+    <tr><td>AT</td><td>4 digits</td><td>Vienna starts with 1; leading zeros never occur, so a 0 at the \
+    start is always a typing error and the field says so right away.</td></tr>\
+    <tr><td>CH</td><td>4 digits</td><td>Liechtenstein shares the Swiss range (9485 to 9498) and is \
+    validated as Switzerland, without a separate country rule or message.</td></tr>\
+    <tr><td>DE</td><td>5 digits</td><td>Leading zeros are valid (01067 Dresden); keep the value as \
+    text everywhere so the zero survives the round trip to the payment provider.</td></tr>\
+    </tbody></table><ul>\
     <li>Show inline errors under the field, not in a toast.</li>\
     <li>Unknown countries pass without validation.</li>\
     <li>Guest checkout must never be blocked by this.</li></ul>\
     <p><img alt=\"screenshot-login.png\"></p>";
 
 const POSTCODES_TEXT: &str = "Validate the postcode against the selected country before the \
-    payment step. Austria and Switzerland use 4 digits, Germany uses 5. Show inline errors \
+    payment step. Austria and Switzerland use 4 digits, Germany uses 5. Country Format \
+    Notes AT 4 digits Vienna starts with 1; leading zeros never occur, so a 0 at the start is \
+    always a typing error and the field says so right away. CH 4 digits Liechtenstein shares the \
+    Swiss range (9485 to 9498) and is validated as Switzerland, without a separate country rule \
+    or message. DE 5 digits Leading zeros are valid (01067 Dresden); keep the value as text \
+    everywhere so the zero survives the round trip to the payment provider. Show inline errors \
     under the field, not in a toast. Unknown countries pass without validation. Guest \
     checkout must never be blocked by this.";
 
@@ -156,9 +170,18 @@ fn the_adf_column_is_the_description_document() {
     assert_eq!(adf, issue.fields["description"]);
     assert_eq!(adf["type"], "doc");
     assert_eq!(adf["content"][0]["type"], "paragraph");
-    assert_eq!(adf["content"][1]["type"], "bulletList");
+    assert_eq!(adf["content"][1]["type"], "table");
     assert_eq!(
-        adf["content"][1]["content"].as_array().map(Vec::len),
+        adf["content"][1]["content"][0]["content"][0]["type"],
+        "tableHeader"
+    );
+    assert_eq!(
+        adf["content"][1]["content"][1]["content"][0]["type"],
+        "tableCell"
+    );
+    assert_eq!(adf["content"][2]["type"], "bulletList");
+    assert_eq!(
+        adf["content"][2]["content"].as_array().map(Vec::len),
         Some(3)
     );
 }
