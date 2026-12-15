@@ -158,6 +158,8 @@ pub struct LocalFacts {
     pub version: String,
     /// Where a broken `settings.json` was moved at launch.
     pub settings_moved_aside: Option<PathBuf>,
+    /// Where a broken `keybindings.json` was moved at launch.
+    pub keybindings_moved_aside: Option<PathBuf>,
 }
 
 /// A path the app looked up, or why the lookup failed (shown in its place).
@@ -181,23 +183,32 @@ pub fn local_group(facts: &LocalFacts) -> StatusGroup {
             path_row("Command-line tool", &facts.cli_path, home),
         ]
         .into_iter()
-        .chain(
-            facts
-                .settings_moved_aside
-                .as_deref()
-                .map(settings_reset_row),
-        )
+        .chain(facts.settings_moved_aside.as_deref().map(|to| {
+            reset_row(
+                "Settings",
+                "The settings file couldn't be read, so Taskboard started from the defaults.",
+                to,
+            )
+        }))
+        .chain(facts.keybindings_moved_aside.as_deref().map(|to| {
+            reset_row(
+                "Shortcuts",
+                "The shortcuts file couldn't be read, so every key is back to its default.",
+                to,
+            )
+        }))
         .collect(),
     )
 }
 
-fn settings_reset_row(moved_to: &Path) -> StatusRow {
+/// A file moved aside at launch: what started over, and where the old copy is kept.
+fn reset_row(label: &str, what_happened: &str, moved_to: &Path) -> StatusRow {
     let kept_as = moved_to
         .file_name()
         .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
-    StatusRow::new("Settings", "Reset at launch", StatusTone::Warning)
+    StatusRow::new(label, "Reset at launch", StatusTone::Warning)
         .describing(format!(
-            "The settings file couldn't be read, so Taskboard started from the defaults. The old file is kept in the data folder as {kept_as}."
+            "{what_happened} The old file is kept in the data folder as {kept_as}."
         ))
         .offering("app:data", "Show")
 }
@@ -260,6 +271,7 @@ mod tests {
             home: home.map(PathBuf::from),
             version: "1.2.3".into(),
             settings_moved_aside: None,
+            keybindings_moved_aside: None,
         }
     }
 
@@ -643,6 +655,45 @@ mod tests {
         let description = row.description.as_deref().unwrap();
         assert!(description.contains("settings.json.20260301-090000.corrupt"));
         assert!(!description.contains("/Users/demo"), "{description}");
+    }
+
+    #[test]
+    fn a_reset_shortcuts_file_adds_a_warning_row_naming_the_kept_file() {
+        let mut facts = local_facts(
+            found("/Users/demo/Library/Application Support/x"),
+            found("/Users/demo/Library/Logs/x"),
+            found("/Applications/Taskboard.app/Contents/MacOS/taskboard"),
+            Some("/Users/demo"),
+        );
+        assert!(
+            local_group(&facts)
+                .rows
+                .iter()
+                .all(|row| row.label != "Shortcuts")
+        );
+
+        facts.keybindings_moved_aside = Some(PathBuf::from(
+            "/Users/demo/Library/Application Support/x/keybindings.json.20260301-090000.corrupt",
+        ));
+        let group = local_group(&facts);
+        let row = group
+            .rows
+            .iter()
+            .find(|row| row.label == "Shortcuts")
+            .expect("a Shortcuts row");
+
+        assert_eq!(row.value, "Reset at launch");
+        assert_eq!(row.tone, StatusTone::Warning);
+        assert_eq!(row.command.as_deref(), Some("app:data"));
+        assert_eq!(row.command_label.as_deref(), Some("Show"));
+        assert_eq!(
+            row.description.as_deref(),
+            Some(
+                "The shortcuts file couldn't be read, so every key is back to its default. \
+                 The old file is kept in the data folder as keybindings.json.20260301-090000.corrupt."
+            )
+        );
+        assert!(group.rows.iter().all(|row| row.label != "Settings"));
     }
 
     #[test]

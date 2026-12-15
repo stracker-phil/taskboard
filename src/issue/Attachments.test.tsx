@@ -7,6 +7,7 @@ vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await impo
 
 import { api } from "../api";
 import { resetStore } from "../state/store";
+import { clipboardWrites, failNextClipboardWrite } from "../test/clipboard";
 import { attachment } from "../test/issues";
 import { Attachments } from "./Attachments";
 
@@ -275,7 +276,7 @@ describe("Attachments", () => {
       await userEvent.click(copy);
 
       expect(mocked.openUrl).not.toHaveBeenCalled();
-      expect(mocked.copyText).not.toHaveBeenCalled();
+      expect(clipboardWrites()).not.toHaveBeenCalled();
     });
 
     it("copies the address from Copy link and confirms it in a toast", async () => {
@@ -284,18 +285,18 @@ describe("Attachments", () => {
       await rightClick();
       await userEvent.click(screen.getByRole("menuitem", { name: "Copy link" }));
 
-      expect(mocked.copyText).toHaveBeenCalledWith(URL);
+      expect(clipboardWrites()).toHaveBeenCalledWith(URL);
       await waitFor(() => expect(shownToasts().map((t) => [t.kind, t.message])).toEqual([["success", "Copied the link to release-notes.pdf"]]));
     });
 
     it("shows an error toast and no success toast when the link cannot be copied", async () => {
-      mocked.copyText.mockRejectedValue({ kind: "io", message: "Clipboard is not available", code: null });
+      failNextClipboardWrite();
       renderAttachments(attachment());
 
       await rightClick();
       await userEvent.click(screen.getByRole("menuitem", { name: "Copy link" }));
 
-      await waitFor(() => expect(shownToasts().map((t) => [t.kind, t.message])).toEqual([["error", "Could not copy: Clipboard is not available"]]));
+      await waitFor(() => expect(shownToasts().map((t) => [t.kind, t.message])).toEqual([["error", "Could not copy"]]));
     });
   });
 });

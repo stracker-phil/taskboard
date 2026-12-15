@@ -12,6 +12,7 @@ import { createQueryClient } from "../../queries/queryClient";
 import { narrowingKey } from "../../state/slices/narrowing";
 import { resetStore, useStore } from "../../state/store";
 import { boardColumn, boardData } from "../../test/board";
+import { clipboardWrites } from "../../test/clipboard";
 import { ALEX, row, SAM } from "../../test/issues";
 import { tab, tabbedNav } from "../../test/nav";
 import { issueTarget, pinItem, pins } from "../../test/pins";
@@ -38,7 +39,6 @@ beforeEach(() => {
   mocked.sidebarTree.mockResolvedValue(sidebarTree([]));
   mocked.viewSetColumnCollapsed.mockResolvedValue(BOARD);
   mocked.pinsList.mockResolvedValue(pins());
-  mocked.copyText.mockResolvedValue(undefined);
   mocked.placeGet.mockResolvedValue(null);
   spies = [
     vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(1000),
@@ -1086,7 +1086,7 @@ describe("BoardView", () => {
 
         await userEvent.keyboard("{Meta>}c{/Meta}");
 
-        expect(mocked.copyText).toHaveBeenCalledWith("NW-102");
+        expect(clipboardWrites()).toHaveBeenCalledWith("NW-102");
       });
 
       it.each([
@@ -1103,7 +1103,7 @@ describe("BoardView", () => {
         expect(useStore.getState().issueView).toBeNull();
         expect(mocked.pinToggleIssue).not.toHaveBeenCalled();
         expect(mocked.issueToggleSeen).not.toHaveBeenCalled();
-        expect(mocked.copyText).not.toHaveBeenCalled();
+        expect(clipboardWrites()).not.toHaveBeenCalled();
       });
     });
   });
@@ -1175,7 +1175,7 @@ describe("BoardView", () => {
 
       await userEvent.click(within(screen.getByRole("article")).getByText("NW-1042"));
 
-      expect(mocked.copyText).toHaveBeenCalledWith("NW-1042");
+      expect(clipboardWrites()).toHaveBeenCalledWith("NW-1042");
       await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Copied NW-1042"));
       expect(useStore.getState().issueView).toBeNull();
     });
@@ -1187,7 +1187,7 @@ describe("BoardView", () => {
 
       await userEvent.click(screen.getByRole("button", { name: "Copy NW-1042" }));
 
-      expect(mocked.copyText).toHaveBeenCalledWith("NW-1042");
+      expect(clipboardWrites()).toHaveBeenCalledWith("NW-1042");
       expect(useStore.getState().issueView).toBeNull();
     });
 

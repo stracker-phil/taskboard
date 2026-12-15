@@ -64,6 +64,7 @@ pub async fn diagnostics_get(
         home: paths.home_dir().ok(),
         version: app.package_info().version.to_string(),
         settings_moved_aside: state.settings.moved_aside().map(Path::to_path_buf),
+        keybindings_moved_aside: state.keybindings.moved_aside().map(Path::to_path_buf),
     };
     let sent_changes = state
         .db

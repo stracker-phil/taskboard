@@ -257,7 +257,6 @@ const defaults = (): Omit<Api, "listen"> => ({
   pinToggleIssue: done(),
   placeGet: resolving(null),
   placeSet: done(),
-  copyText: resolving(undefined),
   appLink: async (target: LinkTarget) =>
     target.kind === "issue" ? `taskboard-debug://issue/${target.key}` : `taskboard-debug://level/${target.listId}/${target.viewId ?? ""}`,
   paletteQuery: async (): Promise<PaletteResults> => ({ issues: [], lists: [], views: [] }),

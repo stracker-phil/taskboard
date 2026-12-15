@@ -12,6 +12,7 @@ import { runPageAction } from "../commands/pageActions";
 import { paletteMenus } from "../palette/menus";
 import { createQueryClient } from "../queries/queryClient";
 import { resetStore } from "../state/store";
+import { clipboardWrites } from "../test/clipboard";
 import { pinItem, pins, viewTarget } from "../test/pins";
 import { behaviour, settings } from "../test/settings";
 import { view } from "../test/views";
@@ -536,7 +537,7 @@ describe("ViewTabs", () => {
 
       await choose("Copy Taskboard Link");
 
-      await waitFor(() => expect(mocked.copyText).toHaveBeenCalledWith("taskboard-debug://level/11/102"));
+      await waitFor(() => expect(clipboardWrites()).toHaveBeenCalledWith("taskboard-debug://level/11/102"));
       expect(mocked.appLink).toHaveBeenCalledWith({ kind: "level", listId: LIST.listId, viewId: 102 });
       await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Copied the Taskboard link to Sprint board"));
     });

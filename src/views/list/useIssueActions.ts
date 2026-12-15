@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { api, type LinkTarget } from "../../api";
-import { copyWithToast } from "../../lib/clipboard";
+import { copyWithToast } from "@burrow/ui";
 import { browseUrl } from "../../lib/jiraLinks";
 import { useConnection } from "../../queries/settings";
 import { attempt } from "../../state/requests";
@@ -14,14 +14,14 @@ import { openPriorityMenu } from "../../writes/priorityMenu";
 /** Copies the `taskboard://` link to an issue or a sidebar level. */
 export function copyAppLink(target: LinkTarget, done: string) {
   void attempt(api.appLink(target), "Could not make the link").then((link) => {
-    if (link !== null) copyWithToast(link, done);
+    if (link !== null) void copyWithToast(link, done);
   });
 }
 
 /** Copies the issue with its fields, web links and comments as Markdown. */
 function copyAsMarkdown(issue: { id: string; key: string }) {
   void attempt(api.issueMarkdown(issue.id), "Could not make the Markdown").then((markdown) => {
-    if (markdown !== null) copyWithToast(markdown, `Copied ${issue.key} as Markdown`);
+    if (markdown !== null) void copyWithToast(markdown, `Copied ${issue.key} as Markdown`);
   });
 }
 
@@ -39,10 +39,10 @@ export function useIssueActions() {
     const urlOf = (key: string) => browseUrl(site, key);
     const openInJira = site ? (key: string) => void attempt(api.openUrl(urlOf(key) ?? ""), "Could not open Jira") : null;
     return {
-      copyKey: (key: string) => copyWithToast(key, `Copied ${key}`),
+      copyKey: (key: string) => void copyWithToast(key, `Copied ${key}`),
       copyUrl: (key: string) => {
         const url = urlOf(key);
-        if (url) copyWithToast(url, `Copied the link to ${key}`);
+        if (url) void copyWithToast(url, `Copied the link to ${key}`);
       },
       copyAppLink: (key: string) => copyAppLink({ kind: "issue", key }, `Copied the Taskboard link to ${key}`),
       copyMarkdown: copyAsMarkdown,

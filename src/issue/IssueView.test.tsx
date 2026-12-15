@@ -13,6 +13,7 @@ import { createQueryClient } from "../queries/queryClient";
 import type { IssueOrigin } from "../state/slices/issueView";
 import { narrowingKey } from "../state/slices/narrowing";
 import { resetStore, useStore } from "../state/store";
+import { clipboardWrites } from "../test/clipboard";
 import { emulateContentEditable } from "../test/contentEditable";
 import { metaClick, metaShiftClick } from "../test/modifierClick";
 import { tab, tabbedNav } from "../test/nav";
@@ -160,7 +161,7 @@ describe("IssueView", () => {
 
       await userEvent.click(await screen.findByRole("button", { name: "Copy the link to NW-1042" }));
 
-      expect(mocked.copyText).toHaveBeenCalledWith("https://example.atlassian.net/browse/NW-1042");
+      expect(clipboardWrites()).toHaveBeenCalledWith("https://example.atlassian.net/browse/NW-1042");
       await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Copied the link to NW-1042"));
     });
 
@@ -170,7 +171,7 @@ describe("IssueView", () => {
 
       await userEvent.click(await crumbs.findByText("NW-1042"));
 
-      expect(mocked.copyText).toHaveBeenCalledWith("NW-1042");
+      expect(clipboardWrites()).toHaveBeenCalledWith("NW-1042");
       await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Copied NW-1042"));
     });
 
@@ -182,7 +183,7 @@ describe("IssueView", () => {
 
       await userEvent.click(inTitleLine);
 
-      expect(mocked.copyText).toHaveBeenCalledWith("NW-1042");
+      expect(clipboardWrites()).toHaveBeenCalledWith("NW-1042");
     });
 
     it("offers no copy link button without a site", async () => {
@@ -246,7 +247,7 @@ describe("IssueView", () => {
       await userEvent.click(await screen.findByRole("button", { name: "Copy as Markdown" }));
 
       expect(mocked.issueMarkdown).toHaveBeenCalledWith("10042");
-      await waitFor(() => expect(mocked.copyText).toHaveBeenCalledWith("# NW-1042 Checkout"));
+      await waitFor(() => expect(clipboardWrites()).toHaveBeenCalledWith("# NW-1042 Checkout"));
       await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Copied NW-1042 as Markdown"));
     });
 
@@ -257,7 +258,7 @@ describe("IssueView", () => {
       await userEvent.click(await screen.findByRole("button", { name: "Copy as Markdown" }));
 
       await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not make the Markdown: Disk full"));
-      expect(mocked.copyText).not.toHaveBeenCalled();
+      expect(clipboardWrites()).not.toHaveBeenCalled();
     });
 
     it("registers the issue.copyMarkdown command without a default key", () => {
@@ -1143,7 +1144,7 @@ describe("IssueView", () => {
 
       await userEvent.click(within(row).getByText("NW-1052"));
 
-      expect(mocked.copyText).toHaveBeenCalledWith("NW-1052");
+      expect(clipboardWrites()).toHaveBeenCalledWith("NW-1052");
       expect(stack()).toEqual(["10001"]);
     });
 

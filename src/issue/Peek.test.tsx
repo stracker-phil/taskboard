@@ -10,6 +10,7 @@ import { api, type IssueDetail } from "../api";
 import { installCommands } from "../commands";
 import { onIssueKeys } from "../commands/issueKeys";
 import { emitEvent } from "../test/apiMock";
+import { clipboardWrites } from "../test/clipboard";
 import { emulateContentEditable } from "../test/contentEditable";
 import { createQueryClient } from "../queries/queryClient";
 import { resetStore } from "../state/store";
@@ -296,7 +297,7 @@ describe("Peek", () => {
       await userEvent.click(await screen.findByRole("button", { name: "Copy as Markdown" }));
 
       expect(mocked.issueMarkdown).toHaveBeenCalledWith("10042");
-      await waitFor(() => expect(mocked.copyText).toHaveBeenCalledWith("# NW-1042 Redesign the pricing page"));
+      await waitFor(() => expect(clipboardWrites()).toHaveBeenCalledWith("# NW-1042 Redesign the pricing page"));
       await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Copied NW-1042 as Markdown"));
     });
   });

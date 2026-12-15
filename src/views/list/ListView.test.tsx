@@ -11,6 +11,7 @@ import { installCommands } from "../../commands";
 import { createQueryClient } from "../../queries/queryClient";
 import { NO_NARROWING } from "../../queries/views";
 import { resetStore, useStore } from "../../state/store";
+import { clipboardWrites } from "../../test/clipboard";
 import { ALEX, COLUMNS, groupOf, row, SAM, viewData } from "../../test/issues";
 import { connectionView } from "../../test/jira";
 import { tab, tabbedNav } from "../../test/nav";
@@ -43,7 +44,6 @@ beforeEach(() => {
   mocked.pinsList.mockResolvedValue(pins());
   mocked.columnsCatalogue.mockResolvedValue(COLUMNS);
   mocked.placeGet.mockResolvedValue(null);
-  mocked.copyText.mockResolvedValue(undefined);
   mocked.connectionGet.mockResolvedValue(connectionView({ siteUrl: "" }));
   spies = [
     vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(1000),
@@ -519,7 +519,7 @@ describe("ListView", () => {
 
       await userEvent.click(within(await screen.findByRole("row", { name: /NW-1042/ })).getByText("NW-1042"));
 
-      expect(mocked.copyText).toHaveBeenCalledWith("NW-1042");
+      expect(clipboardWrites()).toHaveBeenCalledWith("NW-1042");
       expect(rowOf(/NW-1042/)).toHaveAttribute("aria-selected", "false");
       expect(caretOf(/NW-1042/)).toHaveAccessibleName("Collapse subtasks");
       expect(screen.getByText("Draft the price table")).toBeInTheDocument();
@@ -803,7 +803,7 @@ describe("ListView", () => {
 
       await userEvent.click(await keyOf("NW-1042"));
 
-      expect(mocked.copyText).toHaveBeenCalledWith("NW-1042");
+      expect(clipboardWrites()).toHaveBeenCalledWith("NW-1042");
       await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Copied NW-1042"));
     });
 
@@ -834,7 +834,7 @@ describe("ListView", () => {
 
       await userEvent.click(await action("Copy NW-1042"));
 
-      expect(mocked.copyText).toHaveBeenCalledWith("NW-1042");
+      expect(clipboardWrites()).toHaveBeenCalledWith("NW-1042");
       expect(screen.getByRole("row", { name: /NW-1042/ })).toHaveAttribute("aria-selected", "false");
       expect(place().selectedId).toBeNull();
     });

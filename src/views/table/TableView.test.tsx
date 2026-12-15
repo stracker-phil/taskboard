@@ -11,6 +11,7 @@ import { installCommands } from "../../commands";
 import { createQueryClient } from "../../queries/queryClient";
 import { NO_NARROWING } from "../../queries/views";
 import { resetStore, useStore } from "../../state/store";
+import { clipboardWrites } from "../../test/clipboard";
 import { ALEX, COLUMNS, groupOf, row, SAM, viewData } from "../../test/issues";
 import { behaviour, settings } from "../../test/settings";
 import { tab, tabbedNav } from "../../test/nav";
@@ -32,7 +33,6 @@ beforeEach(() => {
   mocked.viewSetSort.mockResolvedValue(view());
   mocked.viewSetWidths.mockResolvedValue(view());
   mocked.placeGet.mockResolvedValue(null);
-  mocked.copyText.mockResolvedValue(undefined);
   spies = [
     vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(1000),
     vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(800),
@@ -480,7 +480,7 @@ describe("TableView", () => {
 
         await userEvent.click(await keyOf("NW-1001"));
 
-        expect(mocked.copyText).toHaveBeenCalledWith("NW-1001");
+        expect(clipboardWrites()).toHaveBeenCalledWith("NW-1001");
         await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Copied NW-1001"));
       });
 
@@ -769,7 +769,7 @@ describe("TableView", () => {
 
       await press("issue.copyKey");
 
-      expect(mocked.copyText).toHaveBeenCalledWith("NW-1001");
+      expect(clipboardWrites()).toHaveBeenCalledWith("NW-1001");
     });
   });
 

@@ -12,6 +12,7 @@ import { runPageAction } from "../../commands/pageActions";
 import { createQueryClient } from "../../queries/queryClient";
 import { SIDEBAR_KEY } from "../../queries/sidebar";
 import { resetStore, useStore } from "../../state/store";
+import { clipboardWrites } from "../../test/clipboard";
 import { nav as navWith } from "../../test/nav";
 import { listTarget, pinItem, pins } from "../../test/pins";
 import { lumenSpace, space } from "../../test/spaces";
@@ -644,7 +645,7 @@ describe("Sidebar", () => {
 
       await chooseFromMenu("Copy Taskboard Link");
 
-      await waitFor(() => expect(mocked.copyText).toHaveBeenCalledWith("taskboard-debug://level/22"));
+      await waitFor(() => expect(clipboardWrites()).toHaveBeenCalledWith("taskboard-debug://level/22"));
       expect(mocked.appLink).toHaveBeenCalledWith({ kind: "level", listId: EPICS.id, viewId: null });
       expect(await screen.findByText("Copied the Taskboard link to Epics")).toBeInTheDocument();
     });
@@ -838,7 +839,7 @@ describe("Sidebar", () => {
 
       await chooseFromMenu("Copy Taskboard Link");
 
-      await waitFor(() => expect(mocked.copyText).toHaveBeenCalledWith("taskboard-debug://level/11"));
+      await waitFor(() => expect(clipboardWrites()).toHaveBeenCalledWith("taskboard-debug://level/11"));
       expect(mocked.appLink).toHaveBeenCalledWith({ kind: "level", listId: NW_ID, viewId: null });
       expect(await screen.findByText("Copied the Taskboard link to Website relaunch")).toBeInTheDocument();
     });

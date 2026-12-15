@@ -45,9 +45,12 @@ window.matchMedia ??= ((query: string) => ({
   dispatchEvent: () => false,
 })) as typeof window.matchMedia;
 
-Object.defineProperty(navigator, "clipboard", {
-  configurable: true,
-  value: { writeText: vi.fn().mockResolvedValue(undefined) },
+// A fresh stub per test: `userEvent.setup()` replaces `navigator.clipboard` for the rest of the file.
+beforeEach(() => {
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: { writeText: vi.fn().mockResolvedValue(undefined) },
+  });
 });
 
 // The app runs on macOS only: `Mod` is ⌘.

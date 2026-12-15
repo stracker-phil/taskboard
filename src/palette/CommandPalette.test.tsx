@@ -11,6 +11,7 @@ import { installCommands, useCommandKeys } from "../commands";
 import { createQueryClient } from "../queries/queryClient";
 import { NAV_KEY, SIDEBAR_KEY } from "../queries/sidebar";
 import { resetStore, useStore } from "../state/store";
+import { clipboardWrites } from "../test/clipboard";
 import { connectionView } from "../test/jira";
 import { metaClick, metaShiftClick } from "../test/modifierClick";
 import { nav } from "../test/nav";
@@ -1019,7 +1020,7 @@ describe("CommandPalette", () => {
 
       await userEvent.keyboard("{ArrowDown}{Meta>}c{/Meta}");
 
-      expect(mocked.copyText).toHaveBeenCalledWith("NW-2");
+      expect(clipboardWrites()).toHaveBeenCalledWith("NW-2");
     });
 
     it("acts on the issue highlighted last when a row that is no issue is highlighted", async () => {
@@ -1038,7 +1039,7 @@ describe("CommandPalette", () => {
 
       await userEvent.keyboard("{Meta>}c{/Meta}");
 
-      expect(mocked.copyText).toHaveBeenCalledWith("NW-2");
+      expect(clipboardWrites()).toHaveBeenCalledWith("NW-2");
     });
 
     it("opens the active issue in Jira on ⌘↩", async () => {
@@ -1066,7 +1067,7 @@ describe("CommandPalette", () => {
 
       await userEvent.keyboard("{Meta>}c{/Meta}");
 
-      expect(mocked.copyText).toHaveBeenCalledWith("NW-43");
+      expect(clipboardWrites()).toHaveBeenCalledWith("NW-43");
     });
 
     it("leaves ⌘C to the field while some of its text is selected", async () => {
@@ -1075,7 +1076,7 @@ describe("CommandPalette", () => {
 
       await userEvent.keyboard("{Meta>}c{/Meta}");
 
-      expect(mocked.copyText).not.toHaveBeenCalled();
+      expect(clipboardWrites()).not.toHaveBeenCalled();
     });
   });
 

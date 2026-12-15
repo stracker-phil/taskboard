@@ -1,5 +1,5 @@
 import type { SyntheticEvent } from "react";
-import { copyWithToast } from "../../lib/clipboard";
+import { copyWithToast } from "@burrow/ui";
 
 const stop = (e: SyntheticEvent) => e.stopPropagation();
 
@@ -12,7 +12,7 @@ export function CopyKey({ issueKey, className }: { issueKey: string; className?:
       title="Click to copy"
       onClick={(e) => {
         stop(e);
-        copyWithToast(issueKey, `Copied ${issueKey}`);
+        void copyWithToast(issueKey, `Copied ${issueKey}`);
       }}
       onDoubleClick={stop}
     >

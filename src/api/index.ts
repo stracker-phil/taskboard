@@ -348,7 +348,6 @@ export const api = {
   placeGet: (listId: number, viewId: number) => invoke<ViewPlace | null>("place_get", { listId, viewId }),
   placeSet: (listId: number, viewId: number, place: ViewPlace) => invoke<void>("place_set", { listId, viewId, place }),
   /** The system clipboard; only text. */
-  copyText: (text: string) => navigator.clipboard.writeText(text),
   /** The `taskboard://` link to an issue or a sidebar level. */
   appLink: (target: LinkTarget) => invoke<string>("app_link", { target }),
   /** Every column a view can show: the standard ones, then the site's custom fields. */

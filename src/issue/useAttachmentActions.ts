@@ -1,6 +1,6 @@
 import { useRef, useState, type MouseEvent } from "react";
 import { api } from "../api";
-import { openContextMenu } from "@burrow/ui";
+import { copyWithToast, openContextMenu } from "@burrow/ui";
 import { attempt } from "../state/requests";
 import { toast } from "../components/Toasts";
 
@@ -36,9 +36,7 @@ export function useAttachmentActions(issueId: string, { id, filename, url }: Att
   };
   const copyLink = () => {
     if (!url) return;
-    void attempt(api.copyText(url), "Could not copy").then((copied) => {
-      if (copied !== null) toast("success", `Copied the link to ${filename}`);
-    });
+    void copyWithToast(url, `Copied the link to ${filename}`);
   };
   const menu = (e: MouseEvent) =>
     openContextMenu(

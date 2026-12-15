@@ -97,9 +97,10 @@ The config dir is `~/Library/Application Support/com.philippstracker.taskboard/`
 `json_file` and `fs`; a `SaveError` becomes `AppError::Io`; `store/keybindings.rs` wraps Burrow's `KeybindingsStore`,
 whose `KeyError` becomes `AppError::InvalidInput` or `Io`): files 0600 in a 0700 folder, written atomically; a
 missing file loads as defaults, unknown keys are ignored and a file that cannot be parsed is moved aside as
-`<name>.<timestamp>.corrupt`. For `settings.json`, which holds the Jira site and account, Settings →
-Status shows a "Settings: Reset at launch" warning naming the kept copy (`SettingsStore::moved_aside`); `keybindings.json` (Burrow's `KeybindingsStore`, which has no report yet) and the window-state stores
-start over silently. A store saves a changed copy before it swaps it in; an unchanged value is not saved.
+`<name>.<timestamp>.corrupt`. For `settings.json` (the Jira site and account) and `keybindings.json` (the
+owner's keys), Settings → Status shows a "Settings" or "Shortcuts: Reset at launch" warning naming the kept copy
+(`SettingsStore::moved_aside`, `KeybindingsStore::moved_aside` on Burrow's `open_reported`); the window-state
+stores start over silently. A store saves a changed copy before it swaps it in; an unchanged value is not saved.
 
 The usage log (`usage/` on Burrow's `usage`, the page's recorder from `@burrow/ui`, [ADR 0078](adr/0078-a-usage-log-records-what-the-owner-does.md)) appends
 one JSON line per command, page kind, window, overlay and error kind to `<log dir>/usage/usage-YYYY-MM.jsonl`

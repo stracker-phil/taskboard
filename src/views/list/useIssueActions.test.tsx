@@ -10,6 +10,7 @@ import { api } from "../../api";
 import { createQueryClient } from "../../queries/queryClient";
 import { SETTINGS_KEYS } from "../../queries/settings";
 import { resetStore } from "../../state/store";
+import { clipboardWrites, failNextClipboardWrite } from "../../test/clipboard";
 import { connectionView } from "../../test/jira";
 import { behaviour, settings } from "../../test/settings";
 import { useIssueActions } from "./useIssueActions";
@@ -31,7 +32,6 @@ async function renderActions(siteUrl: string) {
 beforeEach(() => {
   vi.clearAllMocks();
   resetStore();
-  mocked.copyText.mockResolvedValue(undefined);
 });
 
 describe("useIssueActions", () => {
@@ -42,16 +42,16 @@ describe("useIssueActions", () => {
       actions.current.copyKey("NW-1042");
 
       await waitFor(() => expect(toasts()).toEqual([["success", "Copied NW-1042"]]));
-      expect(mocked.copyText).toHaveBeenCalledWith("NW-1042");
+      expect(clipboardWrites()).toHaveBeenCalledWith("NW-1042");
     });
 
     it("shows an error instead when the copy fails", async () => {
-      mocked.copyText.mockRejectedValue(new Error("Clipboard is not available"));
+      failNextClipboardWrite();
       const actions = await renderActions("https://example.atlassian.net/");
 
       actions.current.copyKey("NW-1042");
 
-      await waitFor(() => expect(toasts()).toEqual([["error", "Could not copy: Clipboard is not available"]]));
+      await waitFor(() => expect(toasts()).toEqual([["error", "Could not copy"]]));
     });
 
     it("works without a Jira site", async () => {
@@ -59,7 +59,7 @@ describe("useIssueActions", () => {
 
       actions.current.copyKey("NW-1042");
 
-      await waitFor(() => expect(mocked.copyText).toHaveBeenCalledWith("NW-1042"));
+      await waitFor(() => expect(clipboardWrites()).toHaveBeenCalledWith("NW-1042"));
     });
   });
 
@@ -70,7 +70,7 @@ describe("useIssueActions", () => {
       actions.current.copyUrl("NW-1042");
 
       await waitFor(() => expect(toasts()).toEqual([["success", "Copied the link to NW-1042"]]));
-      expect(mocked.copyText).toHaveBeenCalledWith(URL);
+      expect(clipboardWrites()).toHaveBeenCalledWith(URL);
     });
 
     it("does nothing without a Jira site", async () => {
@@ -78,7 +78,7 @@ describe("useIssueActions", () => {
 
       actions.current.copyUrl("NW-1042");
 
-      expect(mocked.copyText).not.toHaveBeenCalled();
+      expect(clipboardWrites()).not.toHaveBeenCalled();
       expect(toasts()).toEqual([]);
     });
   });
@@ -92,7 +92,7 @@ describe("useIssueActions", () => {
 
       await waitFor(() => expect(toasts()).toEqual([["success", "Copied the Taskboard link to NW-1042"]]));
       expect(mocked.appLink).toHaveBeenCalledWith({ kind: "issue", key: "NW-1042" });
-      expect(mocked.copyText).toHaveBeenCalledWith("taskboard-debug://issue/NW-1042");
+      expect(clipboardWrites()).toHaveBeenCalledWith("taskboard-debug://issue/NW-1042");
     });
 
     it("shows an error and copies nothing when the link cannot be made", async () => {
@@ -102,7 +102,7 @@ describe("useIssueActions", () => {
       actions.current.copyAppLink("NW-1042");
 
       await waitFor(() => expect(toasts()).toEqual([["error", "Could not make the link: No scheme"]]));
-      expect(mocked.copyText).not.toHaveBeenCalled();
+      expect(clipboardWrites()).not.toHaveBeenCalled();
     });
   });
 
