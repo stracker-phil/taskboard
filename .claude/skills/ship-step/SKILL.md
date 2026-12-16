@@ -45,6 +45,6 @@ description: Finish a development step in Taskboard - clean up and review the co
 8. If this step added an ADR that other apps of the family could share, name it in the report as a catalog
    candidate for a Burrow session (the `burrow` plugin's `app-blueprint` skill, mode `record`); never edit the
    catalog from here.
-9. Report to the user: what changed, the `ci` summary, what was checked in the running app and what by
-   tests only, any step that was skipped and why, open review questions, the open items of
-   `docs/plan/review.md`, and that the release app was installed with its new version.
+9. Report to the user: what changed, the `ci` summary, what was checked in the running app, any step that
+   was skipped and why, the open items of `docs/plan/review.md`, and that the release app was installed with
+   its new version.
