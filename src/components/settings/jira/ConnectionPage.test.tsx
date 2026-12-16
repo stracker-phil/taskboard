@@ -167,9 +167,9 @@ describe("ConnectionPage", () => {
     it("appears when the token kind is switched to Scoped", async () => {
       await renderPage();
 
-      await userEvent.click(screen.getByRole("button", { name: "Scoped" }));
+      await userEvent.click(screen.getByRole("radio", { name: "Scoped" }));
 
-      expect(screen.getByRole("button", { name: "Scoped" })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByRole("radio", { name: "Scoped" })).toBeChecked();
       expect(screen.getByRole("textbox", { name: "Cloud ID" })).toHaveValue("");
     });
 

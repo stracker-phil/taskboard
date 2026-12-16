@@ -652,7 +652,7 @@ describe("CommandPalette", () => {
     });
 
     it("leaves out greyed rows", async () => {
-      await openOnPage({ pageMenu: menu([{ text: "Status", enabled: false, run }, { text: "Epic", run }]) });
+      await openOnPage({ pageMenu: menu([{ text: "Status", disabled: true, run }, { text: "Epic", run }]) });
 
       await search(">group");
 

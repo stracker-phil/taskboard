@@ -119,7 +119,7 @@ describe("SpaceFields", () => {
     it("sends the typed letter or emoji, keeping only its first character", async () => {
       await renderFields(space({ color: "3" }));
 
-      await userEvent.click(screen.getByRole("button", { name: "Letter or emoji" }));
+      await userEvent.click(screen.getByRole("radio", { name: "Letter or emoji" }));
       await userEvent.type(screen.getByRole("textbox", { name: "Letter or emoji" }), "wx{Enter}");
 
       expect(mocked.spaceUpdate).toHaveBeenCalledWith("10001", { name: null, icon: "w", color: "3", client: null });

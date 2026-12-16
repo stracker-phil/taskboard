@@ -64,14 +64,14 @@ describe("LookEditor", () => {
     it("starts on Icon for a line icon", () => {
       renderEditor({ icon: "rocket", color: "1" });
 
-      expect(screen.getByRole("button", { name: "Icon", pressed: true })).toBeInTheDocument();
+      expect(screen.getByRole("radio", { name: "Icon", checked: true })).toBeInTheDocument();
       expect(screen.queryByRole("textbox", { name: "Letter or emoji" })).not.toBeInTheDocument();
     });
 
     it("starts on Letter or emoji for a stored letter and shows it", () => {
       renderEditor({ icon: "W", color: "1" });
 
-      expect(screen.getByRole("button", { name: "Letter or emoji", pressed: true })).toBeInTheDocument();
+      expect(screen.getByRole("radio", { name: "Letter or emoji", checked: true })).toBeInTheDocument();
       expect(screen.getByRole("textbox", { name: "Letter or emoji" })).toHaveValue("W");
       expect(screen.queryByRole("radiogroup", { name: "Icon" })).not.toBeInTheDocument();
     });
@@ -79,9 +79,9 @@ describe("LookEditor", () => {
     it("switches to the text field and back to the grid", async () => {
       renderEditor({ icon: null, color: "1" });
 
-      await userEvent.click(screen.getByRole("button", { name: "Letter or emoji" }));
+      await userEvent.click(screen.getByRole("radio", { name: "Letter or emoji" }));
       expect(screen.getByRole("textbox", { name: "Letter or emoji" })).toBeInTheDocument();
-      await userEvent.click(screen.getByRole("button", { name: "Icon" }));
+      await userEvent.click(screen.getByRole("radio", { name: "Icon" }));
 
       expect(screen.getByRole("radiogroup", { name: "Icon" })).toBeInTheDocument();
     });
@@ -90,7 +90,7 @@ describe("LookEditor", () => {
   describe("letter or emoji", () => {
     async function openGlyph(look: Look = { icon: null, color: "2" }) {
       const onChange = renderEditor(look);
-      await userEvent.click(screen.getByRole("button", { name: "Letter or emoji" }));
+      await userEvent.click(screen.getByRole("radio", { name: "Letter or emoji" }));
       return { onChange, field: screen.getByRole("textbox", { name: "Letter or emoji" }) };
     }
 

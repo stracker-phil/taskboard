@@ -35,7 +35,7 @@ export function openBulkStatusMenu(ids: string[], at: MenuAt, busy: (on: boolean
       icon: <StatusSquare style={status.style} />,
       run: () => void runBulk(status.changes, `Moved to ${status.statusName}`, ids.length),
     }));
-    openMenu([{ caption: `Move ${issues(ids.length)} to` }, ...(entries.length > 0 ? entries : [{ text: "No status all of them can move to", enabled: false }])], at, "Status of the picked issues", { search: "Search statuses" });
+    openMenu([{ caption: `Move ${issues(ids.length)} to` }, ...(entries.length > 0 ? entries : [{ text: "No status all of them can move to", disabled: true }])], at, "Status of the picked issues", { search: "Search statuses" });
   });
 }
 
@@ -47,7 +47,7 @@ export function openBulkPriorityMenu(ids: string[], at: MenuAt, busy: (on: boole
       icon: <PriorityFlag level={priority.level} />,
       run: () => void runBulk(ids.map((issueId) => ({ issueId, change: { kind: "priority", name: priority.name } })), `Set to ${priority.name}`, ids.length),
     }));
-    openMenu([{ caption: `Set ${issues(ids.length)} to` }, ...(entries.length > 0 ? entries : [{ text: "No priority all of them offer", enabled: false }])], at, "Priority of the picked issues");
+    openMenu([{ caption: `Set ${issues(ids.length)} to` }, ...(entries.length > 0 ? entries : [{ text: "No priority all of them offer", disabled: true }])], at, "Priority of the picked issues");
   });
 }
 

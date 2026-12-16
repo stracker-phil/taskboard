@@ -335,17 +335,17 @@ describe("Activity", () => {
       expect(await screen.findByText("Sam Lee")).toBeInTheDocument();
       expect(screen.getByText("Created the issue")).toBeInTheDocument();
       expect(screen.getByText(/Changed status/)).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByRole("radio", { name: "All" })).toBeChecked();
     });
 
     it("shows only comments when Comments is chosen", async () => {
       renderActivity(items());
       await screen.findByText("Sam Lee");
 
-      await userEvent.click(screen.getByRole("button", { name: "Comments" }));
+      await userEvent.click(screen.getByRole("radio", { name: "Comments" }));
 
-      expect(screen.getByRole("button", { name: "Comments" })).toHaveAttribute("aria-pressed", "true");
-      expect(screen.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "false");
+      expect(screen.getByRole("radio", { name: "Comments" })).toBeChecked();
+      expect(screen.getByRole("radio", { name: "All" })).not.toBeChecked();
       expect(screen.getByText("Sam Lee")).toBeInTheDocument();
       expect(screen.queryByText("Created the issue")).not.toBeInTheDocument();
       expect(screen.queryByText(/Changed status/)).not.toBeInTheDocument();
@@ -355,7 +355,7 @@ describe("Activity", () => {
       renderActivity(items());
       await screen.findByText("Sam Lee");
 
-      await userEvent.click(screen.getByRole("button", { name: "Changes" }));
+      await userEvent.click(screen.getByRole("radio", { name: "Changes" }));
 
       expect(screen.queryByText("Sam Lee")).not.toBeInTheDocument();
       expect(screen.getByText("Created the issue")).toBeInTheDocument();
@@ -366,7 +366,7 @@ describe("Activity", () => {
       renderActivity([commentItem()]);
       await screen.findByText("Sam Lee");
 
-      await userEvent.click(screen.getByRole("button", { name: "Changes" }));
+      await userEvent.click(screen.getByRole("radio", { name: "Changes" }));
 
       expect(screen.getByText("Nothing here yet.")).toBeInTheDocument();
     });
@@ -375,7 +375,7 @@ describe("Activity", () => {
       renderActivity(items());
       await screen.findByText("Sam Lee");
 
-      await userEvent.click(screen.getByRole("button", { name: "Comments" }));
+      await userEvent.click(screen.getByRole("radio", { name: "Comments" }));
 
       expect(mocked.setUiState).toHaveBeenLastCalledWith({ sidebarHidden: false, activityWidth: null, activityFilter: "comments", recentSearches: [] });
     });
@@ -387,20 +387,20 @@ describe("Activity", () => {
       renderActivity(items());
 
       expect(await screen.findByText("Created the issue")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Changes" })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByRole("radio", { name: "Changes" })).toBeChecked();
       expect(screen.queryByText("Sam Lee")).not.toBeInTheDocument();
     });
 
     it("keeps the chosen filter for the next issue shown", async () => {
       renderActivity(items());
       await screen.findByText("Sam Lee");
-      await userEvent.click(screen.getByRole("button", { name: "Comments" }));
+      await userEvent.click(screen.getByRole("radio", { name: "Comments" }));
       cleanup();
 
       renderActivity(items());
 
       expect(await screen.findByText("Sam Lee")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Comments" })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByRole("radio", { name: "Comments" })).toBeChecked();
       expect(screen.queryByText("Created the issue")).not.toBeInTheDocument();
     });
 
@@ -416,14 +416,14 @@ describe("Activity", () => {
       ])("shows the key of %s in its tooltip", async (name, key) => {
         renderActivity(items());
 
-        expect(await screen.findByRole("button", { name })).toHaveAttribute("title", `${name} (${key})`);
+        expect(await screen.findByRole("radio", { name })).toHaveAttribute("title", `${name} (${key})`);
       });
 
       it("drops the key from the tooltip when it is unbound", async () => {
         setBindingOverrides({ "activity.comments": null });
         renderActivity(items());
 
-        expect(await screen.findByRole("button", { name: "Comments" })).toHaveAttribute("title", "Comments");
+        expect(await screen.findByRole("radio", { name: "Comments" })).toHaveAttribute("title", "Comments");
       });
     });
   });

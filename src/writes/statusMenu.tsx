@@ -24,14 +24,14 @@ export function openMoveMenu(issue: Issue, moves: TransitionOption[], at: MenuAt
 
 function statusEntries(issue: Issue, moves: TransitionOption[], openInJira: ((key: string) => void) | null): MenuEntry[] {
   const rows = moves.map((move) => moveRow(issue, move, openInJira));
-  return [{ caption: `Move ${issue.key} to` }, ...(rows.length > 0 ? rows : [{ text: "No other status", enabled: false }])];
+  return [{ caption: `Move ${issue.key} to` }, ...(rows.length > 0 ? rows : [{ text: "No other status", disabled: true }])];
 }
 
 /** A move that needs Jira's screen opens the issue in Jira instead. */
 function moveRow(issue: Issue, move: TransitionOption, openInJira: ((key: string) => void) | null): MenuItem {
   const row = { text: move.statusName, icon: <StatusSquare style={move.style} /> };
   if (move.opensJira) {
-    return { ...row, hint: "Opens Jira", enabled: openInJira !== null, run: () => openInJira?.(issue.key) };
+    return { ...row, hint: "Opens Jira", disabled: openInJira === null, run: () => openInJira?.(issue.key) };
   }
   const change = { kind: "transition", transitionId: move.id } as const;
   return { ...row, run: () => runWrite(issue.id, api.issueWrite(issue.id, change), "Could not change the status") };

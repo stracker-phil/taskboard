@@ -37,10 +37,10 @@ export function TabStrip({ nav }: { nav: Nav }) {
     openContextMenu(
       e,
       [
-        { text: "New Tab", enabled: tab.location !== null, run: () => tab.location && void open(tab.location.listId, tab.location.viewId, true) },
+        { text: "New Tab", disabled: tab.location === null, run: () => tab.location && void open(tab.location.listId, tab.location.viewId, true) },
         "separator",
         { text: "Close Tab", run: () => void close(tab.id) },
-        { text: "Close Other Tabs", enabled: tabs.length > 1, run: () => void closeOthers(tab.id) },
+        { text: "Close Other Tabs", disabled: tabs.length <= 1, run: () => void closeOthers(tab.id) },
       ],
       "Tab",
     );

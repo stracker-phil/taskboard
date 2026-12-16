@@ -1,6 +1,6 @@
 //! `settings.json` on disk.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use burrow_core::json_file::Loaded;
 
@@ -14,25 +14,22 @@ pub const FILE_NAME: &str = "settings.json";
 #[derive(Clone)]
 pub struct SettingsStore {
     store: JsonStore<Settings>,
-    moved_aside: Option<PathBuf>,
 }
 
 impl SettingsStore {
     pub fn open(dir: &Path) -> Self {
         let path = dir.join(FILE_NAME);
         let notify_about = old_notify_about(&path);
-        let (store, loaded) =
-            JsonStore::open_reported(path, move |s: Settings| s.loaded(notify_about));
-        let moved_aside = match loaded {
-            Loaded::MovedAside { to } => Some(to),
-            _ => None,
-        };
-        Self { store, moved_aside }
+        let store = JsonStore::open_with(path, move |s: Settings| s.loaded(notify_about));
+        Self { store }
     }
 
     /// Where a broken settings file was moved at launch; the app started from defaults then.
     pub fn moved_aside(&self) -> Option<&Path> {
-        self.moved_aside.as_deref()
+        match self.store.loaded() {
+            Loaded::MovedAside { to } => Some(to),
+            _ => None,
+        }
     }
 
     pub fn get(&self) -> Settings {

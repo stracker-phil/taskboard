@@ -10,8 +10,11 @@ Updated (2026-12-04): Taskboard pins Burrow 0.6.0.
 
 Updated (2026-12-03): Burrow's errors reach `AppError` through `from_burrow_errors!`.
 
-Updated (2026-12-15): Taskboard pins Burrow 0.12.0; the usage log's writer and recorder, `copyWithToast` and
-`KeybindingsStore::open_reported` replaced Taskboard's own (ADR 0078).
+Updated (2026-12-16): Taskboard pins Burrow 0.13.0; the settings and shortcuts stores report a moved-aside
+file through Burrow's `loaded()`.
+
+Updated (2026-12-15): Burrow 0.12.0: the usage log's writer and recorder, `copyWithToast` and
+`KeybindingsStore`'s load report replaced Taskboard's own (ADR 0078).
 
 Updated (2026-12-15): Taskboard pins Burrow 0.11.0; `MainWindow`, `fs::write_new`, `Splitter`, `withBinding`,
 `revealIn`, the status types and `MarkdownEditor` replaced Taskboard's own code (`docs/architecture.md`, Design

@@ -265,15 +265,15 @@ describe("SettingsApp", () => {
       mocked.getSettings.mockResolvedValue(settings({ appearance: "dark" }));
       await renderSettings();
 
-      const group = screen.getByRole("group", { name: "Mode" });
-      await waitFor(() => expect(within(group).getByRole("button", { name: "Dark" })).toHaveAttribute("aria-pressed", "true"));
+      const group = screen.getByRole("radiogroup", { name: "Mode" });
+      await waitFor(() => expect(within(group).getByRole("radio", { name: "Dark" })).toBeChecked());
     });
 
     it("shows an error toast when the appearance cannot be changed", async () => {
       mocked.appearanceSet.mockRejectedValue({ kind: "io", message: "Disk full", code: null });
       await renderSettings();
 
-      await userEvent.click(within(screen.getByRole("group", { name: "Mode" })).getByRole("button", { name: "Light" }));
+      await userEvent.click(within(screen.getByRole("radiogroup", { name: "Mode" })).getByRole("radio", { name: "Light" }));
 
       expect(await screen.findByText("Could not change the appearance: Disk full")).toBeInTheDocument();
     });

@@ -52,7 +52,7 @@ export function BookmarksBar() {
       [
         ...pins.slice(shown).map((pin): MenuEntry => ({ text: pinName(pin), icon: <PinIcon pin={pin} />, run: () => open(pin) })),
         ...(shown < pins.length ? ["separator" as const] : []),
-        { text: "All Bookmarks", enabled: bookmarksPage !== undefined, run: () => bookmarksPage && void go(bookmarksPage.id) },
+        { text: "All Bookmarks", disabled: bookmarksPage === undefined, run: () => bookmarksPage && void go(bookmarksPage.id) },
       ],
       e.currentTarget,
       "More bookmarks",

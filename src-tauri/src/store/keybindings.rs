@@ -2,7 +2,7 @@
 //! `{ "commandId": "Mod+Shift+K" | null }`, `null` for a command left without a key. The defaults live in
 //! the page, so the store keeps whatever the page saves, in Burrow's stored form.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use burrow_core::json_file::Loaded;
 use burrow_core::keybindings::{self, KeyDefaults, KeyEdit};
@@ -14,26 +14,22 @@ pub type Keybindings = burrow_core::keys::KeyOverrides;
 
 pub struct KeybindingsStore {
     store: keybindings::KeybindingsStore,
-    moved_aside: Option<PathBuf>,
 }
 
 impl KeybindingsStore {
     /// Reads bindings in any spelling and drops unreadable ones; the next change writes the stored form.
     pub fn open(dir: &Path) -> Self {
-        let (store, loaded) =
-            keybindings::KeybindingsStore::open_reported(dir.join("keybindings.json"), &[], |_| {
-                true
-            });
-        let moved_aside = match loaded {
-            Loaded::MovedAside { to } => Some(to),
-            _ => None,
-        };
-        Self { store, moved_aside }
+        let store =
+            keybindings::KeybindingsStore::open_known(dir.join("keybindings.json"), &[], |_| true);
+        Self { store }
     }
 
     /// Where a broken shortcuts file was moved at launch; the keys started from the defaults then.
     pub fn moved_aside(&self) -> Option<&Path> {
-        self.moved_aside.as_deref()
+        match self.store.loaded() {
+            Loaded::MovedAside { to } => Some(to),
+            _ => None,
+        }
     }
 
     pub fn get(&self) -> Keybindings {

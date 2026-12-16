@@ -96,9 +96,9 @@ describe("BehaviorPage", () => {
     it("offers Today, 2 days, 1 week and Until removed with the saved one pressed", async () => {
       await renderPage(behaviour({ pinDefault: "week" }));
 
-      const group = screen.getByRole("group", { name: "Bookmark for" });
-      expect(within(group).getAllByRole("button").map((b) => b.textContent)).toEqual(["Today", "2 days", "1 week", "Until removed"]);
-      expect(within(group).getByRole("button", { pressed: true })).toHaveTextContent("1 week");
+      const group = screen.getByRole("radiogroup", { name: "Bookmark for" });
+      expect(within(group).getAllByRole("radio").map((b) => b.textContent)).toEqual(["Today", "2 days", "1 week", "Until removed"]);
+      expect(within(group).getByRole("radio", { checked: true })).toHaveTextContent("1 week");
     });
 
     it.each<[string, PinDuration]>([
@@ -108,7 +108,7 @@ describe("BehaviorPage", () => {
     ])("sends %s as the pin default together with the current delay", async (label, pinDefault) => {
       await renderPage(behaviour({ seenAfterSeconds: 7 }));
 
-      await userEvent.click(within(screen.getByRole("group", { name: "Bookmark for" })).getByRole("button", { name: label }));
+      await userEvent.click(within(screen.getByRole("radiogroup", { name: "Bookmark for" })).getByRole("radio", { name: label }));
 
       expect(mocked.behaviourSet).toHaveBeenCalledWith(behaviour({ seenAfterSeconds: 7, pinDefault }));
     });
@@ -122,15 +122,15 @@ describe("BehaviorPage", () => {
     it("offers Preview and Full view with the saved one pressed", async () => {
       await renderPage(behaviour({ openIssuesIn: "full" }));
 
-      const group = screen.getByRole("group", { name: "Open issues in" });
-      expect(within(group).getAllByRole("button").map((b) => b.textContent)).toEqual(["Preview", "Full view"]);
-      expect(within(group).getByRole("button", { pressed: true })).toHaveTextContent("Full view");
+      const group = screen.getByRole("radiogroup", { name: "Open issues in" });
+      expect(within(group).getAllByRole("radio").map((b) => b.textContent)).toEqual(["Preview", "Full view"]);
+      expect(within(group).getByRole("radio", { checked: true })).toHaveTextContent("Full view");
     });
 
     it("sends the chosen way to open issues together with the current delay and pin default", async () => {
       await renderPage(behaviour({ seenAfterSeconds: 7, pinDefault: "week" }));
 
-      await userEvent.click(within(screen.getByRole("group", { name: "Open issues in" })).getByRole("button", { name: "Full view" }));
+      await userEvent.click(within(screen.getByRole("radiogroup", { name: "Open issues in" })).getByRole("radio", { name: "Full view" }));
 
       expect(mocked.behaviourSet).toHaveBeenCalledWith(behaviour({ seenAfterSeconds: 7, pinDefault: "week", openIssuesIn: "full" }));
     });
@@ -139,7 +139,7 @@ describe("BehaviorPage", () => {
       mocked.behaviourSet.mockRejectedValue({ kind: "io", message: "Disk full", code: null });
       await renderPage();
 
-      await userEvent.click(within(screen.getByRole("group", { name: "Bookmark for" })).getByRole("button", { name: "Today" }));
+      await userEvent.click(within(screen.getByRole("radiogroup", { name: "Bookmark for" })).getByRole("radio", { name: "Today" }));
 
       await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not save the setting: Disk full"));
     });

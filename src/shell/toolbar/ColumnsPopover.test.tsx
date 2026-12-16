@@ -247,25 +247,25 @@ describe("ColumnsPopover", () => {
   });
 
   describe("Open issues in", () => {
-    const group = (popover: HTMLElement) => within(popover).getByRole("group", { name: "Open issues in" });
+    const group = (popover: HTMLElement) => within(popover).getByRole("radiogroup", { name: "Open issues in" });
 
     it.each(["list", "table"] as const)("offers Default, Preview and Full view in a %s view", async (layout) => {
       const popover = await openColumns(view({ layout }));
 
-      expect(within(group(popover)).getAllByRole("button").map((b) => b.textContent)).toEqual(["Default (Preview)", "Preview", "Full view"]);
+      expect(within(group(popover)).getAllByRole("radio").map((b) => b.textContent)).toEqual(["Default (Preview)", "Preview", "Full view"]);
     });
 
     it("is not offered in a board view", async () => {
       const popover = await openColumns(view({ layout: "board" }));
 
-      expect(within(popover).queryByRole("group", { name: "Open issues in" })).not.toBeInTheDocument();
+      expect(within(popover).queryByRole("radiogroup", { name: "Open issues in" })).not.toBeInTheDocument();
     });
 
     it("names the app setting in the Default button", async () => {
       mocked.getSettings.mockResolvedValue(settings({ behaviour: behaviour({ openIssuesIn: "full" }) }));
       const popover = await openColumns();
 
-      expect(await within(group(popover)).findByRole("button", { name: "Default (Full view)" })).toBeInTheDocument();
+      expect(await within(group(popover)).findByRole("radio", { name: "Default (Full view)" })).toBeInTheDocument();
     });
 
     it.each<[IssueOpening | null, string]>([
@@ -275,7 +275,7 @@ describe("ColumnsPopover", () => {
     ])("presses the button of the view's choice %s", async (openWith, name) => {
       const popover = await openColumns(view({ openWith }));
 
-      expect(within(group(popover)).getByRole("button", { pressed: true })).toHaveAccessibleName(name);
+      expect(within(group(popover)).getByRole("radio", { checked: true })).toHaveAccessibleName(name);
     });
 
     it.each<[string, IssueOpening | null, IssueOpening | null]>([
@@ -286,7 +286,7 @@ describe("ColumnsPopover", () => {
       mocked.viewSetOpenWith.mockResolvedValue(view({ openWith: saved }));
       const popover = await openColumns(view({ openWith: current }));
 
-      await userEvent.click(within(group(popover)).getByRole("button", { name }));
+      await userEvent.click(within(group(popover)).getByRole("radio", { name }));
 
       expect(mocked.viewSetOpenWith).toHaveBeenCalledWith(101, saved);
     });
@@ -295,7 +295,7 @@ describe("ColumnsPopover", () => {
       mocked.viewSetOpenWith.mockRejectedValue({ kind: "io", message: "Disk full", code: null });
       const popover = await openColumns();
 
-      await userEvent.click(within(group(popover)).getByRole("button", { name: "Full view" }));
+      await userEvent.click(within(group(popover)).getByRole("radio", { name: "Full view" }));
 
       await waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Could not change how issues open: Disk full"));
     });

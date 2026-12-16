@@ -806,7 +806,7 @@ describe("Sidebar", () => {
       await renderSidebar(withList({ color: "2" }), atSprint);
       await userEvent.click(await changeLook("Current sprint"));
 
-      await userEvent.click(screen.getByRole("button", { name: "Letter or emoji" }));
+      await userEvent.click(screen.getByRole("radio", { name: "Letter or emoji" }));
       await userEvent.type(screen.getByRole("textbox", { name: "Letter or emoji" }), "q{Enter}");
 
       expect(mocked.listSetLook).toHaveBeenCalledWith(21, "q", "2");

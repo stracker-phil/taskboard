@@ -19,7 +19,7 @@ const mocked = vi.mocked(api, true);
 
 const layouts = (patch: Partial<SpaceLayouts> = {}): SpaceLayouts => ({ layouts: ["list", "board", "table"], defaultLayout: "list", defaultGroup: "status", ...patch });
 
-const tabButton = (name: string) => within(screen.getByRole("group", { name: "Space settings" })).getByRole("button", { name });
+const tabButton = (name: string) => within(screen.getByRole("radiogroup", { name: "Space settings" })).getByRole("radio", { name });
 
 async function renderSettings(config: SpaceConfig = spaceConfig(), tab?: string) {
   mocked.spaceConfig.mockResolvedValue(config);
@@ -72,7 +72,7 @@ describe("SpaceSettings", () => {
       await renderSettings();
 
       expect(screen.getByRole("heading", { name: "Website relaunch" })).toBeInTheDocument();
-      expect(tabButton("General")).toHaveAttribute("aria-pressed", "true");
+      expect(tabButton("General")).toBeChecked();
       expect(mocked.spaceConfig).toHaveBeenCalledWith("10001");
       expectOnlyGroups(["General", "Layouts"]);
     });
@@ -87,8 +87,8 @@ describe("SpaceSettings", () => {
       await userEvent.click(tabButton(tab));
 
       expect(await screen.findByRole("region", { name: group })).toBeInTheDocument();
-      expect(tabButton(tab)).toHaveAttribute("aria-pressed", "true");
-      expect(tabButton("General")).toHaveAttribute("aria-pressed", "false");
+      expect(tabButton(tab)).toBeChecked();
+      expect(tabButton("General")).not.toBeChecked();
       expectOnlyGroups([group]);
     });
 
@@ -112,7 +112,7 @@ describe("SpaceSettings", () => {
 
       await userEvent.click(tabButton("Team"));
 
-      expect(tabButton("Team")).toHaveAttribute("aria-pressed", "true");
+      expect(tabButton("Team")).toBeChecked();
       expect(screen.getByRole("region", { name: "Team" })).toBeInTheDocument();
     });
 
@@ -125,7 +125,7 @@ describe("SpaceSettings", () => {
         renderAtSection(section);
 
         expect(await screen.findByRole("region", { name: group })).toBeInTheDocument();
-        expect(tabButton(tab)).toHaveAttribute("aria-pressed", "true");
+        expect(tabButton(tab)).toBeChecked();
         expectOnlyGroups([group]);
       });
 
@@ -133,7 +133,7 @@ describe("SpaceSettings", () => {
         renderAtSection(section);
 
         expect(await screen.findByRole("region", { name: "Layouts" })).toBeInTheDocument();
-        expect(tabButton("General")).toHaveAttribute("aria-pressed", "true");
+        expect(tabButton("General")).toBeChecked();
         expectOnlyGroups(["General", "Layouts"]);
       });
 
@@ -144,7 +144,7 @@ describe("SpaceSettings", () => {
         rerender(atSection("fields"));
 
         expect(await screen.findByRole("region", { name: "Custom fields" })).toBeInTheDocument();
-        expect(tabButton("Custom Fields")).toHaveAttribute("aria-pressed", "true");
+        expect(tabButton("Custom Fields")).toBeChecked();
       });
     });
   });
@@ -265,16 +265,16 @@ describe("SpaceSettings", () => {
     it("limits the default layout to the offered layouts and presses the current one", async () => {
       await renderSettings(spaceConfig({ layouts: layouts({ layouts: ["list", "table"], defaultLayout: "table" }) }));
 
-      const group = screen.getByRole("group", { name: "Default layout" });
-      expect(within(group).getAllByRole("button").map((b) => b.textContent)).toEqual(["List", "Table"]);
-      expect(within(group).getByRole("button", { name: "Table" })).toHaveAttribute("aria-pressed", "true");
+      const group = screen.getByRole("radiogroup", { name: "Default layout" });
+      expect(within(group).getAllByRole("radio").map((b) => b.textContent)).toEqual(["List", "Table"]);
+      expect(within(group).getByRole("radio", { name: "Table" })).toBeChecked();
     });
 
     it("saves a new default layout", async () => {
       mocked.spaceSetLayouts.mockResolvedValue(spaceConfig());
       await renderSettings();
 
-      await userEvent.click(within(screen.getByRole("group", { name: "Default layout" })).getByRole("button", { name: "Board" }));
+      await userEvent.click(within(screen.getByRole("radiogroup", { name: "Default layout" })).getByRole("radio", { name: "Board" }));
 
       expect(mocked.spaceSetLayouts).toHaveBeenCalledWith("10001", layouts({ defaultLayout: "board" }));
     });

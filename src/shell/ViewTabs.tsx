@@ -79,7 +79,7 @@ export function ViewTabs({ listId, viewId }: { listId: number; viewId: number })
     bookmarking(view),
     { text: "Copy Taskboard Link", run: () => copyAppLink({ kind: "level", listId: view.listId, viewId: view.id }, `Copied the Taskboard link to ${view.name}`) },
   ];
-  const deleting = (view: View): MenuEntry => ({ text: "Delete", danger: true, enabled: views.length > 1, run: () => void remove(view) });
+  const deleting = (view: View): MenuEntry => ({ text: "Delete", danger: true, disabled: views.length <= 1, run: () => void remove(view) });
   const tabMenu = (e: MouseEvent, view: View): void =>
     openContextMenu(
       e,

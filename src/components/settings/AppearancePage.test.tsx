@@ -20,8 +20,8 @@ async function renderPage(appearance: Appearance = "system") {
       <AppearancePage />
     </QueryClientProvider>,
   );
-  const group = screen.getByRole("group", { name: "Mode" });
-  await within(group).findByRole("button", { pressed: true });
+  const group = screen.getByRole("radiogroup", { name: "Mode" });
+  await within(group).findByRole("radio", { checked: true });
   return group;
 }
 
@@ -34,7 +34,7 @@ describe("AppearancePage", () => {
   it("offers Automatic, Light and Dark", async () => {
     const group = await renderPage();
 
-    expect(within(group).getAllByRole("button").map((b) => b.textContent)).toEqual(["Automatic", "Light", "Dark"]);
+    expect(within(group).getAllByRole("radio").map((b) => b.textContent)).toEqual(["Automatic", "Light", "Dark"]);
   });
 
   it.each<[Appearance, string]>([
@@ -44,8 +44,8 @@ describe("AppearancePage", () => {
   ])("presses only %s as the current appearance", async (appearance, label) => {
     const group = await renderPage(appearance);
 
-    expect(within(group).getByRole("button", { pressed: true })).toHaveTextContent(label);
-    expect(within(group).getAllByRole("button", { pressed: true })).toHaveLength(1);
+    expect(within(group).getByRole("radio", { checked: true })).toHaveTextContent(label);
+    expect(within(group).getAllByRole("radio", { checked: true })).toHaveLength(1);
   });
 
   it.each<[string, Appearance]>([
@@ -55,7 +55,7 @@ describe("AppearancePage", () => {
   ])("sends %s to Rust as %s when chosen", async (label, value) => {
     const group = await renderPage(value === "light" ? "dark" : "light");
 
-    await userEvent.click(within(group).getByRole("button", { name: label }));
+    await userEvent.click(within(group).getByRole("radio", { name: label }));
 
     expect(mocked.appearanceSet).toHaveBeenCalledWith(value);
   });

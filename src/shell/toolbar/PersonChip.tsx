@@ -39,7 +39,7 @@ export function openPeopleMenu(people: Person[], person: string | null, onChange
     "separator",
     ...(people.length > 0
       ? people.map((p) => ({ text: p.name, icon: <Avatar person={p} size={18} />, checked: p.accountId === person, run: () => onChange(p.accountId) }))
-      : [{ text: "No teammates yet", enabled: false }]),
+      : [{ text: "No teammates yet", disabled: true }]),
   ];
   openMenu(entries, at, "Person");
 }

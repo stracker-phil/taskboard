@@ -13,7 +13,7 @@ export function MeModeGroup({ settings }: { settings: Settings }) {
   const addable = fields.filter((f) => !offered.has(ruleKey({ kind: "field", field: f.field })));
   const add = (button: HTMLElement) =>
     openMenu(
-      addable.length > 0 ? addable.map((f) => ({ text: f.name, run: () => save({ kind: "addField", field: f.field }) })) : [{ text: "No other user fields", enabled: false }],
+      addable.length > 0 ? addable.map((f) => ({ text: f.name, run: () => save({ kind: "addField", field: f.field }) })) : [{ text: "No other user fields", disabled: true }],
       button,
       "Add a field to Me mode",
     );

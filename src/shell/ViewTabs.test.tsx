@@ -814,7 +814,7 @@ describe("ViewTabs", () => {
     it("greys out Delete while the view is the only one", async () => {
       await renderTabs([LIST]);
 
-      expect(entriesOf("View").find((e) => e.text === "Delete")).toMatchObject({ enabled: false });
+      expect(entriesOf("View").find((e) => e.text === "Delete")).toMatchObject({ disabled: true });
     });
 
     it("offers nothing for a current view that is not among the tabs", async () => {

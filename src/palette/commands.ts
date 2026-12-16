@@ -64,7 +64,7 @@ function flatten(menu: { section: string; title: string }, entries: MenuEntry[],
   return entries.flatMap((entry): PaletteCommand[] => {
     if (entry === "separator" || "caption" in entry) return [];
     const item: MenuItem = entry;
-    if (item.enabled === false) return [];
+    if (item.disabled) return [];
     const at = [...path, item.text];
     if (item.items) return flatten(menu, item.items, at);
     const run = item.run;

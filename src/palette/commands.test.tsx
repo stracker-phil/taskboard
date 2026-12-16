@@ -138,7 +138,7 @@ describe("collectCommands", () => {
     });
 
     it("drops captions, separators, greyed rows and rows that do nothing", () => {
-      offer("t.group", sortMenu([{ caption: "Layout" }, "separator", { text: "Delete", enabled: false, run: vi.fn() }, { text: "Inert" }, { text: "Keep", run: vi.fn() }]));
+      offer("t.group", sortMenu([{ caption: "Layout" }, "separator", { text: "Delete", disabled: true, run: vi.fn() }, { text: "Inert" }, { text: "Keep", run: vi.fn() }]));
 
       expect(collect([]).map((c) => c.label)).toEqual(["Group: Keep"]);
     });
