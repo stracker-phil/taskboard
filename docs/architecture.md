@@ -96,7 +96,7 @@ The config dir is `~/Library/Application Support/com.philippstracker.taskboard/`
 `JsonStore` over a `JsonFile` (`store/json_store.rs` and `store/json_file.rs` re-export Burrow's `json_store`,
 `json_file` and `fs`; a `SaveError` becomes `AppError::Io`; `store/keybindings.rs` wraps Burrow's `KeybindingsStore`,
 whose `KeyError` becomes `AppError::InvalidInput` or `Io`): files 0600 in a 0700 folder, written atomically; a
-missing file loads as defaults, unknown keys are ignored and a file that cannot be parsed is moved aside as
+missing file loads as defaults, unknown keys stay unread in the file and a file that cannot be parsed is moved aside as
 `<name>.<timestamp>.corrupt`. For `settings.json` (the Jira site and account) and `keybindings.json` (the
 owner's keys), Settings → Status shows a "Settings" or "Shortcuts: Reset at launch" warning naming the kept copy
 (`SettingsStore::moved_aside`, `KeybindingsStore::moved_aside` on Burrow's `loaded()`); the window-state

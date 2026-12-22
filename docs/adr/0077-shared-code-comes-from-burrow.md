@@ -16,7 +16,9 @@ the launch (`cli`), the socket's error and quit (`remote`) and the error JSON (`
 `JsonStore::coalescing`: its failed write is only logged, and Taskboard shows one. On the page, `WindowRoot`,
 `useSettingsRoute`, `createAutosave` and `useListen` did the same; `useElementWidth` stays, as `useElementSize` measures the
 outer width, and the palette lists the menus itself, not with `menuPaletteRows`, as a `page:` item takes its page command's
-key and is left out while that can't run.
+key and is left out while that can't run. Buttons, `HistoryButtons` and
+`SearchField` give the look; the sidebar rows, `EmptyLevel`, `BodySkeleton`, `Disclosure` and `AccentPicker` stay
+Taskboard's (`docs/ux.md` says why).
 
 Updated (2026-12-16): Taskboard pins Burrow 0.13.0; the settings and shortcuts stores report a moved-aside
 file through Burrow's `loaded()`.
