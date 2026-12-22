@@ -74,7 +74,6 @@ function Table({ view, data }: { view: View; data: ViewData }) {
   const opening = useIssueOpening(view.openWith);
   const actions = useIssueActions();
   const openIssue = useStore((s) => s.openIssue);
-  const onScroll = useRememberedScroll(view.listId, view.id, scrollRef);
   const hoveredRow = useHoveredRow();
 
   const widthOf = (id: string) => resize.liveWidth(id) ?? columnWidth(id, view.widths);
@@ -118,6 +117,8 @@ function Table({ view, data }: { view: View; data: ViewData }) {
     paddingEnd: 24,
     overscan: 12,
   });
+  // After the virtualizer, which scrolls to the top as it mounts.
+  const onScroll = useRememberedScroll(view.listId, view.id, scrollRef);
 
   // A group in motion changes its rows' heights every frame; the virtualizer caches sizes.
   useLayoutEffect(() => {

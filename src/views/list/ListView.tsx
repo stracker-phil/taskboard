@@ -89,7 +89,6 @@ function Rows({ listId, viewId, data, wrapTitles, opening, inlineLabels }: RowsP
   const pinned = usePinnedIssues();
   const width = useElementWidth(scrollRef);
   const { data: catalog = NO_COLUMNS } = useColumnsCatalogue(listId);
-  const onScroll = useRememberedScroll(listId, viewId, scrollRef);
   const dropGroups = useMemo(() => data.groups.map((group) => ({ key: group.key, label: group.label })), [data.groups]);
   const { drag, onPointerDown } = useIssueDrag(data.groupBy, dropGroups, actions.openInJira, scrollRef, "y");
 
@@ -125,6 +124,8 @@ function Rows({ listId, viewId, data, wrapTitles, opening, inlineLabels }: RowsP
   // A closed group's tab opens as its rows fold in.
   const groupOpen = (group: Group) => isOpen(group, toggled) || fold?.open.has(group.key) === true;
   const { virtualizer, groupStartsMoving, itemProps } = useRowSizing(items, factors, wrapTitles, scrollRef, fold);
+  // After the virtualizer, which scrolls to the top as it mounts.
+  const onScroll = useRememberedScroll(listId, viewId, scrollRef);
   // A group sticks by its header alone, without the gap above it; a row as tall as it was measured.
   const heightAt = (index: number) => (items[index].kind === "group" ? GROUP_HEIGHT : virtualizer.measurementsCache[index].size);
   const sticky = useStickyStack(items, virtualizer, { inset: 0, heightAt, held: !fold });

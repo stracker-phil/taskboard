@@ -10,6 +10,7 @@ import { api, type Row, type View, type ViewData, type ViewPlace } from "../../a
 import { installCommands } from "../../commands";
 import { createQueryClient } from "../../queries/queryClient";
 import { NO_NARROWING } from "../../queries/views";
+import { EMPTY_PLACE } from "../../state/slices/places";
 import { resetStore, useStore } from "../../state/store";
 import { clipboardWrites } from "../../test/clipboard";
 import { ALEX, COLUMNS, groupOf, row, SAM, viewData } from "../../test/issues";
@@ -1201,6 +1202,29 @@ describe("TableView", () => {
       expect(screen.queryByText("Redesign the pricing page")).not.toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Collapse Done" })).toHaveAttribute("aria-expanded", "true");
       expect(mocked.placeGet).toHaveBeenCalledWith(11, 101);
+    });
+
+    describe("with a remembered scroll", () => {
+      // jsdom has no Element.scrollTo, which the virtualizer scrolls to its start with as it mounts.
+      beforeEach(() => {
+        Element.prototype.scrollTo = function (this: Element, options?: ScrollToOptions | number, y?: number) {
+          this.scrollTop = (typeof options === "number" ? y : options?.top) ?? this.scrollTop;
+        };
+      });
+
+      afterEach(() => {
+        Reflect.deleteProperty(Element.prototype, "scrollTo");
+      });
+
+      it("stands there after mounting when the place was loaded before the view", async () => {
+        const scrolled: ViewPlace = { ...EMPTY_PLACE, scrollTop: 400 };
+        mocked.placeGet.mockResolvedValue(scrolled);
+        useStore.setState({ places: { "11:101": scrolled } });
+
+        await renderTable(grouped());
+
+        expect(screen.getByRole("grid").scrollTop).toBe(400);
+      });
     });
 
     it("comes back with the same row selected and the same groups open or closed", async () => {
