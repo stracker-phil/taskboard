@@ -58,7 +58,7 @@ async function peopleLoaded() {
   });
 }
 
-const filterField = () => screen.getByRole("textbox", { name: "Filter this view" });
+const filterField = () => screen.getByRole("searchbox", { name: "Filter this view" });
 
 beforeEach(() => {
   vi.clearAllMocks();

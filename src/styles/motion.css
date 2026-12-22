@@ -26,7 +26,7 @@
 
 /* Hover and press: a short tint or border change on every interactive element. */
 .sb-row, .sb-new-list, .status-sync, .sb-settings, .sb-spaces__add, .view-tab, .view-tabs__add,
-.open-in-jira, .content-header__crumb, .panel-btn {
+.open-in-jira, .content-header__crumb {
   transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out),
     border-color var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out);
 }

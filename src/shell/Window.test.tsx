@@ -273,14 +273,14 @@ describe("Window", () => {
 
     it("take the text filter with them", async () => {
       await renderWindow(false);
-      await userEvent.type(await screen.findByRole("textbox", { name: "Filter this view" }), "pricing");
+      await userEvent.type(await screen.findByRole("searchbox", { name: "Filter this view" }), "pricing");
       await waitFor(() => expect(useStore.getState().narrowings["11:101"]?.text).toBe("pricing"));
 
       await goTo(nav(11, 102));
       await waitFor(() => expect(useStore.getState().narrowings["11:101"]).toBeUndefined());
       await goTo(nav(11, 101));
 
-      expect(await screen.findByRole("textbox", { name: "Filter this view" })).toHaveValue("");
+      expect(await screen.findByRole("searchbox", { name: "Filter this view" })).toHaveValue("");
     });
 
     it("stay when the same place is announced again", async () => {

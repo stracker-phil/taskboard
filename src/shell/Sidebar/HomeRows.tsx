@@ -31,7 +31,6 @@ export function HomeRows({ rows, activeId, open }: Props) {
             key={node.id}
             type="button"
             className="sb-row sb-home__row"
-            data-state={active ? "active" : undefined}
             aria-current={active ? "page" : undefined}
             title={goKey ? `${node.name} (${goKey})` : undefined}
             onClick={(e) => !openInTab(e, node.id) && open(node.id)}

@@ -35,7 +35,7 @@ function renderIssue() {
   );
 }
 
-const findField = () => screen.findByRole("textbox", { name: "Find in this issue" });
+const findField = () => screen.findByRole("searchbox", { name: "Find in this issue" });
 
 async function findFor(query: string) {
   const field = await findField();

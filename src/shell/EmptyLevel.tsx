@@ -47,12 +47,12 @@ export function EmptyLevel({ listId, viewId }: { listId: number; viewId: number 
       {(editsFilter || widen.length > 0) && (
         <div className="empty-level__actions">
           {editsFilter && (
-            <button type="button" className="panel-btn" onClick={requestFilter}>
+            <button type="button" className="btn" onClick={requestFilter}>
               Edit filter
             </button>
           )}
           {widen.map((action) => (
-            <button key={action.label} type="button" className="empty-level__ghost" onClick={action.run}>
+            <button key={action.label} type="button" className="btn btn--quiet" onClick={action.run}>
               {action.label}
             </button>
           ))}

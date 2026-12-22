@@ -29,11 +29,6 @@
 .empty-level__reason { animation: fade-in var(--motion-base) var(--ease-out); }
 .empty-level__text { max-width: 300px; margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-tertiary); }
 .empty-level__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 420px; }
-.empty-level__ghost {
-  height: 30px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--text-tertiary);
-  font: inherit; font-size: 13px; cursor: default; transition: background-color var(--motion-fast) var(--ease-out);
-}
-.empty-level__ghost:hover { background: var(--hover-bg); }
 
 .issue-title--gone { color: var(--text-muted); text-decoration: line-through; }
 .gone-notice { display: flex; flex-direction: column; gap: 10px; }

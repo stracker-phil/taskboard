@@ -55,10 +55,9 @@ export function SpaceRow({ space, active, holdsActive, expanded, renaming, onOpe
       ],
       space.name,
     );
-  const state = active ? "active" : holdsActive ? "holds-active" : undefined;
   const { title } = useShortcuts();
   return (
-    <div className="sb-row sb-space" data-state={state} onContextMenu={openMenu} {...dragHandle}>
+    <div className="sb-row sb-space" data-holds-current={(!active && holdsActive) || undefined} onContextMenu={openMenu} {...dragHandle}>
       <button
         type="button"
         className="sb-space__chevron"
@@ -77,7 +76,7 @@ export function SpaceRow({ space, active, holdsActive, expanded, renaming, onOpe
         onSelect={active ? undefined : onOpen}
       />
       {renaming ? (
-        <div className="sb-space__main">
+        <div className="sb-space__main" aria-current={active ? "page" : undefined}>
           <InlineText value={space.name} label="Space name" onSave={(name) => renameSpace(space, name)} required editing onEditingChange={onRenameDone} />
         </div>
       ) : (

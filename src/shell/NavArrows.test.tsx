@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { TooltipHost } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
@@ -55,11 +56,17 @@ describe("NavArrows", () => {
       expect(screen.getByRole("button", { name: "Forward" })).toHaveProperty("disabled", !canForward);
     });
 
-    it("names the buttons with their shortcuts", async () => {
+    it.each([
+      ["Back", "Back (⌘[)"],
+      ["Forward", "Forward (⌘])"],
+    ])("shows %s's shortcut in its tooltip", async (name, tooltip) => {
       await renderArrows(navOf(AT_LIST, { canBack: true, canForward: true }));
+      render(<TooltipHost />);
+      await waitFor(() => expect(screen.getByRole("button", { name })).toBeEnabled());
 
-      expect(screen.getByRole("button", { name: "Back" })).toHaveAttribute("title", "Back (⌘[)");
-      expect(screen.getByRole("button", { name: "Forward" })).toHaveAttribute("title", "Forward (⌘])");
+      await userEvent.hover(screen.getByRole("button", { name }));
+
+      expect(await screen.findByRole("tooltip")).toHaveTextContent(tooltip);
     });
   });
 

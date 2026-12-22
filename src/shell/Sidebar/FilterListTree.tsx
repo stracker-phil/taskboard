@@ -105,7 +105,7 @@ function FilterListRow({ list, active, renaming, onOpen, onRename, onRenameDone,
   const icon = <Tile icon={list.icon} color={list.color} fallback={DEFAULT_LIST_ICON} size={list.color ? 16 : 15} />;
   if (renaming) {
     return (
-      <div className="sb-row sb-list" {...dragProps}>
+      <div className="sb-row sb-list" aria-current={active ? "page" : undefined} {...dragProps}>
         {icon}
         <InlineText
           value={list.name}
@@ -123,7 +123,6 @@ function FilterListRow({ list, active, renaming, onOpen, onRename, onRenameDone,
       <button
         type="button"
         className="sb-row sb-list"
-        data-state={active ? "active" : undefined}
         aria-current={active ? "page" : undefined}
         title={active ? selectedClick.title : undefined}
         onClick={(e) => {

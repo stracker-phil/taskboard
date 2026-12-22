@@ -1,5 +1,5 @@
-import { Search } from "lucide-react";
-import { type KeyboardEvent, type Ref, useEffect, useId, useState } from "react";
+import { type KeyboardEvent, type Ref, useEffect, useState } from "react";
+import { SearchField } from "@burrow/ui";
 import { useShortcuts } from "../../commands/useShortcuts";
 
 const DEBOUNCE_MS = 80;
@@ -18,7 +18,6 @@ interface Props {
 
 /** The text field of the toolbar ("Filter this view") and the Issue view's find. Escape clears it, then leaves it. */
 export function TextFilter({ value, onChange, inputRef, label = "Filter this view", onEnter, status }: Props) {
-  const id = useId();
   const [draft, setDraft] = useState(value);
   // The value the field last saw; one it didn't report itself (Clear search) replaces what was typed.
   const [known, setKnown] = useState(value);
@@ -36,33 +35,28 @@ export function TextFilter({ value, onChange, inputRef, label = "Filter this vie
     return () => clearTimeout(timer);
   }, [draft, value, onChange]);
 
-  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.nativeEvent.isComposing) return;
-    if (e.key === "Enter" && onEnter) {
-      e.preventDefault();
-      if (draft !== value) {
-        setKnown(draft);
-        onChange(draft);
-      }
-      onEnter(draft, e.shiftKey);
-    } else if (e.key === "Escape") {
-      if (draft) {
-        setDraft("");
-        setKnown("");
-        onChange("");
-      } else e.currentTarget.blur();
-    }
+  const report = (text: string) => {
+    setKnown(text);
+    onChange(text);
+  };
+  const type = (text: string) => {
+    setDraft(text);
+    if (!text) report("");
+  };
+  const enter = (text: string, backwards: boolean) => {
+    if (text !== value) report(text);
+    onEnter?.(text, backwards);
+  };
+  // The field keeps the Escape that clears it, so one that arrives here finds nothing to clear.
+  const leave = (e: KeyboardEvent<HTMLElement>) => {
+    // WebKit reports the key press that ends a composition with `isComposing` false and key code 229.
+    if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
+    if (e.key === "Escape" && e.target instanceof HTMLElement) e.target.blur();
   };
 
   return (
-    <label className="text-filter" htmlFor={id}>
-      <Search size={14} strokeWidth={2} aria-hidden="true" />
-      <input ref={inputRef} id={id} type="text" aria-label={label} placeholder={label} title={title(label, "toolbar.search")} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={onKeyDown} />
-      {status !== undefined && (
-        <span className="text-filter__status" aria-live="polite">
-          {status}
-        </span>
-      )}
-    </label>
+    <div className="text-filter" title={title(label, "toolbar.search")} onKeyDown={leave}>
+      <SearchField label={label} value={draft} onChange={type} onEnter={onEnter && enter} status={status} inputRef={inputRef} />
+    </div>
   );
 }

@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { TextFilter } from "./TextFilter";
 
 function Harness({ onEnter, onChange, label }: { onEnter?: (text: string, backwards: boolean) => void; onChange?: (text: string) => void; label?: string }) {
@@ -19,9 +19,17 @@ function Harness({ onEnter, onChange, label }: { onEnter?: (text: string, backwa
   );
 }
 
-const field = (name = "Filter this view") => screen.getByRole("textbox", { name });
+const field = (name = "Filter this view") => screen.getByRole("searchbox", { name });
+
+const type = (text: string) => fireEvent.change(field(), { target: { value: text } });
+
+const pastDebounce = () => act(() => vi.advanceTimersByTimeAsync(200));
 
 describe("TextFilter", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("is named Filter this view by default", () => {
     render(<Harness />);
 
@@ -32,48 +40,57 @@ describe("TextFilter", () => {
     render(<Harness label="Find in this issue" />);
 
     expect(field("Find in this issue")).toBeInTheDocument();
-    expect(screen.queryByRole("textbox", { name: "Filter this view" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("searchbox", { name: "Filter this view" })).not.toBeInTheDocument();
+  });
+
+  it("shows the status it is given", () => {
+    render(<TextFilter value="zebra" onChange={vi.fn()} status="1/3" />);
+
+    expect(screen.getByText("1/3")).toBeInTheDocument();
   });
 
   describe("typing", () => {
-    it("reports the typed text once after the debounce and keeps it when the parent echoes it back", async () => {
+    it("reports the typed text only after the debounce and keeps it when the parent echoes it back", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
       const onChange = vi.fn();
       render(<Harness onChange={onChange} />);
 
-      await userEvent.type(field(), "foo");
+      type("foo");
+      expect(onChange).not.toHaveBeenCalled();
+      await pastDebounce();
 
-      await waitFor(() => expect(onChange).toHaveBeenCalledWith("foo"));
-      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenLastCalledWith("foo");
       expect(field()).toHaveValue("foo");
     });
   });
 
   describe("a value changed from outside", () => {
-    it("shows it and does not report the old text again", async () => {
+    it("replaces the draft, which is then not reported", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
       const onChange = vi.fn();
       const { rerender } = render(<TextFilter value="" onChange={onChange} />);
-      await userEvent.type(field(), "foo");
-      await waitFor(() => expect(onChange).toHaveBeenCalledWith("foo"));
-      rerender(<TextFilter value="foo" onChange={onChange} />);
-      onChange.mockClear();
+      type("foo");
 
-      rerender(<TextFilter value="" onChange={onChange} />);
+      rerender(<TextFilter value="bar" onChange={onChange} />);
+      await pastDebounce();
 
-      expect(field()).toHaveValue("");
-      await new Promise((resolve) => setTimeout(resolve, 200));
+      expect(field()).toHaveValue("bar");
       expect(onChange).not.toHaveBeenCalled();
-      expect(field()).toHaveValue("");
     });
   });
 
   describe("Enter", () => {
-    it("reports the typed text, not backwards", async () => {
-      const onEnter = vi.fn();
-      render(<Harness onEnter={onEnter} />);
+    it("reports a pending draft before it hands the text to onEnter, not backwards", () => {
+      const reported: unknown[][] = [];
+      render(<Harness onChange={(text) => reported.push(["change", text])} onEnter={(text, backwards) => reported.push(["enter", text, backwards])} />);
+      type("payment");
 
-      await userEvent.type(field(), "payment{Enter}");
+      fireEvent.keyDown(field(), { key: "Enter" });
 
-      expect(onEnter).toHaveBeenCalledWith("payment", false);
+      expect(reported).toEqual([
+        ["change", "payment"],
+        ["enter", "payment", false],
+      ]);
     });
 
     it("is not reported while an input method is composing text", async () => {
@@ -97,7 +114,7 @@ describe("TextFilter", () => {
   });
 
   describe("Escape", () => {
-    it("clears the text and reports an empty one", async () => {
+    it("clears the text and reports an empty one at once", async () => {
       const onChange = vi.fn();
       render(<Harness onChange={onChange} />);
       await userEvent.type(field(), "payment");
@@ -113,6 +130,22 @@ describe("TextFilter", () => {
       await userEvent.type(field(), "payment{Escape}");
 
       expect(field()).toHaveFocus();
+    });
+
+    it.each([
+      ["isComposing", "", { isComposing: true }],
+      ["isComposing", "payment", { isComposing: true }],
+      ["WebKit's key code 229", "", { keyCode: 229 }],
+      ["WebKit's key code 229", "payment", { keyCode: 229 }],
+    ])("keeps the focus when it only ends a composition (%s, text '%s')", async (_name, text, composition) => {
+      render(<Harness />);
+      await userEvent.click(field());
+      type(text);
+
+      fireEvent.keyDown(field(), { key: "Escape", ...composition });
+
+      expect(field()).toHaveFocus();
+      expect(field()).toHaveValue(text);
     });
 
     it("leaves an empty field", async () => {

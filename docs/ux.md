@@ -85,8 +85,7 @@ The owner's rule (2026-10-30), for every control, list and popover:
   between a 34px title strip (it keeps the traffic lights off the panel and holds the first bar, 20px after Back
   and Forward) and the status bar, with a `--hairline` toward each instead of an inset, radius and shadow. The state is kept in `ui_state.json`.
 - **Back and Forward** (`src/shell/NavArrows.tsx`, [ADR 0052](adr/0052-back-and-forward-live-in-each-tabs-nav.md)):
-  two 26px arrow buttons (16/1.8, `--text-tertiary`, `--fill-hover` under the pointer, 35% while there is nowhere
-  to go) that the frame draws 20px right of the traffic lights and level with them, in every layout: over the
+  @burrow/ui's `HistoryButtons` (greyed while there is nowhere to go) that the frame draws 20px right of the traffic lights and level with them, in every layout: over the
   sidebar's top, or in the title strip ahead of the tabs or the bookmarks bar. They walk the active tab's places and
   issues (⌘[ and ⌘], Go → Back and Forward); a step back to an issue opens it in the Issue view again.
 - **Sidebar toggle** (`src/shell/SidebarToggle.tsx`): a 26px button (panel icon 16/1.8, styled like Settings)
@@ -117,7 +116,9 @@ The owner's rule (2026-10-30), for every control, list and popover:
 `styles/sidebar.css` on Burrow's `sidebar/sidebar.css`. The tree comes from `useSidebar` (`sidebar_tree`), the
 place from `useNav` (`nav_current`); a click runs `nav_go` through `useNavGo`. Search is the shell's fixed
 header, `SidebarFooter` its fixed footer, and Home and the Spaces (`.sb-rows`, 16px apart) scroll together in its
-body, the one scroll box. Top to bottom:
+body, the one scroll box. The rows are Taskboard's own (`.sb-row`), not Burrow's `SidebarRow`: ⌘-click opens a tab,
+and a Space's row holds a chevron, a tile menu, + and renaming. `aria-current` marks the selected one, gray while the
+window is inactive. Top to bottom:
 
 - **Strip** (`.sidebar__strip`, a drag region) for the native window buttons: `--sidebar-strip-h` is 50px in
   `styles/shell.css`, so the search starts 8px under the content panel's top. 12px side inset
@@ -529,10 +530,10 @@ and views can be bookmarked; a filter list's bookmark puts it under Home.
   bar ("About X of Y issues"), then each Space done (✓ on `--progress-done`, its count), loading (spinner,
   600 name, "page n") or waiting (dashed ring, muted); "You can already browse finished Spaces." Finished
   Spaces open their views meanwhile.
-- **Loading a view** (`BodySkeleton`, at launch only; later the previous view stays until the next is ready):
+- **Loading a view** (`BodySkeleton`, at launch only, Taskboard's own for the view's row heights and columns; later the previous view stays until the next is ready):
   eight rows at the List's or Table's row height, or three Board columns of cards, with pulsing text bars (still
   under reduced motion). It fades in after 250 ms, so a quick load shows nothing.
-- **Empty level** (`EmptyLevel`, List, Board and Table): the funnel tile and a title that says why in few words
+- **Empty level** (`EmptyLevel`, List, Board and Table; Taskboard's own for its two-part title and several actions): the funnel tile and a title that says why in few words
   (`useEmptyReason`): "Nothing in <name> for you" when only Me mode empties it (the same query without Me has
   issues, `list_match_count`; "for <first name>" with the person chip), else "Nothing in <name> → <view>" when
   the view has its own conditions, else "Nothing in <name>". The suffix fades in once known; while the text or
@@ -743,7 +744,8 @@ movement is instant and fades are short.
   place (`menu::place`), rebuilt only when the level's views change.
 - Hover gives a short response: a `--hover-bg` tint, a `--border-strong` border on outlined controls,
   `--row-hover-bg` on rows.
-- Expand and collapse animate like the sidebar's Spaces (`components/Disclosure`): a List or Table group's rows
+- Expand and collapse animate like the sidebar's Spaces (`components/Disclosure`, Taskboard's own, as it folds only the
+  body while the head sits elsewhere): a List or Table group's rows
   keep their height and fade while the group's height opens or closes, so rows appear and vanish at its bottom
   edge and the groups below glide (`useGroupMotion` drives the openness, `groupReveal.ts` cuts the rows).
 - Dragging an issue folds a List or Table the same way: every group glides to the same height while the dragged row
@@ -794,7 +796,7 @@ under its button, Escape and a press outside close it, focus goes back to the bu
   dropped); a word that isn't a key shows its error under the row. Issue ID offers only "is" / "is not"; with
   the view's subtasks on Hierarchy it shows the issue with everything under it.
 - **Me** chip (`MeChip.tsx`, one pill in two halves; on: `--accent-soft-*` with the `--avatar-1` avatar) and
-  **Filter this view** (190 wide, filters by key or summary as you type; esc clears it). A click on "Me" toggles
+  **Filter this view** (`TextFilter.tsx` on @burrow/ui's `SearchField`, 190 wide, filters by key or summary as you type; esc clears it). A click on "Me" toggles
   Me mode ([ADR 0051](adr/0051-each-views-me-mode-has-its-own-rules.md)): the issues assigned to me, plus what
   the rules switched on add (a user field such as Reporter holds me, a comment mentions me, a subtask of one of my
   issues). The chevron (**Me Mode Options…**, `toolbar.meOptions`) opens the **Me popover** (`MePopover.tsx`):

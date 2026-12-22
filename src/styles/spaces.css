@@ -46,7 +46,6 @@
 .space-popover .input { height: 28px; border-radius: 8px; }
 .space-popover .settings-field__input { width: 160px; }
 .space-popover-actions { display: flex; justify-content: flex-end; margin-top: 6px; }
-.space-popover-actions .btn { height: 28px; min-width: 70px; border-radius: 8px; }
 
 /* One Space's settings page: the Space's tile and name. */
 .space-settings-head { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; }

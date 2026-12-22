@@ -36,14 +36,16 @@
   text-align: left;
   white-space: nowrap;
 }
-.sb-row:hover:not([data-state="active"]) { background: var(--fill-hover); }
+.sb-row:hover { background: var(--fill-hover); }
 .sb-row__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .sb-row__count { color: var(--text-muted); font-size: 12px; }
 .sb-row__error { display: flex; color: var(--text-muted); }
 .sb-row svg { flex: none; }
-.sb-row[data-state="active"] { background: var(--selection-bg); color: var(--selection-text); }
-.sb-row[data-state="active"] .sb-row__label { font-weight: 600; }
-.sb-row[data-state="active"] .sb-row__count { color: var(--selection-text); }
+/* A Space's row holds the button that is the current page. */
+.sb-row:is([aria-current="page"], :has([aria-current="page"])) { background: var(--selection-bg); color: var(--selection-text); }
+.sb-row:is([aria-current="page"], :has([aria-current="page"])) .sb-row__label { font-weight: 600; }
+.sb-row:is([aria-current="page"], :has([aria-current="page"])) .sb-row__count { color: inherit; }
+:root[data-window-blurred] .sb-row:is([aria-current="page"], :has([aria-current="page"])) { background: var(--fill-pressed); color: var(--text); }
 .sb-row:focus-visible, .sb-row button:focus-visible { outline-offset: -2px; }
 .sb-row[data-dragging], .sb-space-group[data-dragging] { opacity: 0.5; }
 
@@ -75,7 +77,7 @@
   transition: opacity var(--motion-fast) var(--ease-out);
 }
 .sb-space:hover .sb-space__chevron,
-.sb-space[data-state] .sb-space__chevron,
+.sb-space:is([data-holds-current], :has([aria-current="page"])) .sb-space__chevron,
 .sb-space__chevron:focus-visible { opacity: 1; }
 .sb-space__main {
   display: flex;
@@ -108,8 +110,8 @@
 }
 .sb-space:hover .sb-space__add, .sb-space__add:focus-visible { opacity: 1; }
 .sb-space__add:hover { background: var(--fill-hover); color: var(--text); }
-.sb-space[data-state="holds-active"] { color: var(--text); }
-.sb-space[data-state="holds-active"] .sb-row__label { font-weight: 600; }
+.sb-space[data-holds-current] { color: var(--text); }
+.sb-space[data-holds-current] .sb-row__label { font-weight: 600; }
 
 /* A Space's filter lists, under the hairline guide. */
 .sb-tree {
@@ -122,7 +124,7 @@
   border-left: 1px solid var(--border);
 }
 .sb-list { gap: 9px; height: 32px; padding: 0 10px; color: var(--text-secondary); }
-.sb-list[data-state="active"] { font-weight: 600; }
+.sb-list[aria-current="page"] { font-weight: 600; }
 .sb-new-list {
   display: flex;
   align-items: center;

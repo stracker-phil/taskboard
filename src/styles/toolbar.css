@@ -17,8 +17,7 @@
 /* Revert View and Save View: they fade in where the bar is free (useGlide) and fade out when saved or reverted. */
 .draft-actions { display: flex; flex: none; gap: 8px; }
 .draft-actions--leaving { opacity: 0; transition: opacity var(--motion-base) var(--ease-out); }
-.save-view-btn { border-color: var(--accent); background: var(--accent); color: var(--text-on-accent); font-weight: 600; }
-.save-view-btn:hover { border-color: var(--accent-text); background: var(--accent-text); }
+.save-view-btn, .save-view-btn:hover { border-color: var(--accent); background: var(--accent); color: var(--text-on-accent); font-weight: 600; }
 
 .toolbar-badge {
   display: flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box;
@@ -37,14 +36,10 @@
 .me-chip__avatar { width: 22px; height: 22px; transition: opacity var(--motion-fast) var(--ease-out), filter var(--motion-fast) var(--ease-out); }
 .me-chip[aria-pressed="false"] .me-chip__avatar { opacity: 0.55; filter: grayscale(1); }
 
-.text-filter {
-  display: flex; flex: 0 1 190px; align-items: center; gap: 6px; min-width: 96px; height: 30px; padding: 0 10px; box-sizing: border-box;
-  border: 1px solid var(--border); border-radius: 8px; color: var(--text-muted);
-  transition: border-color var(--motion-fast) var(--ease-out);
-}
-.text-filter:hover { border-color: var(--border-strong); }
-.text-filter input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 13px; }
-.text-filter__status { flex: none; min-width: 34px; color: var(--text-faint); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
+/* @burrow/ui's SearchField, as tall as the toolbar's buttons. */
+.text-filter { display: flex; flex: 0 1 190px; min-width: 96px; }
+.text-filter .search-field { flex: 1; min-width: 0; height: 30px; }
+.text-filter .search-field__status { min-width: 34px; text-align: right; }
 
 /* Taskboard's parts of @burrow/ui's popovers. */
 .popover__meta { font-size: 12px; color: var(--text-muted); }
@@ -118,18 +113,6 @@
 .condition-row__remove {
   display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 7px;
   background: transparent; color: var(--text-muted); cursor: default;
-}
-
-/* The main window's own buttons in popovers, notices and empty states: taller than the AppKit `.btn`. */
-.panel-btn {
-  height: 30px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-bg);
-  color: var(--text-secondary); font: inherit; font-size: 13px; cursor: default;
-}
-.panel-btn:hover:not(:disabled) { background: var(--hover-bg); border-color: var(--border-strong); }
-.panel-btn:disabled { opacity: 0.45; }
-.panel-btn--small { height: 28px; padding: 0 10px; border-radius: 7px; font-size: 12px; }
-.panel-btn--primary {
-  padding: 0 14px; border: 0; background: var(--button-primary-bg); color: var(--button-primary-text); font-weight: 600;
 }
 
 /* The Filter popover lets a value picker's list hang over its edge; its footer keeps the round corners. */

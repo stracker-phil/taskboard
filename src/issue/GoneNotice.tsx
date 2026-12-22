@@ -15,11 +15,11 @@ export function GoneNotice({ issue, onRemoved }: { issue: IssueDetail; onRemoved
     <div className="gone-notice">
       <p className="gone-notice__text">Deleted in Jira or you lost access. Last synced {formatLocalDate(issue.syncedAt, days)}. This is the cached copy.</p>
       <div className="gone-notice__actions">
-        <button type="button" className="panel-btn panel-btn--small" onClick={() => void remove()}>
+        <button type="button" className="btn" onClick={() => void remove()}>
           Remove from cache
         </button>
         {pin && (
-          <button type="button" className="empty-level__ghost" onClick={() => void attempt(api.pinRemove(pin.id), "Could not remove the bookmark")}>
+          <button type="button" className="btn btn--quiet" onClick={() => void attempt(api.pinRemove(pin.id), "Could not remove the bookmark")}>
             Remove bookmark
           </button>
         )}

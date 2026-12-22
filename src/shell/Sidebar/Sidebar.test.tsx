@@ -222,9 +222,9 @@ describe("Sidebar", () => {
       const currentSprint = await screen.findByRole("button", { name: named("Current sprint") });
       expect(currentSprint).toHaveAttribute("aria-current", "page");
       expect(screen.getByRole("button", { name: named("Epics") })).not.toHaveAttribute("aria-current");
-      expect(spaceButton("Website relaunch").parentElement).toHaveAttribute("data-state", "holds-active");
+      expect(spaceButton("Website relaunch").parentElement).toHaveAttribute("data-holds-current");
       expect(spaceButton("Website relaunch")).not.toHaveAttribute("aria-current");
-      expect(spaceButton("Northwind support").parentElement).not.toHaveAttribute("data-state");
+      expect(spaceButton("Northwind support").parentElement).not.toHaveAttribute("data-holds-current");
     });
 
     it("show each filter list's count", async () => {
@@ -912,6 +912,14 @@ describe("Sidebar", () => {
         expect(mocked.navGo).not.toHaveBeenCalled();
       });
 
+      it("stays marked with aria-current while it is renamed", async () => {
+        await renderSidebar(treeWith(), navAt(EPICS.id, [NW_ID]));
+
+        await userEvent.click(await screen.findByRole("button", { name: named("Epics") }));
+
+        expect(screen.getByRole("textbox", { name: "Filter list name" }).closest("[aria-current]")).toHaveAttribute("aria-current", "page");
+      });
+
       it("opens another list without renaming it", async () => {
         await renderSidebar(treeWith(), navAt(SPRINT.id, [NW_ID]));
 
@@ -1042,6 +1050,14 @@ describe("Sidebar", () => {
 
         expect(mocked.spaceUpdate).toHaveBeenCalledWith("10001", { name: "Public site", icon: "R", color: "3", client: "Northwind" });
         expect(mocked.navGo).not.toHaveBeenCalled();
+      });
+
+      it("stays marked with aria-current while it is renamed", async () => {
+        await renderSidebar(treeWith(), navAt(NW_ID));
+
+        await userEvent.click(await screen.findByRole("button", { name: named("Website relaunch"), current: "page" }));
+
+        expect(screen.getByRole("textbox", { name: "Space name" }).closest("[aria-current]")).toHaveAttribute("aria-current", "page");
       });
 
       it("opens another Space by its name without renaming it", async () => {
