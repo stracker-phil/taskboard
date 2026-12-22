@@ -59,6 +59,14 @@ fn parse_retry_after(value: &str, now: DateTime<Utc>) -> Option<Duration> {
     Some((at.with_timezone(&Utc) - now).to_std().unwrap_or_default())
 }
 
+/// A short word such as `jira-burst-based`; anything else a server puts in the header stays out of the log.
+fn is_token(reason: &str) -> bool {
+    reason.len() <= 40
+        && reason
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-')
+}
+
 /// Sends until the answer is final under the retry policy.
 pub async fn send_with_retries<F, Fut>(
     retry: Retry,
@@ -88,7 +96,11 @@ where
         let Some(wait) = wait else {
             return Ok(answer);
         };
-        let reason = answer.rate_limit_reason.as_deref().unwrap_or("none given");
+        let reason = answer
+            .rate_limit_reason
+            .as_deref()
+            .filter(|reason| is_token(reason))
+            .unwrap_or("none given");
         log::warn!(
             "Jira answered {} (reason: {reason}); retrying in {:.1}s",
             answer.status,

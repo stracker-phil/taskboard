@@ -158,7 +158,7 @@ pub fn close_tab_or_window(app: &AppHandle) {
         let state = app.state::<AppState>();
         match state.nav.close_tab(&state.db, state.nav.active_tab()).await {
             Ok(nav) => announce(&app, &nav),
-            Err(e) => log::warn!("Couldn't close the tab: {e}"),
+            Err(e) => log::warn!("Couldn't close the tab: {:?}", e.kind()),
         }
     });
 }

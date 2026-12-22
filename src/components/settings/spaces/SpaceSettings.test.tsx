@@ -11,8 +11,7 @@ import { resetStore } from "../../../state/store";
 import { settings } from "../../../test/settings";
 import { fieldSetting, space, spaceConfig } from "../../../test/spaces";
 import { teamCell, teamMatrix } from "../../../test/team";
-import { MenuHost } from "@burrow/ui";
-import { Toasts } from "../../Toasts";
+import { MenuHost, Toasts } from "@burrow/ui";
 import { SpaceSettings } from "./SpaceSettings";
 
 const mocked = vi.mocked(api, true);
@@ -400,7 +399,7 @@ describe("SpaceSettings", () => {
 
       await userEvent.click(screen.getByRole("checkbox", { name: "Reviewer in this Space's lists" }));
 
-      expect(await screen.findByRole("alert")).toHaveTextContent("Could not change Reviewer: Disk full");
+      expect(await screen.findByRole("alert")).toHaveTextContent("Could not change the custom field: Disk full");
       expect(screen.getByRole("checkbox", { name: "Reviewer in this Space's lists" })).toBeChecked();
     });
   });

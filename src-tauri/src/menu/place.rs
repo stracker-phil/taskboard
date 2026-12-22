@@ -50,7 +50,7 @@ async fn read_location(app: &AppHandle) -> Place {
         })
         .await;
     read.unwrap_or_else(|e: crate::error::AppError| {
-        log::warn!("Couldn't read the place for the menus: {e}");
+        log::warn!("Couldn't read the place for the menus: {:?}", e.kind());
         Place::default()
     })
 }

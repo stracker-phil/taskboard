@@ -16,7 +16,7 @@ export function SpaceCustomFields({ config }: { config: SpaceConfig }) {
   const set = (field: FieldSetting, inList: boolean, inDetail: boolean) =>
     void attempt(
       api.spaceSetField(config.projectId, field.id, inList, inDetail).then((saved) => client.setQueryData([...SPACE_CONFIG_KEY, config.projectId], saved)),
-      `Could not change ${field.name}`,
+      "Could not change the custom field",
     );
   const toggle = (fieldId: string, place: string, on: boolean) => {
     const field = config.fields.find((f) => f.id === fieldId);

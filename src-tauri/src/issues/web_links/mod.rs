@@ -59,7 +59,7 @@ pub async fn issue_sync_web_links(
     let links = match source.remote_links(&id).await {
         Ok(links) => links,
         Err(e) => {
-            log::info!("Web links of issue {id} not fetched: {e}");
+            log::info!("Web links of issue {id} not fetched: {:?}", e.kind());
             return Err(e);
         }
     };

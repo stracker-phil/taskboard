@@ -4,7 +4,7 @@ import { toAppError } from "./index";
 describe("toAppError", () => {
   it.each(["io", "invalid_input", "not_found", "not_connected", "internal"])("passes an error of the known kind %s through", (kind) => {
     const error = { kind, message: "Nope" };
-    expect(toAppError(error)).toBe(error);
+    expect(toAppError(error)).toEqual(error);
   });
 
   it.each([

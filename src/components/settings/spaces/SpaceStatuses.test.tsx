@@ -9,8 +9,7 @@ import { api, type StatusStyleRow } from "../../../api";
 import { createQueryClient } from "../../../queries/queryClient";
 import { resetStore } from "../../../state/store";
 import { statusStyle } from "../../../test/issues";
-import { MenuHost } from "@burrow/ui";
-import { Toasts } from "../../Toasts";
+import { MenuHost, Toasts } from "@burrow/ui";
 import { SpaceStatuses } from "./SpaceStatuses";
 
 const mocked = vi.mocked(api, true);
@@ -213,7 +212,7 @@ describe("SpaceStatuses", () => {
 
     await choose(menu, "Done");
 
-    expect(await screen.findByText(/Could not change In Progress/)).toBeInTheDocument();
+    expect(await screen.findByText(/Could not change the status/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Style of In Progress" })).toHaveTextContent("Default · In progress");
   });
 });

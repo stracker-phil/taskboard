@@ -23,7 +23,7 @@ export function TeamPage() {
   const set = (row: TeamRow, space: SpaceNode, active: boolean) =>
     void api.spaceSetMember(space.projectId, row.person.accountId, active).then(
       (saved) => client.setQueryData(TEAM_MATRIX_KEY, saved),
-      (e: unknown) => fail(e, `Could not change ${row.person.name} in ${space.name}`),
+      (e: unknown) => fail(e, "Could not change the team"),
     );
 
   const matrixColumns: MatrixColumn[] = columns.map((space) => ({

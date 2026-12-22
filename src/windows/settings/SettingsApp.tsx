@@ -7,19 +7,20 @@ import {
   ConfirmHost,
   MenuHost,
   resolveSettingsTarget,
+  type SettingsReveal,
   SettingsWindow,
+  Toasts,
   TooltipHost,
   trackWindowFocus,
   useAppearance,
   useRecordedOverlays,
   useRecordedView,
-  type SettingsReveal,
+  useWindowErrors,
 } from "@burrow/ui";
-import { Toasts } from "../../components/Toasts";
-import { useErrorToasts } from "../../lib/useErrorToasts";
 import { queryClient as defaultClient } from "../../queries/queryClient";
 import { useMenuKeys, useSettings } from "../../queries/settings";
 import { useEvents } from "../../queries/useEvents";
+import { reportUncaught } from "../../state/requests";
 
 /** What the window shows: a page id or `<page>/<detail>`, and the row to reveal there (a new object per ask). */
 interface Shown {
@@ -57,7 +58,7 @@ function SettingsRoot() {
   useEvents();
   const { data: settings } = useSettings();
   useAppearance(settings?.appearance, settings?.accent);
-  useErrorToasts();
+  useWindowErrors(reportUncaught);
   useEffect(trackWindowFocus, []);
   // The page only: a detail page's part is an id.
   useRecordedView(shown.page && `settings/${shown.page.split("/")[0]}`);

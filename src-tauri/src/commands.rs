@@ -2,7 +2,6 @@
 //! folder) the page calls.
 
 use burrow_core::keybindings::KeyEdit;
-use burrow_core::log_text::sanitize_log_text;
 use chrono::Utc;
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_opener::OpenerExt;
@@ -225,7 +224,7 @@ pub fn launch_listen(app: AppHandle) {
 
 #[tauri::command]
 pub fn log_frontend_error(message: String) {
-    log::error!(target: "frontend", "{}", sanitize_log_text(&message));
+    burrow_tauri::log::page_error(&message);
 }
 
 /// The system's double-click interval in milliseconds: how long a click on a row waits for a second one.

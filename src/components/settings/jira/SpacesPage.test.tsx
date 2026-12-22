@@ -9,8 +9,7 @@ import { api, type SpaceNode } from "../../../api";
 import { createQueryClient } from "../../../queries/queryClient";
 import { resetStore } from "../../../state/store";
 import { lumenSpace, sidebarTree, space } from "../../../test/spaces";
-import { SettingsWindow } from "@burrow/ui";
-import { Toasts } from "../../Toasts";
+import { SettingsWindow, Toasts } from "@burrow/ui";
 import { SETTINGS_PAGES } from "../pages";
 import { SpaceDetail } from "./SpacesPage";
 
@@ -147,7 +146,7 @@ describe("SpacesPage", () => {
 
       await userEvent.click(await screen.findByRole("button", { name: "Move Website relaunch down" }));
 
-      expect(await screen.findByRole("alert")).toHaveTextContent("Could not move Website relaunch: Database is locked");
+      expect(await screen.findByRole("alert")).toHaveTextContent("Could not move the Space: Database is locked");
     });
   });
 });

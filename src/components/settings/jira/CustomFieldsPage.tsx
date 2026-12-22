@@ -25,7 +25,7 @@ export function CustomFieldsPage() {
     if (!field) return;
     void api.fieldChoiceSet(field.id, place === "list" ? on : field.inList, place === "detail" ? on : field.inDetail).then(
       (saved) => client.setQueryData(FIELD_CHOICES_KEY, saved),
-      (e: unknown) => fail(e, `Could not change ${field.name}`),
+      (e: unknown) => fail(e, "Could not change the custom field"),
     );
   };
   const rows: MatrixRow[] = shown.map((field) => ({

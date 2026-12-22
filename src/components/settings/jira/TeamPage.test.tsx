@@ -10,7 +10,7 @@ import { createQueryClient } from "../../../queries/queryClient";
 import { resetStore } from "../../../state/store";
 import { lumenSpace, sidebarTree, space } from "../../../test/spaces";
 import { teamCell, teamMatrix } from "../../../test/team";
-import { Toasts } from "../../Toasts";
+import { Toasts } from "@burrow/ui";
 import { TeamPage } from "./TeamPage";
 
 const mocked = vi.mocked(api, true);
@@ -115,7 +115,7 @@ describe("TeamPage", () => {
 
       await userEvent.click(await box("Sam Lee on the Website relaunch team"));
 
-      expect(await screen.findByRole("alert")).toHaveTextContent("Could not change Sam Lee in Website relaunch");
+      expect(await screen.findByRole("alert")).toHaveTextContent("Could not change the team");
       expect(screen.getByRole("checkbox", { name: "Sam Lee on the Website relaunch team" })).not.toBeChecked();
     });
   });

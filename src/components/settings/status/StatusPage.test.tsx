@@ -9,7 +9,7 @@ import type { StatusRow } from "@burrow/ui";
 import { api, type Diagnostics } from "../../../api";
 import { createQueryClient } from "../../../queries/queryClient";
 import { resetStore } from "../../../state/store";
-import { Toasts } from "../../Toasts";
+import { Toasts } from "@burrow/ui";
 import { SETTINGS_PAGES } from "../pages";
 import { StatusPage } from "./StatusPage";
 

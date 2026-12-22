@@ -9,8 +9,7 @@ import { type AppStatusRow, api } from "../../../api";
 import { createQueryClient } from "../../../queries/queryClient";
 import { resetStore } from "../../../state/store";
 import { appStatus } from "../../../test/issues";
-import { MenuHost } from "@burrow/ui";
-import { Toasts } from "../../Toasts";
+import { MenuHost, Toasts } from "@burrow/ui";
 import { StatusesPage } from "./StatusesPage";
 
 const mocked = vi.mocked(api, true);
@@ -131,7 +130,7 @@ describe("StatusesPage", () => {
 
     await choose(menu, "Done");
 
-    expect(await screen.findByText(/Could not change In Progress/)).toBeInTheDocument();
+    expect(await screen.findByText(/Could not change the status/)).toBeInTheDocument();
     expect(within(section("In progress")).getByText("In Progress")).toBeInTheDocument();
   });
 

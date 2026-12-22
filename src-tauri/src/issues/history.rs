@@ -28,7 +28,7 @@ pub async fn issue_sync_history(
     let entries = source
         .changelog(&id)
         .await
-        .inspect_err(|e| log::info!("History of issue {id} not fetched: {e}"))?;
+        .inspect_err(|e| log::info!("History of issue {id} not fetched: {:?}", e.kind()))?;
     let source_name = source.kind().as_str();
     db.write(move |tx, changes| store_history(tx, changes, &id, &entries, source_name, now))
         .await

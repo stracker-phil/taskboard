@@ -2,14 +2,13 @@ import { Bookmark, CheckCheck, CircleDot, Flag, UserRound, X } from "lucide-reac
 import { useState, type ReactNode } from "react";
 import { api } from "../api";
 import { useShortcuts } from "../commands/useShortcuts";
-import { usePresence } from "@burrow/ui";
+import { usePresence, toast } from "@burrow/ui";
 import { usePinDefault } from "../pins/PinPopover";
 import { succeeded } from "../state/requests";
 import { usePinnedIssues } from "../views/list/usePinnedIssues";
 import { openBulkAssignMenu, openBulkPriorityMenu, openBulkStatusMenu } from "./bulkMenus";
 import { explainWritesOff } from "./runWrite";
 import { useJiraChange } from "./useJiraChanges";
-import { toast } from "../components/Toasts";
 
 type Menu = "status" | "assign" | "priority";
 

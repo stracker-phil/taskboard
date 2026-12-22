@@ -61,12 +61,18 @@ pub async fn add_issue_link(
     answer?;
     // The link is in Jira: a failed fetch must not read as a failed link, or the owner sends it twice.
     if let Err(e) = refetch_issue(db, source, &issue_id, |_| Ok(())).await {
-        log::info!("Couldn't fetch issue {issue_id} again after linking it: {e}");
+        log::info!(
+            "Couldn't fetch issue {issue_id} again after linking it: {:?}",
+            e.kind()
+        );
     }
     if let Some(other_id) = other_id
         && let Err(e) = refetch_issue(db, source, &other_id, |_| Ok(())).await
     {
-        log::info!("Couldn't fetch the linked issue {other_id} again: {e}");
+        log::info!(
+            "Couldn't fetch the linked issue {other_id} again: {:?}",
+            e.kind()
+        );
     }
     Ok(WriteOutcome {
         done: format!("Linked {key} to {other_key}"),

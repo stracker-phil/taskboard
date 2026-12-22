@@ -1,8 +1,7 @@
 import { useRef, useState, type MouseEvent } from "react";
 import { api } from "../api";
-import { copyWithToast, openContextMenu } from "@burrow/ui";
+import { copyWithToast, openContextMenu, toast } from "@burrow/ui";
 import { attempt } from "../state/requests";
-import { toast } from "../components/Toasts";
 
 /** What an attachment's tile and an inline image need: its id, name and the address on the Jira site, if any. */
 export interface AttachmentRef {

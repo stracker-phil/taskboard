@@ -54,8 +54,8 @@ where
                 .await?;
             Ok(Some(shown))
         }
-        Err(e) => {
-            log::info!("A profile picture wasn't fetched: {e}");
+        Err(_) => {
+            log::info!("A profile picture wasn't fetched");
             db.write(move |tx, _| store::save_failure(tx, &account_id, &address, now))
                 .await?;
             Ok(last.as_ref().map(data_url))

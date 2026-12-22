@@ -65,7 +65,7 @@ pub async fn add_comment(
     match answer {
         Ok(stored) => settle(db, source, issue_id, pending_id, stored).await?,
         Err(e) => {
-            log::info!("Jira refused a comment on issue {issue_id}: {e}");
+            log::info!("Jira refused a comment on issue {issue_id}: {:?}", e.kind());
             db.write(move |tx, changes| {
                 withdraw(tx, &issue_id, &pending_id)?;
                 changes.issue_changed(&issue_id);
@@ -131,7 +131,10 @@ async fn settle(
     .await;
     if let Err(e) = refetched {
         // The comment is in Jira: it still takes the pending one's place, the rest of the issue comes later.
-        log::info!("Issue {issue_id} wasn't fetched again after a comment: {e}");
+        log::info!(
+            "Issue {issue_id} wasn't fetched again after a comment: {:?}",
+            e.kind()
+        );
         db.write(move |tx, changes| {
             remove_pending(tx, &pending_id)?;
             store_comment(tx, &issue_id, &stored)?;

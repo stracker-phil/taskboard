@@ -1,9 +1,9 @@
 import { useEffect } from "react";
-import { api, toAppError, type LaunchEvent, type Location } from "../api";
-import { runPageCommand, runVia, useLaunchEvents } from "@burrow/ui";
+import { api, type LaunchEvent, type Location } from "../api";
+import { runPageCommand, runVia, useLaunchEvents, toast } from "@burrow/ui";
 import { narrowingKey } from "./slices/narrowing";
+import { showError } from "./requests";
 import { useStore } from "./store";
-import { toast } from "../components/Toasts";
 
 /** The full Issue view over its origin, with its row selected there, as the palette opens it. */
 async function openIssue(id: string, origin: Location) {
@@ -32,7 +32,7 @@ async function handleLaunchEvent(event: LaunchEvent) {
   if (event.type === "search") useStore.getState().setPaletteOpen(true, event.text);
 }
 
-const onLaunchError = (e: unknown) => toast("error", `Launch request failed: ${toAppError(e).message}`);
+const onLaunchError = (e: unknown) => showError(e, "Launch request failed");
 
 /** The main window's state from Rust: loads the window layout, handles launch requests, follows
  *  `toggle_sidebar` (the View menu and the `view:toggleSidebar` bus command) and runs the

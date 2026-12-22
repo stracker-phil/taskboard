@@ -235,7 +235,7 @@ src/
                              menus' and the page's commands, the rows and their keys)
   commands/                  in-window keys (the scopes and commands on @burrow/ui's page commands and keys)
   components/ (issue/: rings, pills, chips, avatars; look/: tiles and the look editor)
-                             Toasts.tsx, ErrorBoundary.tsx: thin wrappers of @burrow/ui's (sheets, popovers, tooltips,
+                             ErrorBoundary.tsx: a thin wrapper of @burrow/ui's (sheets, popovers, tooltips, toasts,
                              confirmations, menus, pop-up buttons, segmented controls and the appearance (`useAppearance`) come
                              from @burrow/ui directly)
   components/settings/       the Settings pages on @burrow/ui's Settings kit (`SettingsWindow`, blocks, commit fields,

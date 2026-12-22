@@ -943,12 +943,11 @@ titlebar row, so its bar never reaches the window buttons.
 ## Overlays inside a window
 
 Sheets, popovers, toasts and tooltips are @burrow/ui's (`Modal`, `Popover`, `Toasts`, `TooltipHost`); each window
-mounts `ConfirmHost`, `Toasts` (`components/Toasts.tsx`, whose `toast()` also logs an error through
-`api.logError`) and `TooltipHost`. Toasts (`--radius`, bottom right above the status bar) dismiss themselves
+mounts `ConfirmHost`, `Toasts` and `TooltipHost`. A failure goes through `state/requests.ts` (`attempt`, `showError`,
+`reportUncaught`): an error toast with the message, and only its label and kind in the log and the usage log. Toasts (`--radius`, bottom right above the status bar) dismiss themselves
 (success 2.5 s, info 4 s, errors 8 s, with an action 10 s; the time runs only while the window shows and nobody
 reads it: pointer over the stack, focus inside or Details open), repeats
-count up (`×3`); an error reads "Something went wrong" with Details. Uncaught errors toast as "Unexpected
-error: …" (`lib/useErrorToasts.ts`). A view whose rows fail to load says so in one ("Could not load this view";
+count up (`×3`); an error reads "Something went wrong" with Details. Uncaught errors toast with their message. A view whose rows fail to load says so in one ("Could not load this view";
 `meta.failure` on a query in `queries/queryClient.ts`). Sheets (`Modal`, `--radius-lg`, 20px padding, over `--scrim`) take Esc
 first, Tab cycles inside them, and closing returns the focus to where it was; a sheet closes by its
 buttons or Esc, never by a stray click on the scrim (Burrow's default).

@@ -2,9 +2,7 @@ import { useEffect } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useCommandKeys } from "./commands";
 import { useMenuKeysInTooltips } from "./commands/useMenuKeysInTooltips";
-import { ConfirmHost, MenuHost, TooltipHost, trackWindowFocus, useAppearance, useRecordedOverlays } from "@burrow/ui";
-import { Toasts } from "./components/Toasts";
-import { useErrorToasts } from "./lib/useErrorToasts";
+import { ConfirmHost, MenuHost, TooltipHost, trackWindowFocus, useAppearance, useRecordedOverlays, useWindowErrors, Toasts } from "@burrow/ui";
 import { queryClient } from "./queries/queryClient";
 import { useSettings } from "./queries/settings";
 import { useShownSpaceAccent } from "./shell/useShownSpaceAccent";
@@ -14,6 +12,7 @@ import { usePinExpiry } from "./queries/pins";
 import { useEvents } from "./queries/useEvents";
 import { MainBody } from "./shell/MainBody";
 import { Window } from "./shell/Window";
+import { reportUncaught } from "./state/requests";
 import { useAppEvents } from "./state/useAppEvents";
 import { useStore } from "./state/store";
 
@@ -34,7 +33,7 @@ function MainWindow() {
   const { data: settings } = useSettings();
   const spaceAccent = useShownSpaceAccent();
   useAppearance(settings?.appearance, spaceAccent ?? settings?.accent);
-  useErrorToasts();
+  useWindowErrors(reportUncaught);
   useEffect(trackWindowFocus, []);
   useRecordedOverlays();
   const sidebarHidden = useStore((s) => s.sidebarHidden);

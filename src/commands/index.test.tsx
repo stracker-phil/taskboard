@@ -281,7 +281,7 @@ describe("a command that fails", () => {
 
     fireEvent.keyDown(document.body, { key: "F9" });
 
-    expect(shownToasts()).toMatchObject([{ kind: "error", message: "Unexpected error: Disk full" }]);
+    expect(shownToasts()).toMatchObject([{ kind: "error", message: "Disk full" }]);
   });
 
   it("shows the error of a command whose promise is rejected as a toast", async () => {
@@ -290,7 +290,7 @@ describe("a command that fails", () => {
 
     fireEvent.keyDown(document.body, { key: "F9" });
 
-    await waitFor(() => expect(shownToasts()).toMatchObject([{ kind: "error", message: "Unexpected error: Network down" }]));
+    await waitFor(() => expect(shownToasts()).toMatchObject([{ kind: "error", message: "Network down" }]));
   });
 });
 

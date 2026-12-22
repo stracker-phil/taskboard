@@ -28,7 +28,7 @@ export function ProjectsPage() {
   const track = (project: ProjectRow, tracked: boolean) => {
     client.setQueryData<ProjectRow[]>(SETTINGS_KEYS.projects, (rows) => rows?.map((row) => (row.id === project.id ? { ...row, tracked } : row)));
     api.projectTrack(project.id, tracked).then(refreshScope, (e: unknown) => {
-      fail(e, `Could not change ${project.name}`);
+      fail(e, "Could not change the project");
       void client.invalidateQueries({ queryKey: SETTINGS_KEYS.projects });
     });
   };

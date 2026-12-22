@@ -13,7 +13,7 @@ export function StatusesPage() {
   const choose = (status: StyledStatus, style: Style | null) =>
     void api.statusStyleSetApp(status.id, style).then(
       (saved) => client.setQueryData(APP_STATUS_STYLES_KEY, saved),
-      (e: unknown) => fail(e, `Could not change ${status.name}`),
+      (e: unknown) => fail(e, "Could not change the status"),
     );
 
   return (

@@ -9,7 +9,7 @@ import { api, type FieldChoiceRow } from "../../../api";
 import { createQueryClient } from "../../../queries/queryClient";
 import { resetStore } from "../../../state/store";
 import { fieldChoice } from "../../../test/spaces";
-import { Toasts } from "../../Toasts";
+import { Toasts } from "@burrow/ui";
 import { CustomFieldsPage } from "./CustomFieldsPage";
 
 const mocked = vi.mocked(api, true);
@@ -88,7 +88,7 @@ describe("CustomFieldsPage", () => {
 
     await userEvent.click(await screen.findByRole("checkbox", { name: "Reviewer in the list" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Could not change Reviewer: Disk full");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not change the custom field: Disk full");
     expect(screen.getByRole("checkbox", { name: "Reviewer in the list" })).not.toBeChecked();
   });
 

@@ -1,20 +1,11 @@
-import { createRequestHelpers, recordUsage } from "@burrow/ui";
+import { createErrorReporting } from "@burrow/ui";
 import { api, toAppError } from "../api";
-import { toast } from "../components/Toasts";
 
-/** Failures show as `failure: <reason>` in an error toast, which also logs them. */
-export const { fail, attempt, succeeded, refusalOf } = createRequestHelpers({
-  // Every failure the owner sees passes here: its kind goes to the usage log.
-  messageOf: (e) => {
-    const error = toAppError(e);
-    recordUsage({ event: "error", kind: error.kind });
-    return error.message;
-  },
-  fieldMessageOf: (e) => {
-    const err = toAppError(e);
-    return err.kind === "invalid_input" && err.field ? err.field.message : null;
-  },
-  report: (text) => toast("error", text),
+/** Failures show as `label: <reason>` in an error toast; the log gets the label and the kind, never
+ *  the message, which can quote an issue. So a label is fixed text, never a name from Jira. */
+export const { fail, attempt, succeeded, refusalOf, showError, reportUncaught } = createErrorReporting({
+  readError: toAppError,
+  log: (line) => api.logError(line),
 });
 
 /** Runs a command of the Rust command bus; a failure shows as `failure: <reason>`. */

@@ -84,7 +84,7 @@ pub fn image_response(answer: AppResult<Option<InlineImage>>) -> Response<Vec<u8
             (StatusCode::NOT_FOUND, None)
         }
         Err(e) => {
-            log::warn!("An inline image couldn't be loaded: {e}");
+            log::warn!("An inline image couldn't be loaded: {:?}", e.kind());
             (StatusCode::INTERNAL_SERVER_ERROR, None)
         }
     };

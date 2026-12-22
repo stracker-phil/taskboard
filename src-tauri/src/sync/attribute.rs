@@ -36,7 +36,7 @@ pub async fn attribute_changes(
     after: i64,
 ) {
     if let Err(e) = check(db, source, notifications, me, after).await {
-        log::info!("Authors of changes not checked: {e}");
+        log::info!("Authors of changes not checked: {:?}", e.kind());
     }
 }
 

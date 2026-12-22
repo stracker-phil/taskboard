@@ -5,8 +5,7 @@ import { fail } from "../../../state/store";
 import { useBusyAction } from "../useBusyAction";
 import { megabytes } from "../../../lib/size";
 import { showDataFolder } from "./showDataFolder";
-import { toast } from "../../Toasts";
-import { ConfirmSheet, DataFolderRow, Group, Row } from "@burrow/ui";
+import { ConfirmSheet, DataFolderRow, Group, Row, toast } from "@burrow/ui";
 
 const KEPT = "Spaces, filter lists, views, bookmarks and what you've read";
 

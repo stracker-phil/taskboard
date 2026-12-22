@@ -16,7 +16,7 @@ export function SpacesPage() {
   const move = (space: SpaceNode, position: number) =>
     void api.spaceMove(space.projectId, position).then(
       () => void client.invalidateQueries({ queryKey: SIDEBAR_KEY }),
-      (e: unknown) => fail(e, `Could not move ${space.name}`),
+      (e: unknown) => fail(e, "Could not move the Space"),
     );
 
   return (

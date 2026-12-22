@@ -30,7 +30,7 @@ pub fn clear(root: &Path) {
     match fs::remove_dir_all(root) {
         Ok(()) => {}
         Err(e) if e.kind() == io::ErrorKind::NotFound => {}
-        Err(e) => log::warn!("The attachment cache wasn't cleared: {e}"),
+        Err(e) => log::warn!("The attachment cache wasn't cleared: {:?}", e.kind()),
     }
 }
 

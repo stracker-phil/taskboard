@@ -1,6 +1,6 @@
 import { api, type Reverse, type WriteOutcome } from "../api";
 import { attempt } from "../state/requests";
-import { toast } from "../components/Toasts";
+import { toast } from "@burrow/ui";
 
 /** Awaits a Jira change and toasts it with a "Change back" action, which is a new change and never an undo. */
 export function runWrite(issueId: string, call: Promise<WriteOutcome>, failure: string) {

@@ -49,7 +49,7 @@ pub async fn record(db: &Db, issue_id: &str, change: String, refusal: Option<&Ap
         })
         .await;
     if let Err(e) = stored {
-        log::warn!("A change sent to Jira wasn't recorded: {e}");
+        log::warn!("A change sent to Jira wasn't recorded: {:?}", e.kind());
     }
 }
 

@@ -9,7 +9,7 @@ import { attempt } from "../state/requests";
 import { useStore } from "../state/store";
 import { matching } from "./mentions";
 import { useJiraChange } from "./useJiraChanges";
-import { toast } from "../components/Toasts";
+import { toast } from "@burrow/ui";
 
 /** Jira's comments have no underline and no task list; ⌘K makes a link while the field has focus. */
 const KEYS: Partial<MarkdownKeys> = { underline: null, task: null, link: "Mod-k" };

@@ -134,7 +134,7 @@ pub fn start(
                 clear_attachments(app);
                 let state = app.state::<AppState>();
                 if let Err(e) = tauri::async_runtime::block_on(state.db.optimize()) {
-                    log::warn!("The database wasn't optimized at quit: {e}");
+                    log::warn!("The database wasn't optimized at quit: {:?}", e.kind());
                 }
             }
             _ => {}
@@ -161,7 +161,10 @@ fn forget_unsettled_writes(state: &AppState) {
         Ok(count) => {
             log::info!("Forgot {count} changes to Jira that didn't settle before the last quit")
         }
-        Err(e) => log::warn!("Unsettled changes to Jira weren't forgotten: {e}"),
+        Err(e) => log::warn!(
+            "Unsettled changes to Jira weren't forgotten: {:?}",
+            e.kind()
+        ),
     }
 }
 
@@ -169,7 +172,7 @@ fn forget_unsettled_writes(state: &AppState) {
 fn clear_attachments(app: &AppHandle) {
     match crate::issues::commands::attachment_cache(app) {
         Ok(root) => crate::issues::clear_attachment_cache(&root),
-        Err(e) => log::warn!("The attachment cache wasn't found: {e}"),
+        Err(e) => log::warn!("The attachment cache wasn't found: {:?}", e.kind()),
     }
 }
 
@@ -252,7 +255,7 @@ fn give_spaces_their_lists(db: &Db) {
     let db = db.clone();
     tauri::async_runtime::spawn(async move {
         if let Err(e) = crate::lists::ensure_tracked_spaces(&db).await {
-            log::warn!("Couldn't create the default filter lists: {e}");
+            log::warn!("Couldn't create the default filter lists: {:?}", e.kind());
         }
     });
 }
@@ -272,7 +275,7 @@ fn carry_over_me_chips(app: &AppHandle, state: &AppState) {
             Err(e) => Err(e),
         };
         if let Err(e) = carried {
-            log::warn!("Couldn't carry over the views' Me chips: {e}");
+            log::warn!("Couldn't carry over the views' Me chips: {:?}", e.kind());
         }
     });
 }
@@ -318,7 +321,7 @@ fn start_sync(app: &AppHandle, state: &AppState) {
 /// Starts after the changes already cached, so a launch announces nothing old.
 fn start_notifier(db: &Db) -> Notifier {
     tauri::async_runtime::block_on(Notifier::start(db)).unwrap_or_else(|e| {
-        log::warn!("Notifications start from scratch: {e}");
+        log::warn!("Notifications start from scratch: {:?}", e.kind());
         Notifier::default()
     })
 }
@@ -335,7 +338,7 @@ fn notify_after_sync(app: &AppHandle, notifier: &Notifier, ctx: &SyncContext, an
                     notify::show::show(&app, notice);
                 }
             }
-            Err(e) => log::warn!("Couldn't look for news to announce: {e}"),
+            Err(e) => log::warn!("Couldn't look for news to announce: {:?}", e.kind()),
         }
     });
 }
@@ -377,6 +380,6 @@ fn follow_links(app: &AppHandle, urls: Vec<tauri::Url>) {
 /// Without the socket the app still runs, only without single-instance handoff.
 fn listen(socket: &Path, instance_lock: &InstanceLock) -> Option<UnixListener> {
     burrow_core::ipc::bind(socket, instance_lock)
-        .inspect_err(|e| log::warn!("Cannot listen on {}: {e}", socket.display()))
+        .inspect_err(|e| log::warn!("Cannot listen on the socket: {:?}", e.kind()))
         .ok()
 }

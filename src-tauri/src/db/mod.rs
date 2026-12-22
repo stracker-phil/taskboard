@@ -263,9 +263,15 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn the_local_file_is_private_to_the_user() {
-        let (dir, _db) = open_db();
-        assert_eq!(mode_of(&dir.path().join(LOCAL_FILE)), 0o600);
+    async fn the_local_file_and_its_companions_are_private_to_the_user() {
+        let (dir, db) = open_db();
+
+        exec(&db, "INSERT INTO space (project_id) VALUES ('10001')").await;
+
+        for suffix in ["", "-wal", "-shm"] {
+            let path = dir.path().join(format!("{LOCAL_FILE}{suffix}"));
+            assert_eq!(mode_of(&path), 0o600, "{suffix}");
+        }
     }
 
     #[tokio::test]

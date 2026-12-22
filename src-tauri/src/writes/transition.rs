@@ -154,7 +154,10 @@ async fn reverse_of(
     let moves = match offers.moves(db, source, issue_id).await {
         Ok(moves) => moves,
         Err(e) => {
-            log::info!("The moves back for issue {issue_id} weren't fetched: {e}");
+            log::info!(
+                "The moves back for issue {issue_id} weren't fetched: {:?}",
+                e.kind()
+            );
             return None;
         }
     };

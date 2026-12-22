@@ -9,7 +9,7 @@ import { api, type SpaceNode } from "../api";
 import { createQueryClient } from "../queries/queryClient";
 import { resetStore } from "../state/store";
 import { sidebarTree, space } from "../test/spaces";
-import { Toasts } from "./Toasts";
+import { Toasts } from "@burrow/ui";
 import { SpaceFields, SpacePopover } from "./SpaceEditor";
 
 const mocked = vi.mocked(api, true);
@@ -174,13 +174,13 @@ describe("SpaceFields", () => {
     });
   });
 
-  it("shows an error toast naming the Space when a save fails for another reason", async () => {
+  it("shows an error toast when a save fails for another reason", async () => {
     mocked.spaceUpdate.mockRejectedValue({ kind: "db", message: "Database is locked" });
     await renderFields(space());
 
     await userEvent.click(screen.getByRole("radio", { name: "Teal" }));
 
-    expect(await screen.findByText("Could not change Website relaunch: Database is locked")).toBeInTheDocument();
+    expect(await screen.findByText("Could not change the Space: Database is locked")).toBeInTheDocument();
   });
 
   describe("a value Rust refuses in a text field", () => {

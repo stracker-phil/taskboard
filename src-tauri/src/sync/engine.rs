@@ -73,7 +73,7 @@ async fn run(
     };
     let set = |next: SyncState| announce(SyncEvent::State(next));
     let mut last_ok = last_full_sync(&ctx).await.unwrap_or_else(|e| {
-        log::warn!("Couldn't read the last sync: {e}");
+        log::warn!("Couldn't read the last sync: {:?}", e.kind());
         None
     });
     let mut pending: VecDeque<Job> = VecDeque::new();
@@ -169,12 +169,12 @@ pub async fn run_job(
     match result {
         Ok(()) => SyncState::Idle { last_ok: Some(now) },
         Err(AppError::Auth(message)) => {
-            log::warn!("Sync paused: {message}");
+            log::warn!("Sync paused: {:?}", ErrorKind::Auth);
             SyncState::Paused { message }
         }
         // The engine's `Failures` fills in the streak's `since` and the next try.
-        Err(AppError::Offline(message)) => {
-            log::info!("Sync skipped, offline: {message}");
+        Err(AppError::Offline(_)) => {
+            log::info!("Sync skipped: {:?}", ErrorKind::Offline);
             SyncState::Offline {
                 since: now.clone(),
                 retry_at: now,
@@ -182,7 +182,7 @@ pub async fn run_job(
             }
         }
         Err(e) => {
-            log::error!("Sync failed: {e}");
+            log::error!("Sync failed: {:?}", e.kind());
             SyncState::Error {
                 kind: e.kind(),
                 message: e.to_string(),
@@ -219,7 +219,10 @@ async fn isolated(
 /// A full sync replaced much of the cache; stale planner statistics don't fail the sync.
 async fn tidy_after_full(ctx: &SyncContext) {
     if let Err(e) = ctx.db.optimize().await {
-        log::warn!("The planner statistics weren't refreshed after the full sync: {e}");
+        log::warn!(
+            "The planner statistics weren't refreshed after the full sync: {:?}",
+            e.kind()
+        );
     }
 }
 

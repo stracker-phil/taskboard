@@ -13,7 +13,7 @@ export function SpaceStatuses({ projectId }: { projectId: string }) {
   const choose = (status: StyledStatus, style: Style | null) =>
     void api.statusStyleSet(projectId, status.id, style).then(
       (saved) => client.setQueryData([...STATUS_STYLES_KEY, projectId], saved),
-      (e: unknown) => fail(e, `Could not change ${status.name}`),
+      (e: unknown) => fail(e, "Could not change the status"),
     );
 
   return (

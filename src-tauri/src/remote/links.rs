@@ -1,6 +1,5 @@
 //! Follows a `taskboard://` link with what the command line does for the same request.
 
-use burrow_core::log_text::sanitize_log_text;
 use tauri::{AppHandle, Manager};
 
 use super::places;
@@ -13,8 +12,8 @@ use crate::usage::Via;
 /// Opens what the link asks for; a link it can't follow shows why.
 pub async fn open(app: &AppHandle, link: &str) {
     if let Err(message) = follow(app, link).await {
-        // The message quotes the link, which anything on this Mac can write.
-        log::warn!("Couldn't follow a link: {}", sanitize_log_text(&message));
+        // The message quotes the link, so only the page gets it.
+        log::warn!("Couldn't follow a link");
         launch::queue_event(app, LaunchEvent::Error { message });
     }
 }

@@ -13,7 +13,7 @@ pub type Bus = bus::CommandBus<AppHandle, AppError>;
 
 /// An empty bus whose failures from menus and other callers without a reply are logged once.
 pub fn new() -> Bus {
-    Bus::new(|_, id, error| log::error!("{} failed: {error}", sanitize_log_text(id)))
+    Bus::new(|_, id, error| log::error!("{} failed: {:?}", sanitize_log_text(id), error.kind()))
 }
 
 /// Runs a command without waiting for it (menu items, notification buttons) and records it as used.

@@ -1,7 +1,7 @@
 import { Search } from "lucide-react";
 import { type RefObject, useState } from "react";
 import { api, type Column, type IssueOpening, type View } from "../../api";
-import { Popover, SegmentedControl } from "@burrow/ui";
+import { Popover, SegmentedControl, toast } from "@burrow/ui";
 import { Toggle } from "../../components/Toggle";
 import { useSettings } from "../../queries/settings";
 import { useColumnsCatalogue } from "../../queries/views";
@@ -9,7 +9,6 @@ import { succeeded } from "../../state/requests";
 import { DropLine } from "../Sidebar/DropLine";
 import { useDragReorder } from "../Sidebar/useDragReorder";
 import { useViewEdit } from "./useViewEdit";
-import { toast } from "../../components/Toasts";
 
 const HINTS: Record<string, string> = { epic: "parent", release: "fix version" };
 /** The popover names the due column in full; the column header stays short. */

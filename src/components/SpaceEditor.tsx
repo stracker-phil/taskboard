@@ -24,7 +24,7 @@ function useSpaceUpdate(space: SpaceNode) {
         void client.invalidateQueries({ queryKey: SIDEBAR_KEY });
         return null;
       },
-      (e: unknown) => refusalOf(e, `Could not change ${space.name}`),
+      (e: unknown) => refusalOf(e, "Could not change the Space"),
     );
   const save = (field: keyof SpaceUpdate, value: string | null) => saveUpdate({ ...current, [field]: value?.trim() || null });
   const saveLook = (look: Look) => {

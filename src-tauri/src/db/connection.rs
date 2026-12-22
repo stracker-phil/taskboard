@@ -1,9 +1,9 @@
 //! Opening the local file (pragmas, private file mode, migrations) and the in-memory Jira mirror attached to it.
 
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use burrow_core::sqlite_file;
 use rusqlite::Connection;
 
 use super::migrate::{self, CACHE, LOCAL};
@@ -19,27 +19,14 @@ pub fn local_path(dir: &Path) -> PathBuf {
 }
 
 fn open_file(path: &Path) -> AppResult<Connection> {
+    sqlite_file::make_private(path)?;
     let conn = Connection::open(path)?;
     conn.busy_timeout(BUSY_TIMEOUT)?;
     conn.execute_batch(
         "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON;",
     )?;
     tune(&conn)?;
-    make_private(path)?;
     Ok(conn)
-}
-
-/// Readable by the user only, like the config dir around it.
-fn make_private(path: &Path) -> AppResult<()> {
-    for suffix in ["", "-wal", "-shm"] {
-        let mut name = path.as_os_str().to_owned();
-        name.push(suffix);
-        let file = PathBuf::from(name);
-        if file.exists() {
-            std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o600))?;
-        }
-    }
-    Ok(())
 }
 
 /// The Jira mirror (ADR 0066): an in-memory database, gone when Taskboard quits. It is shared by name between
@@ -71,20 +58,8 @@ pub fn prepare(dir: &Path) -> AppResult<Cache> {
     let mut local = open_file(&local_path(dir))?;
     require_fts5(&local)?;
     migrate::migrate(&mut local, "local", LOCAL)?;
-    remove_cache_files(dir)?;
+    sqlite_file::remove(&dir.join(CACHE_FILE))?;
     Cache::create()
-}
-
-fn remove_cache_files(dir: &Path) -> AppResult<()> {
-    for suffix in ["", "-wal", "-shm"] {
-        let path = dir.join(format!("{CACHE_FILE}{suffix}"));
-        match std::fs::remove_file(&path) {
-            Ok(()) => {}
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => return Err(e.into()),
-        }
-    }
-    Ok(())
 }
 
 /// A connection to the local file with `cache` attached.
@@ -146,6 +121,8 @@ fn require_fts5(conn: &Connection) -> AppResult<()> {
 mod tests {
     use super::*;
     use crate::test_support::temp_config_dir;
+    use std::fs::Permissions;
+    use std::os::unix::fs::PermissionsExt;
 
     fn table_names(conn: &Connection, schema: &str) -> Vec<String> {
         let mut query = conn
@@ -168,6 +145,31 @@ mod tests {
 
         assert!(local_path(dir.path()).exists());
         assert!(!dir.path().join(CACHE_FILE).exists());
+    }
+
+    #[test]
+    fn preparing_makes_an_existing_readable_local_file_private_and_keeps_its_data() {
+        let dir = temp_config_dir();
+        let cache = prepare(dir.path()).unwrap();
+        let conn = open(dir.path(), &cache).unwrap();
+        conn.execute(
+            "INSERT INTO issue_seen (issue_id, seen_at) VALUES ('20001', '2026-01-05T09:00:00.000Z')",
+            [],
+        )
+        .unwrap();
+        drop(conn);
+        let path = local_path(dir.path());
+        std::fs::set_permissions(&path, Permissions::from_mode(0o644)).unwrap();
+
+        let cache = prepare(dir.path()).unwrap();
+
+        let mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
+        let conn = open(dir.path(), &cache).unwrap();
+        let seen: String = conn
+            .query_row("SELECT issue_id FROM issue_seen", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(seen, "20001");
     }
 
     #[test]

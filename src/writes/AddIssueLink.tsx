@@ -3,7 +3,7 @@ import { api } from "../api";
 import { Disclosure } from "../components/Disclosure";
 import { attempt } from "../state/requests";
 import { useStore } from "../state/store";
-import { toast } from "../components/Toasts";
+import { toast } from "@burrow/ui";
 
 /** Whether the issue's "Link issue" form is open (the meta line's chip, L, the palette). */
 export const useIssueLinkFormOpen = (issueId: string) => useStore((s) => s.issueForm?.issueId === issueId && s.issueForm.kind === "issueLink");

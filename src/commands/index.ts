@@ -1,8 +1,7 @@
 import { useEffect } from "react";
 import { focusSettingsSearch, installPageKeys, parseBinding, recordCommand, registerPageCommands, registerPageScope, setBindingOverrides, setPageCommandErrorHandler } from "@burrow/ui";
-import { api, toAppError } from "../api";
-import { toast } from "../components/Toasts";
-import { runBusCommand } from "../state/requests";
+import { api } from "../api";
+import { reportUncaught, runBusCommand } from "../state/requests";
 import { useStore } from "../state/store";
 import type { Command } from "./registry";
 import { ISSUE_KEY_COMMANDS } from "./issueKeys";
@@ -82,13 +81,11 @@ export function installCommands(windowName: WindowName) {
   registerPageCommands(APP_COMMANDS.map(withOverlayRule).map(recorded));
 }
 
-const reportFailure = (error: unknown) => toast("error", `Unexpected error: ${toAppError(error).message}`);
-
 /** Routes the window's keys to the commands while mounted, with the user's overrides from Rust (`get_keybindings`,
  *  then `keybindings_changed`). */
 export function useCommandKeys() {
   useEffect(() => {
-    setPageCommandErrorHandler(reportFailure);
+    setPageCommandErrorHandler(reportUncaught);
     void api.getKeybindings().then(setBindingOverrides, () => {});
     const unlisten = api.listen("keybindings_changed", setBindingOverrides);
     const uninstall = installPageKeys();

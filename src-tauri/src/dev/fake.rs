@@ -28,7 +28,10 @@ pub fn start_fake_jira(app: AppHandle) {
         let fake = match FakeJira::start_on(FAKE_JIRA_PORT, demo::demo_at(now), now).await {
             Ok(fake) => fake,
             Err(e) => {
-                log::warn!("The fake Jira couldn't start on port {FAKE_JIRA_PORT}: {e}");
+                log::warn!(
+                    "The fake Jira couldn't start on port {FAKE_JIRA_PORT}: {:?}",
+                    e.kind()
+                );
                 return;
             }
         };
@@ -36,7 +39,10 @@ pub fn start_fake_jira(app: AppHandle) {
         log::info!("Fake Jira serves the demo site at {url}");
         let _ = FAKE.set(fake);
         if let Err(e) = connect_to_fake(&app, url.as_str()).await {
-            log::warn!("Couldn't connect the debug app to the fake Jira: {e}");
+            log::warn!(
+                "Couldn't connect the debug app to the fake Jira: {:?}",
+                e.kind()
+            );
         }
         app.state::<SyncEngine>().queue(Job::Full);
     });

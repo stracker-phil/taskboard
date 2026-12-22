@@ -204,7 +204,10 @@ where
     .await;
     if let Err(e) = refetched {
         // The change is in Jira; the next sync brings the rest.
-        log::info!("Issue {id} wasn't fetched again after a change: {e}");
+        log::info!(
+            "Issue {id} wasn't fetched again after a change: {:?}",
+            e.kind()
+        );
         db.write(move |tx, _| pending::settle(tx, &id, field))
             .await?;
     }
@@ -214,8 +217,9 @@ where
 /// Puts the old value back and hands on Jira's refusal.
 async fn refused(db: &Db, id: String, field: Field, error: AppError) -> AppError {
     log::info!(
-        "Jira refused a change of {} on issue {id}: {error}",
-        field.as_str()
+        "Jira refused a change of {} on issue {id}: {:?}",
+        field.as_str(),
+        error.kind()
     );
     let rolled_back = db
         .write(move |tx, changes| {

@@ -1,10 +1,9 @@
 import { getName, getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import type { ShortcutEdit, UsageEvent } from "@burrow/ui";
+import { createErrorReader, type ShortcutEdit, type UsageEvent } from "@burrow/ui";
 import type {
   ActivityItem,
-  AppError,
   AppInfo,
   AppStatusRow,
   JiraActivity,
@@ -401,8 +400,4 @@ const ERROR_KINDS: Record<ErrorKind, true> = {
   internal: true,
 };
 
-export function toAppError(e: unknown): AppError {
-  if (!(e !== null && typeof e === "object" && "message" in e)) return { kind: "io", message: String(e) };
-  if ("kind" in e && Object.hasOwn(ERROR_KINDS, String(e.kind))) return e as AppError;
-  return { kind: "io", message: String(e.message) };
-}
+export const toAppError = createErrorReader(ERROR_KINDS, "io");

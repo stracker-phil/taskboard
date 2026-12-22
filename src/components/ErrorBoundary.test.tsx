@@ -53,10 +53,28 @@ describe("ErrorBoundary", () => {
       expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
     });
 
-    it("sends the crash with its message to the log", () => {
+    it("logs a UI crash with its component stack and without the error message", () => {
       renderBroken();
 
-      expect(mocked.logError).toHaveBeenCalledWith(expect.stringContaining("Board exploded"));
+      expect(mocked.logError).toHaveBeenCalledWith(expect.stringMatching(/^UI crash\n[\s\S]*\bBroken\b/));
+      expect(JSON.stringify(mocked.logError.mock.calls)).not.toContain("Board exploded");
+    });
+
+    it("keeps every line of a multi-line error message out of the log", () => {
+      function BrokenWithDetails(): never {
+        throw new Error(
+          "Cannot draw the card\nDraft the launch plan\nReviewed by Sam Example\n  at the north office\nalex.morgan@example.com\n@sam",
+        );
+      }
+
+      render(
+        <ErrorBoundary>
+          <BrokenWithDetails />
+        </ErrorBoundary>,
+      );
+
+      expect(mocked.logError).toHaveBeenCalledWith(expect.stringContaining("BrokenWithDetails"));
+      expect(JSON.stringify(mocked.logError.mock.calls)).not.toMatch(/Cannot draw|launch plan|Sam Example|north office|alex\.morgan@example\.com|@sam/);
     });
 
     it("opens the log folder from the crash screen", async () => {

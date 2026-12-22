@@ -138,13 +138,13 @@ async fn prefetch_comments(ctx: &SyncContext) {
     let source = match ctx.source() {
         Ok(source) => source,
         Err(e) => {
-            log::info!("Comment prefetch skipped: {e}");
+            log::info!("Comment prefetch skipped: {:?}", e.kind());
             return;
         }
     };
     for id in ids {
         if let Err(e) = issue_sync_comments(&ctx.db, source.as_ref(), id).await {
-            log::info!("Comment prefetch stopped: {e}");
+            log::info!("Comment prefetch stopped: {:?}", e.kind());
             return;
         }
     }
