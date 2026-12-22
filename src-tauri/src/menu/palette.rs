@@ -1,41 +1,19 @@
 //! The app menu's items as the command palette lists them.
 
-use burrow_tauri::menu::{MenuBar, Plan};
-use serde::Serialize;
+use burrow_tauri::menu::{MenuBar, MenuCommand, Plan};
 use tauri::{AppHandle, Manager};
-use ts_rs::TS;
 
 use super::bar::plan_for;
 use super::items::{PALETTE, VIEW_ITEM};
 use super::place;
 
-#[derive(Serialize, Clone, Debug, PartialEq, Eq, TS)]
-#[ts(export, export_to = "src/api/types.gen.ts")]
-#[serde(rename_all = "camelCase")]
-pub struct MenuCommand {
-    /// The menu's title, the palette's section.
-    pub menu: String,
-    pub label: String,
-    pub command: String,
-    /// In Tauri's notation (`CmdOrCtrl+Shift+R`).
-    pub accelerator: Option<String>,
-    /// A choice that is on, such as the shown view's layout.
-    pub checked: bool,
-}
-
 /// Every enabled item of the menus, in menu order; Command Palette… itself and the Go menu's items for the
 /// level's views are left out.
 fn listed(plan: &Plan) -> Vec<MenuCommand> {
-    plan.items()
-        .filter(|(_, item)| {
+    plan.commands()
+        .into_iter()
+        .filter(|item| {
             item.enabled && item.command != PALETTE && !item.command.starts_with(VIEW_ITEM)
-        })
-        .map(|(menu, item)| MenuCommand {
-            menu: menu.to_string(),
-            label: item.label.clone(),
-            command: item.command.clone(),
-            accelerator: item.accelerator.clone(),
-            checked: item.checked,
         })
         .collect()
 }
@@ -55,16 +33,16 @@ mod tests {
     use burrow_core::bus::CommandStatus;
     use burrow_tauri::menu::{KeyOverrides, plan};
 
-    /// Every command is known and enabled, except the ones listed.
-    struct Except(&'static [&'static str]);
+    /// Every command is known and enabled, except that the listed ones are disabled.
+    struct Disabled(&'static [&'static str]);
 
-    impl CommandStatus for Except {
-        fn knows(&self, id: &str) -> bool {
-            !self.0.contains(&id)
+    impl CommandStatus for Disabled {
+        fn knows(&self, _id: &str) -> bool {
+            true
         }
 
         fn is_enabled(&self, id: &str) -> bool {
-            self.knows(id)
+            !self.0.contains(&id)
         }
 
         fn is_checked(&self, _id: &str) -> bool {
@@ -72,12 +50,12 @@ mod tests {
         }
     }
 
-    fn listed_at(place: &Place, status: &Except) -> Vec<MenuCommand> {
+    fn listed_at(place: &Place, status: &Disabled) -> Vec<MenuCommand> {
         listed(&plan(&menus(place), status, &KeyOverrides::new()))
     }
 
     fn listed_anywhere() -> Vec<MenuCommand> {
-        listed_at(&Place::default(), &Except(&[]))
+        listed_at(&Place::default(), &Disabled(&[]))
     }
 
     fn commands_of(listed: &[MenuCommand]) -> Vec<&str> {
@@ -102,8 +80,9 @@ mod tests {
                 menu: crate::APP_NAME.to_string(),
                 label: "Settings…".into(),
                 command: "app:settings".into(),
-                accelerator: Some("CmdOrCtrl+Comma".into()),
-                checked: false,
+                key: Some("Mod+,".into()),
+                enabled: true,
+                checked: None,
             }
         );
     }
@@ -136,23 +115,17 @@ mod tests {
         let file: Vec<(&str, &str, Option<&str>)> = items
             .iter()
             .filter(|c| c.menu == "File")
-            .map(|c| {
-                (
-                    c.label.as_str(),
-                    c.command.as_str(),
-                    c.accelerator.as_deref(),
-                )
-            })
+            .map(|c| (c.label.as_str(), c.command.as_str(), c.key.as_deref()))
             .collect();
         assert_eq!(
             file,
             [
-                ("New Filter List", "page:list.new", Some("CmdOrCtrl+N")),
-                ("New View", "page:view.new", Some("CmdOrCtrl+T")),
-                ("Refresh", "sync:refresh", Some("CmdOrCtrl+R")),
-                ("Full Sync", "sync:full", Some("CmdOrCtrl+Shift+R")),
+                ("New Filter List", "page:list.new", Some("Mod+N")),
+                ("New View", "page:view.new", Some("Mod+T")),
+                ("Refresh", "sync:refresh", Some("Mod+R")),
+                ("Full Sync", "sync:full", Some("Mod+Shift+R")),
                 ("Refetch from Jira…", "app:settings:cache", None),
-                ("Close Tab or Window", "window:close", Some("CmdOrCtrl+W")),
+                ("Close Tab or Window", "window:close", Some("Mod+W")),
             ]
         );
     }
@@ -165,7 +138,7 @@ mod tests {
             ..Place::default()
         };
 
-        let items = listed_at(&place, &Except(&[]));
+        let items = listed_at(&place, &Disabled(&[]));
 
         assert!(!commands_of(&items).contains(&"page:palette.open"));
         assert_eq!(
@@ -194,15 +167,15 @@ mod tests {
         let window: Vec<(&str, Option<&str>)> = items
             .iter()
             .filter(|c| c.menu == "Window")
-            .map(|c| (c.command.as_str(), c.accelerator.as_deref()))
+            .map(|c| (c.command.as_str(), c.key.as_deref()))
             .collect();
         assert_eq!(
             window,
             [
-                ("nav:newTab", Some("CmdOrCtrl+Shift+T")),
-                ("nav:previousTab", Some("CmdOrCtrl+Shift+BracketLeft")),
-                ("nav:nextTab", Some("CmdOrCtrl+Shift+BracketRight")),
-                ("nav:reopenTab", Some("CmdOrCtrl+Alt+T")),
+                ("nav:newTab", Some("Mod+Shift+T")),
+                ("nav:previousTab", Some("Mod+Shift+[")),
+                ("nav:nextTab", Some("Mod+Shift+]")),
+                ("nav:reopenTab", Some("Mod+Alt+T")),
             ]
         );
     }
@@ -234,11 +207,11 @@ mod tests {
                 ..Place::default()
             };
 
-            let items = listed_at(&place, &Except(&[]));
+            let items = listed_at(&place, &Disabled(&[]));
 
             let checked: Vec<&str> = items
                 .iter()
-                .filter(|c| c.checked)
+                .filter(|c| c.checked == Some(true))
                 .map(|c| c.command.as_str())
                 .collect();
             assert_eq!(checked, [shown], "{layout:?}");
@@ -246,15 +219,27 @@ mod tests {
     }
 
     #[test]
-    fn nothing_is_checked_without_a_shown_layout() {
+    fn only_checkbox_items_carry_a_state_and_none_is_checked_in_an_empty_place() {
         let items = listed_anywhere();
 
-        assert!(items.iter().all(|c| !c.checked));
+        let checkboxes: Vec<(&str, bool)> = items
+            .iter()
+            .filter_map(|c| c.checked.map(|checked| (c.command.as_str(), checked)))
+            .collect();
+        assert_eq!(
+            checkboxes,
+            [
+                ("page:view.layout.list", false),
+                ("page:view.layout.board", false),
+                ("page:view.layout.table", false),
+                ("view:toggleBookmarksBar", false),
+            ]
+        );
     }
 
     #[test]
-    fn items_whose_command_is_not_enabled_are_left_out() {
-        let items = listed_at(&Place::default(), &Except(&["app:reload", "sync:full"]));
+    fn disabled_items_are_left_out() {
+        let items = listed_at(&Place::default(), &Disabled(&["app:reload", "sync:full"]));
 
         let commands = commands_of(&items);
         assert!(!commands.contains(&"app:reload"));
@@ -292,28 +277,6 @@ mod tests {
                 "page:issue.linkIssue",
                 "page:issue.addWebLink",
             ]
-        );
-    }
-
-    #[test]
-    fn a_menu_command_serializes_with_camel_case_fields() {
-        let item = MenuCommand {
-            menu: "File".into(),
-            label: "New View".into(),
-            command: "page:view.new".into(),
-            accelerator: None,
-            checked: true,
-        };
-
-        assert_eq!(
-            serde_json::to_value(&item).unwrap(),
-            serde_json::json!({
-                "menu": "File",
-                "label": "New View",
-                "command": "page:view.new",
-                "accelerator": null,
-                "checked": true,
-            })
         );
     }
 }

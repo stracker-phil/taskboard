@@ -23,7 +23,7 @@ use crate::notify::{self, FinishedJobs, Notifier};
 use crate::state::AppState;
 use crate::sync::schedule::{Focus, start_schedule};
 use crate::sync::{Job, SyncContext, SyncEngine, SyncEvent};
-use crate::usage::{self, LaunchHow, UsageEvent};
+use crate::usage::{self, UsageEvent};
 use crate::{bus, menu, remote, window};
 
 /// `instance_lock` is held until the app ends; it lets the app take over the socket. The state opens once
@@ -86,7 +86,7 @@ pub fn start(
             usage::record(
                 app.handle(),
                 UsageEvent::Launch {
-                    how: launch_how(&initial, hidden),
+                    how: usage::launch_how(hidden, initial.is_request()),
                 },
             );
             clear_attachments(app.handle());
@@ -122,34 +122,18 @@ pub fn start(
             eprintln!("Taskboard can't start: {e}");
             std::process::exit(2);
         })
-        .run(|app, event| match event {
-            // Hiding the last window must not end the app; only Quit does (with an exit code).
-            RunEvent::ExitRequested {
-                code: None, api, ..
-            } => api.prevent_exit(),
-            RunEvent::Reopen { .. } => window::show_main(app),
-            RunEvent::Exit => {
-                usage::record(app, UsageEvent::Quit);
-                usage::close(app);
+        .run(|app, event| {
+            window::run_event(app, &event);
+            if let RunEvent::Exit = event {
+                // A `gh` run still waiting for GitHub would outlive the app.
+                burrow_core::process::stop_all();
                 clear_attachments(app);
                 let state = app.state::<AppState>();
                 if let Err(e) = tauri::async_runtime::block_on(state.db.optimize()) {
                     log::warn!("The database wasn't optimized at quit: {:?}", e.kind());
                 }
             }
-            _ => {}
         });
-}
-
-/// A command line request that started the app, a hidden start (at login), or a click in Finder or the Dock.
-fn launch_how(initial: &IpcMessage, hidden: bool) -> LaunchHow {
-    if initial.is_request() {
-        LaunchHow::Cli
-    } else if hidden {
-        LaunchHow::Login
-    } else {
-        LaunchHow::Dock
-    }
 }
 
 /// A write cut off by the last quit can't settle; its issue keeps what it shows until the sync brings more.

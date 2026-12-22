@@ -4,7 +4,7 @@
 pub mod settings;
 
 use burrow_tauri::window::MainWindow;
-use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
+use tauri::{AppHandle, Emitter, Manager, RunEvent};
 
 #[cfg(debug_assertions)]
 pub use burrow_tauri::window::reload_focused;
@@ -21,18 +21,6 @@ pub const MAIN: &str = "main";
 pub const DEV_PREFIX: &str = "TASKBOARD";
 
 const MAIN_WINDOW: MainWindow = MainWindow::new(DEV_PREFIX);
-
-/// Unminimizes and focuses a window other than the main one (Settings); skipped with `TASKBOARD_BACKGROUND=1`
-/// in debug builds so scripts/dev never steal focus.
-fn bring_to_front(window: &WebviewWindow) {
-    #[cfg(debug_assertions)]
-    if burrow_tauri::dev::background(DEV_PREFIX) {
-        return;
-    }
-    // Failing only means the window is gone; there is nothing left to bring forward.
-    let _ = window.unminimize();
-    let _ = window.set_focus();
-}
 
 /// Records a window opening, coming to the front or closing.
 pub fn record(app: &AppHandle, label: &str, action: WindowAction) {
@@ -53,6 +41,15 @@ pub fn focused(app: &AppHandle, label: &str, focused: bool) {
     {
         focus.set(focused);
     }
+}
+
+/// The run loop's shared arms: only Quit ends the app, a click on the Dock icon shows the main window, and the
+/// usage log records the quit and closes.
+pub fn run_event(app: &AppHandle, event: &RunEvent) {
+    if matches!(event, RunEvent::Reopen { .. }) {
+        record_opened(app);
+    }
+    burrow_tauri::window::run_event(app, event, &MAIN_WINDOW);
 }
 
 fn record_opened(app: &AppHandle) {

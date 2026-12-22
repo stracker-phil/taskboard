@@ -6,10 +6,11 @@ use std::sync::Arc;
 use crate::connection::JiraAccess;
 use crate::db::Db;
 use crate::error::AppResult;
+use crate::events::LAUNCH_EVENT;
 use crate::inbox::InboxSession;
 use crate::jira::Limiter;
 use crate::jira::gateway::AvatarClient;
-use crate::launch::LaunchQueue;
+use crate::launch::PageLaunches;
 use crate::nav::NavStore;
 use crate::pull_requests::PullRequestStatuses;
 use crate::secrets::SecretStore;
@@ -18,6 +19,7 @@ use crate::store::modes::ModesStore;
 use crate::store::places::PlaceStore;
 use crate::store::settings::SettingsStore;
 use crate::store::ui_state::UiStateStore;
+use crate::window;
 use crate::writes::Offers;
 
 pub struct AppState {
@@ -25,7 +27,7 @@ pub struct AppState {
     pub keybindings: KeybindingsStore,
     pub ui_state: UiStateStore,
     pub modes: ModesStore,
-    pub launches: LaunchQueue,
+    pub launches: PageLaunches,
     pub db: Db,
     pub jira: JiraAccess,
     pub avatars: AvatarClient,
@@ -46,7 +48,7 @@ impl AppState {
             keybindings: KeybindingsStore::open(config_dir),
             ui_state: UiStateStore::open(config_dir),
             modes: ModesStore::open(config_dir),
-            launches: LaunchQueue::default(),
+            launches: PageLaunches::new(window::MAIN, LAUNCH_EVENT),
             db: Db::open(config_dir)?,
             jira: JiraAccess::new(secret_store(), Arc::new(Limiter::default())),
             avatars: AvatarClient::default(),

@@ -40,17 +40,17 @@ pub fn register(bus: &mut Bus) {
     );
     bus.add(
         Spec::new("app:logs", "Open Log Folder")
-            .run(|app| async move { crate::commands::open_log_folder(app) }),
+            .run(|app| async move { crate::commands::open_log_folder(app).await }),
     );
     bus.add(
         Spec::new("app:usageLog", "Show Usage Log")
             .help("Show the folder of the usage log in Finder")
-            .run(|app| async move { crate::usage::show_folder(&app) }),
+            .run(|app| async move { crate::usage::show_folder(app).await }),
     );
     bus.add(
         Spec::new("app:data", "Show Data Folder")
             .help("Show the folder with the settings and the cache in Finder")
-            .run(|app| async move { crate::diagnostics::open_data_folder(app) }),
+            .run(|app| async move { crate::diagnostics::open_data_folder(app).await }),
     );
     bus.add(
         Spec::new("app:exportChanges", "Export Changes Sent to Jira")

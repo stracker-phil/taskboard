@@ -2,8 +2,9 @@
 //! folder) the page calls.
 
 use burrow_core::keybindings::KeyEdit;
+use burrow_tauri::folders::reveal_log_folder;
 use chrono::Utc;
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Emitter, State};
 use tauri_plugin_opener::OpenerExt;
 
 use crate::error::{AppError, AppResult};
@@ -189,14 +190,8 @@ pub async fn place_set(
 }
 
 #[tauri::command]
-pub fn open_log_folder(app: AppHandle) -> AppResult<()> {
-    let dir = app
-        .path()
-        .app_log_dir()
-        .map_err(|e| AppError::Io(e.to_string()))?;
-    app.opener()
-        .open_path(dir.to_string_lossy(), None::<&str>)
-        .map_err(|e| AppError::Io(e.to_string()))
+pub async fn open_log_folder(app: AppHandle) -> AppResult<()> {
+    crate::folders::on_blocking_pool(move || reveal_log_folder(&app).map(drop)).await
 }
 
 /// https only, stricter than Burrow's check, which allows http too.

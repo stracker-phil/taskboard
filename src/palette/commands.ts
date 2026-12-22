@@ -56,7 +56,7 @@ function fromMenu(item: MenuCommand, page: PageSnapshot, twins: Map<string, Page
     recordCommand(item.command);
     runBusCommand(item.command, `Could not run “${item.label}”`);
   };
-  return { ...base, shortcut: chordLabel(item.accelerator) || undefined, run };
+  return { ...base, shortcut: chordLabel(item.key) || undefined, run };
 }
 
 /** A menu's rows, submenus flattened: "Group: Sort by › Updated". Captions and separators drop, greyed rows too. */

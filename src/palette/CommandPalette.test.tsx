@@ -360,7 +360,7 @@ describe("CommandPalette", () => {
     });
 
     it("lists the commands that match the text with their menu and key, and keeps the save entry", async () => {
-      await renderPalette({ menu: [menuCommand({ accelerator: "CmdOrCtrl+Shift+R" }), ...FILE_MENU.slice(1)] });
+      await renderPalette({ menu: [menuCommand({ key: "Mod+Shift+R" }), ...FILE_MENU.slice(1)] });
 
       await search("refresh");
 

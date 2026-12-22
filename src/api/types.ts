@@ -2,6 +2,7 @@
 import type { StatusGroup } from "@burrow/ui";
 import type { IssuesChanged, JiraActivity, LaunchEvent, LocalChanged, Modes, Nav, Settings, SyncProgress, SyncState, UiState } from "./types.gen";
 
+export type { MenuCommand } from "@burrow/ui";
 export type * from "./types.gen";
 
 /** Shortcut overrides by command id; `null` unbinds. Rust: the `Keybindings` alias (a map, so ts-rs can't export it). */

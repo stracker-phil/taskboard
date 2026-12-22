@@ -1,10 +1,9 @@
-//! What a launch or a deep link asks of the page, held in Burrow's `LaunchQueue` until the page listens.
+//! What a launch or a deep link asks of the page, held by Burrow's `PageLaunches` until the page listens.
 
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Manager};
 use ts_rs::TS;
 
-use crate::events::LAUNCH_EVENT;
 use crate::ipc::IpcMessage;
 use crate::nav::Location;
 use crate::state::AppState;
@@ -48,7 +47,7 @@ impl LaunchEvent {
     }
 }
 
-pub type LaunchQueue = burrow_core::launch::LaunchQueue<LaunchEvent>;
+pub type PageLaunches = burrow_tauri::launch::PageLaunches<LaunchEvent>;
 
 /// Also shows the window, except for a hidden activation.
 pub fn queue(handle: &AppHandle, message: IpcMessage) {
@@ -69,12 +68,12 @@ pub fn queue_event(handle: &AppHandle, event: LaunchEvent) {
 
 /// Hands the page a request without touching the window.
 pub fn send(handle: &AppHandle, event: LaunchEvent) {
-    launches(handle).send(event, |event| deliver(handle, event));
+    launches(handle).send(handle, event);
 }
 
 /// The page listens: what was held reaches it in order.
 pub fn listen(handle: &AppHandle) {
-    launches(handle).listen(|event| deliver(handle, event));
+    launches(handle).listen(handle);
 }
 
 /// The page is loading again: requests wait for its next `listen`.
@@ -82,14 +81,8 @@ pub fn hold(handle: &AppHandle) {
     launches(handle).hold();
 }
 
-fn launches(handle: &AppHandle) -> &LaunchQueue {
+fn launches(handle: &AppHandle) -> &PageLaunches {
     &handle.state::<AppState>().inner().launches
-}
-
-fn deliver(handle: &AppHandle, event: LaunchEvent) {
-    if let Err(e) = handle.emit_to(window::MAIN, LAUNCH_EVENT, event) {
-        log::warn!("Couldn't hand the page a launch request: {e}");
-    }
 }
 
 #[cfg(test)]
@@ -108,51 +101,6 @@ mod tests {
     }
 
     #[test]
-    fn events_sent_before_listening_are_held_then_delivered_once_in_order() {
-        let queue = LaunchQueue::default();
-        let mut delivered = Vec::new();
-        for event in [
-            open_issue(),
-            LaunchEvent::Activate,
-            LaunchEvent::OnlyMine { on: Some(false) },
-            LaunchEvent::Search {
-                text: "login".into(),
-            },
-        ] {
-            queue.send(event, |event| delivered.push(event));
-        }
-        assert_eq!(delivered, vec![]);
-        assert!(!queue.is_listening());
-
-        queue.listen(|event| delivered.push(event));
-        assert!(queue.is_listening());
-        assert_eq!(
-            delivered,
-            vec![
-                open_issue(),
-                LaunchEvent::Activate,
-                LaunchEvent::OnlyMine { on: Some(false) },
-                LaunchEvent::Search {
-                    text: "login".into()
-                }
-            ]
-        );
-
-        let mut again = Vec::new();
-        queue.listen(|event| again.push(event));
-        assert_eq!(again, vec![]);
-    }
-
-    #[test]
-    fn an_event_sent_after_listening_goes_straight_through() {
-        let queue = LaunchQueue::default();
-        queue.listen(|_| panic!("nothing was held"));
-        let mut delivered = Vec::new();
-        queue.send(LaunchEvent::Activate, |event| delivered.push(event));
-        assert_eq!(delivered, vec![LaunchEvent::Activate]);
-    }
-
-    #[test]
     fn request_events_serialize_with_a_type_tag_and_camel_case_fields() {
         assert_eq!(
             serde_json::to_value(open_issue()).unwrap(),
@@ -161,6 +109,13 @@ mod tests {
                 "id": "10042",
                 "origin": { "listId": 1, "viewId": 2 }
             })
+        );
+        assert_eq!(
+            serde_json::to_value(LaunchEvent::Search {
+                text: "login".into()
+            })
+            .unwrap(),
+            serde_json::json!({ "type": "search", "text": "login" })
         );
         for (on, wire) in [
             (

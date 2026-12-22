@@ -7,7 +7,7 @@ export function parts(...pieces: (string | [string])[]): TextPart[] {
 
 /** A menu item from Rust (File › Refresh now); override per test. */
 export function menuCommand(patch: Partial<MenuCommand> = {}): MenuCommand {
-  return { menu: "File", label: "Refresh now", command: "sync:refresh", accelerator: null, checked: false, ...patch };
+  return { menu: "File", label: "Refresh now", command: "sync:refresh", key: null, enabled: true, ...patch };
 }
 
 /** An issue hit in the "Website relaunch" project; override per test. */

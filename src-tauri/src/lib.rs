@@ -18,6 +18,7 @@ pub mod error;
 pub mod events;
 pub mod field_choice;
 pub mod filter;
+mod folders;
 mod handlers;
 pub mod inbox;
 mod instance;

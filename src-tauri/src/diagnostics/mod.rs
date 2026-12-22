@@ -5,6 +5,7 @@ mod sent;
 
 use std::path::Path;
 
+use burrow_tauri::folders::reveal;
 use chrono::{DateTime, Local};
 use tauri::{AppHandle, Manager, State};
 
@@ -80,7 +81,6 @@ pub async fn diagnostics_get(
     })
 }
 
-/// Shows the folder with the settings, the cache and the socket in Finder.
 /// Writes every recorded change to Jira as a CSV into Downloads and shows it in Finder.
 pub async fn export_sent_changes(app: AppHandle) -> AppResult<()> {
     use tauri_plugin_opener::OpenerExt;
@@ -103,15 +103,12 @@ pub async fn export_sent_changes(app: AppHandle) -> AppResult<()> {
         .map_err(|e| AppError::Io(e.to_string()))
 }
 
-pub fn open_data_folder(app: AppHandle) -> AppResult<()> {
-    use tauri_plugin_opener::OpenerExt;
-    let dir = app
-        .path()
-        .app_config_dir()
-        .map_err(|e| AppError::Io(e.to_string()))?;
-    app.opener()
-        .open_path(dir.to_string_lossy(), None::<&str>)
-        .map_err(|e| AppError::Io(e.to_string()))
+/// Shows the folder with the settings, the database and the socket in Finder.
+pub async fn open_data_folder(app: AppHandle) -> AppResult<()> {
+    crate::folders::on_blocking_pool(move || {
+        reveal(&app.path().app_config_dir().map_err(std::io::Error::other)?)
+    })
+    .await
 }
 
 #[cfg(test)]

@@ -3,8 +3,10 @@
 use std::sync::LazyLock;
 
 use burrow_tauri::settings_window::SettingsWindow;
+use burrow_tauri::window::bring_to_front;
 use tauri::AppHandle;
 
+use super::DEV_PREFIX;
 use crate::events::OPEN_SETTINGS_EVENT;
 
 const LABEL: &str = "settings";
@@ -22,6 +24,6 @@ pub static WINDOW: LazyLock<SettingsWindow> = LazyLock::new(|| {
 pub fn open(app: &AppHandle, page: Option<&str>) {
     super::record(app, LABEL, crate::usage::WindowAction::Open);
     if let Some(window) = WINDOW.open(app, page) {
-        super::bring_to_front(&window);
+        bring_to_front(&window, DEV_PREFIX);
     }
 }

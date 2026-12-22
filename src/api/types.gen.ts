@@ -628,20 +628,6 @@ export type MeRule = { rule: MeMatch, on: boolean, };
  */
 export type MeRuleEdit = { "kind": "switch", rule: MeMatch, on: boolean, } | { "kind": "addField", field: string, } | { "kind": "removeField", field: string, };
 
-export type MenuCommand = { 
-/**
- * The menu's title, the palette's section.
- */
-menu: string, label: string, command: string, 
-/**
- * In Tauri's notation (`CmdOrCtrl+Shift+R`).
- */
-accelerator: string | null, 
-/**
- * A choice that is on, such as the shown view's layout.
- */
-checked: boolean, };
-
 export type Mode = "meEverywhere" | "bookmarksBar";
 
 export type Modes = { 

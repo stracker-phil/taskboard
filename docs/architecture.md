@@ -75,7 +75,7 @@ These rules hold everywhere in the code. Keep them when you change things.
 - **State opens once the log runs.** `app.rs` registers Burrow's `log::after_logging` right after the log
   plugin and opens `AppState` there, so a store that moves a broken file aside, or a database that fails, says
   so in the log; a failure ends the launch with "Taskboard can't start" on stderr.
-- **Launch requests wait for the page.** `launch.rs` sends each `LaunchEvent` through Burrow's `LaunchQueue`:
+- **Launch requests wait for the page.** `launch.rs` sends each `LaunchEvent` through Burrow's `PageLaunches`:
   held until the page's `launch` listener is in place and it calls `launch_listen`, then emitted to the main
   window in the order sent; later ones go straight through. A page that starts loading again (`on_page_load`
   in `app.rs`) holds them until its next `launch_listen`. `state/useAppEvents.ts` handles them one after the
@@ -143,6 +143,7 @@ src-tauri/
                              command (the install list)
   src/commands.rs launch.rs  settings, key bindings, UI state, links, logs; launch events held for the page
                              (Burrow's `launch`)
+  src/folders.rs             the log, usage and data folders shown in Finder (Burrow's `folders`), off the main thread
   src/instance.rs ipc/       socket handoff to the running app, instance lock (Burrow's `instance` and `ipc`, in
                              Taskboard's words); ipc/: the messages, `IpcError` and `TIMEOUT` (protocol.rs)
   src/cli/ remote/           the clap command line and its replies; the app's side of each request (remote/levels

@@ -45,13 +45,13 @@ describe("collectCommands", () => {
       expect(mocked.runCommand).toHaveBeenCalledWith("sync:refresh");
     });
 
-    it("keeps the menu as the section and shows the accelerator as its key", () => {
-      const [refresh] = collect([item({ accelerator: "CmdOrCtrl+Shift+R" })]);
+    it("keeps the menu as the section and shows the item's key", () => {
+      const [refresh] = collect([item({ key: "Mod+Shift+R" })]);
 
       expect(refresh).toMatchObject({ label: "Refresh now", section: "File", shortcut: "⇧⌘R" });
     });
 
-    it("shows no key for an item without an accelerator", () => {
+    it("shows no key for an item without a key", () => {
       expect(collect([item()])[0].shortcut).toBeUndefined();
     });
 
@@ -60,7 +60,7 @@ describe("collectCommands", () => {
       const twin = command("sync.refresh", { defaultBinding: "Mod+R" });
       registerPageCommands([twin]);
 
-      const [refresh] = collect([item({ accelerator: "CmdOrCtrl+Shift+R" })]);
+      const [refresh] = collect([item({ key: "Mod+Shift+R" })]);
       refresh.run();
 
       expect(twin.run).toHaveBeenCalled();
