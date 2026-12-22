@@ -52,14 +52,16 @@ at the end of every step.
 
 ## Frontend
 
-- `*.test.ts(x)` next to their code; `src/test-setup.ts` stubs `ResizeObserver`, `matchMedia` and the
-  clipboard, and pretends to be a Mac (`Mod` is ⌘).
+- `*.test.ts(x)` next to their code; `src/test-setup.ts` installs `@burrow/ui/testing`'s DOM stubs (a Mac, so
+  `Mod` is ⌘) with a fresh clipboard per test, and resets the window's state after each.
 - Only `src/api` is mocked, with `createApiMock()` (`src/test/apiMock.ts`): Burrow's `mockApi` around
   Taskboard's defaults, one `createEventHub` per mock that `emitEvent(api, event, payload)` fires; fixtures in
   `src/test/`.
 - Testing Library queries by role or text, `userEvent` for interactions.
-- Guards: `src/test/boundary.test.ts` (Tauri imports only in `api.ts` files), `src/styles/colors.test.ts`
-  (no color literal outside the palettes, matching palettes), `src/styles/contrast.test.ts`.
+- Guards, on the checks of `@burrow/ui/testing`, each with a planted offender: `src/test/boundary.test.ts` (Tauri
+  imports only in `api.ts` files), `src/styles/colors.test.ts` (no color literal outside the palettes, matching
+  palettes), `src/styles/scrollers.test.ts` (scroll areas share one rule). `src/styles/contrast.test.ts` measures the
+  palettes' pairs; `src/commands/menuTitles.test.ts` holds a command's title to its menu item's.
 
 ## Demo data
 

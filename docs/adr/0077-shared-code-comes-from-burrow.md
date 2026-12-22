@@ -51,8 +51,8 @@ pieces.
 - `src/styles/index.ts` imports `@burrow/ui/styles.css` whole, after the palettes and before Taskboard's own
   stylesheets. Burrow's rules sit in the `burrow` cascade layer, so any unlayered rule of Taskboard wins over
   them; an override never needs a longer selector or `!important` to beat Burrow.
-- `src/test-setup.ts` resets Burrow's window state (menu, toasts, questions, overlays, page commands) after
-  every test.
+- The test setup and guards come from `@burrow/ui/testing`: the DOM stubs, `resetWindowState` after every test, and
+  the source, style, palette and import checks.
 - An upgrade is one step, "Update Burrow to X.Y.Z", following the migration notes in Burrow's `CHANGELOG.md`.
 - Where Burrow's look differs from Taskboard's, Burrow's default wins and `docs/ux.md` follows.
 - A module that does not fit is changed in Burrow, released as a new tag, and adopted from there; Taskboard

@@ -1,30 +1,27 @@
+import { readSources, tauriImportOffenders } from "@burrow/ui/testing";
 import { describe, expect, it } from "vitest";
 
-const sources = import.meta.glob<string>(
-  ["/src/**/*.{ts,tsx}", "!/src/**/*.test.*", "!/src/test/**", "!/src/test-setup.ts", "!/src/**/*.gen.ts", "!/src/**/*.d.ts"],
-  { query: "?raw", import: "default", eager: true },
-);
+const files = readSources("src", {
+  extensions: [".ts", ".tsx"],
+  skip: (path) => /\.test\.|^src\/test\/|^src\/test-setup\.ts$|\.gen\.ts$|\.d\.ts$/.test(path),
+});
 
-const IMPORT_SPECIFIER = /(?:\bfrom\s+|\bimport\s*\(\s*|^\s*import\s+)["']([^"']+)["']/gm;
-
-function specifiers(source: string): string[] {
-  return [...source.matchAll(IMPORT_SPECIFIER)].map((m) => m[1]);
-}
-
-const files = Object.entries(sources);
+const allowed = (path: string) => path === "src/api/index.ts" || /^src\/[^/]+\/api\.ts$/.test(path);
 
 describe("module boundaries", () => {
   it("finds the sources it checks", () => {
     expect(files.length).toBeGreaterThan(15);
-    expect(Object.keys(sources)).toContain("/src/api/index.ts");
+    expect(files.map((file) => file.path)).toContain("src/api/index.ts");
   });
 
   it("keeps Tauri imports in src/api/index.ts and src/<module>/api.ts", () => {
-    const allowed = (file: string) => file === "/src/api/index.ts" || /^\/src\/[^/]+\/api\.ts$/.test(file);
-    const offenders = files
-      .filter(([file]) => !allowed(file))
-      .filter(([, source]) => specifiers(source).some((s) => s.startsWith("@tauri-apps/api") || s.startsWith("@tauri-apps/plugin-")))
-      .map(([file]) => file);
-    expect(offenders).toEqual([]);
+    expect(tauriImportOffenders(files, allowed)).toEqual([]);
+  });
+
+  it("reports a Tauri import outside the api modules", () => {
+    const text = 'import { invoke } from "@tauri-apps/api/core";';
+    const planted = ["src/api/index.ts", "src/pins/api.ts", "src/pins/PinnedView.tsx"].map((path) => ({ path, text }));
+
+    expect(tauriImportOffenders(planted, allowed)).toEqual(["src/pins/PinnedView.tsx"]);
   });
 });
