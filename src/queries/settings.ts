@@ -65,7 +65,7 @@ export const usePeopleFields = () =>
     refetchOnMount: "always",
     meta: { failure: "Could not load the people fields" },
   });
-/** The app menu's keys; fixed while the app runs. */
+/** The app menu's keys; the items of page commands follow the owner's (`keybindings_changed`). */
 export const useMenuKeys = () =>
   useQuery({
     queryKey: SETTINGS_KEYS.menuKeys,

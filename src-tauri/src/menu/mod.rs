@@ -5,6 +5,7 @@
 
 mod bar;
 mod items;
+mod keys;
 pub mod palette;
 pub mod place;
 pub mod shortcuts;

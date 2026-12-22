@@ -1,8 +1,8 @@
-# 0072. A taken key is reassigned after asking; the menu's keys stay fixed for now
+# 0072. A taken key is reassigned after asking; the menu shows the owner's keys
 
 ## Status
 
-Accepted (2026-11-12), updated (2026-12-22: one edit per change). Inherited from the family catalog (keyboard-first; reference: Launcher ADRs 0032 and 0045).
+Accepted (2026-11-12), updated (2026-12-22: one edit per change; the menu follows a rebound key). Inherited from the family catalog (keyboard-first; reference: Launcher ADRs 0032 and 0045).
 
 ## Context
 
@@ -17,10 +17,13 @@ for every override, even one equal to the default. The menu bar's keys are fixed
   leaving the other command without a key; Cancel keeps both (@burrow/ui's `bindingHolders`).
 - Each change reaches Rust as one edit (`keybinding_edit`), applied to the stored keys in one write, so two
   windows never overwrite each other's changes.
-- A key of the menu bar is refused with a message; those keys can't be taken.
+- A menu item of a page command shows and carries the key the owner chose (`menu/keys.rs`, Burrow's
+  `MenuBar::with_keys`); without one it has none, and its old key is free.
+- The key of a command only the menu has (Settings, Quit, Refresh…) is refused with a message; those keys can't be
+  taken or changed.
 - Reset shows only while a command's key differs from its default; recording the default removes the override.
-- The menu bar's keys stay fixed (owner, 2026-11-12: not a friction point today); the catalog's rebindable menu
-  keys are deferred, not rejected.
+- Rejected (owner, 2026-12-22): menu keys that stay fixed, as decided on 2026-11-12; the old key kept working and
+  the menu showed a key the owner had changed.
 - Rejected: saving and warning afterwards (the clash outlives the moment it was made); refusing a taken key (the
   owner has to unbind the other command first).
 

@@ -1079,8 +1079,8 @@ differ from Taskboard's earlier own. The surfaces come from the palette's `--set
     key, rebindable, grouped by scope under the scope's label (In the Taskboard window, In issue lists and the Issue
     view, In the notifications inbox, In the Settings window), then In the menu with the app menu's fixed keys
     as key caps (`menu_keys`, the menu plan's `Plan::shortcuts()` that have a key, as Burrow's `MenuShortcut`; items the page lists as its own commands
-    are left out); a filter field on top. A key another command holds is taken after the Reassign question, a menu
-    key is refused on the row ("⌘R belongs to Refresh in the menu."), Reset shows only off the default; a banner
+    are left out); a filter field on top. A key another command holds is taken after the Reassign question, a key of a
+    command only the menu has is refused on the row ("⌘R belongs to Refresh in the menu."), Reset shows only off the default; a banner
     above the page names keys two commands share. While a row records, the menu's keys rest (`pause_menu_keys`,
     Burrow's `MenuBar::pause_keys`: no accelerators, macOS's own items left out), so ⌘Q or a ⌘ key of the menu
     reaches the recorder.
@@ -1107,9 +1107,10 @@ menus reach it through the bus family `page:<id>`, which shows the main window a
 `inbox.open` also runs over an open sheet, as it is `aboveOverlays`; any page command run closes an open @burrow/ui menu). Components offer
 their actions while on screen with `usePageAction(id, run)` (`commands/pageActions.ts`), and their own menus
 to the palette with `usePaletteMenu(id, menu)` (`palette/menus.ts`). Settings → Shortcuts
-lists and rebinds the page's keys: a key another command holds is taken only after a Reassign sheet, a menu key
-is refused, and Reset shows only while a key differs from its default
-([ADR 0072](adr/0072-a-taken-key-is-reassigned-after-asking.md)); the menu shows the default keys. There are no
+lists and rebinds the page's keys: a key another command holds is taken only after a Reassign sheet, a key of a
+command only the menu has is refused, and Reset shows only while a key differs from its default
+([ADR 0072](adr/0072-a-taken-key-is-reassigned-after-asking.md)); the menu shows the key the owner
+chose for a page command, and none for one they cleared. There are no
 global shortcuts. A key pressed while an input method composes text (Japanese, Chinese, accents) belongs to the
 input method: the window's keys and every field's Return ignore it (`isComposing`). Keys are stored as
 `Mod+Ctrl+Alt+Shift+Key` and shown as macOS writes them, modifiers in the order ⌃⌥⇧⌘ (⇧⌘K, ⌥↩, ⌘Space):

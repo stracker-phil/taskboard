@@ -205,7 +205,8 @@ src-tauri/
   src/nav/                   where the main window is (level and view, its tabs, Back and Forward, nav.json); previous/next Space
   src/<feature>/             one folder per feature: types, pure logic, commands.rs, tests
   src/window/ menu/          the main and Settings windows (window/mod.rs on Burrow's `MainWindow`; window/settings.rs: Burrow's `settings_window`), the
-                             native app menu on Burrow's `menu` (menu/items.rs: `menus`, the table for the
+                             native app menu on Burrow's `menu` (menu/keys.rs: the owner's keys on its items;
+                             menu/items.rs: `menus`, the table for the
                              current place; bar.rs: plan and show through `MenuBar`; place.rs: the place it reads;
                              palette.rs: the plan's items for the palette; shortcuts.rs: its keys for Settings →
                              Shortcuts and resting them while a key is recorded)

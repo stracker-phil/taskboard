@@ -71,7 +71,7 @@ the slug; they state the decision as it holds for Taskboard. The numbers in this
 | [0069](0069-changes-by-automations-can-be-ignored.md) | Changes by automations can be ignored | Accepted (2026-11-12) |
 | [0070](0070-daybook-reaches-taskboard-through-its-cli-and-links.md) | Daybook reaches Taskboard through its CLI and links | Accepted (2026-11-12) |
 | [0071](0071-the-settings-search-finds-every-row.md) | The Settings search finds every row | Accepted (2026-11-12) |
-| [0072](0072-a-taken-key-is-reassigned-after-asking.md) | A taken key is reassigned after asking; the menu's keys stay fixed for now | Accepted (2026-11-12) |
+| [0072](0072-a-taken-key-is-reassigned-after-asking.md) | A taken key is reassigned after asking; the menu shows the owner's keys | Accepted (2026-11-12) |
 | [0073](0073-the-accent-follows-the-family-system-or-nine-hues.md) | Appearance is Automatic, Light or Dark, one palette each, with an accent: System or nine hues | Accepted (2026-11-12), updated (2026-12-03) |
 | [0074](0074-the-owners-days-come-from-rust.md) | The owner's days come from Rust; the page formats with Intl | Accepted (2026-11-12) |
 | [0076](0076-issue-links-always-relate.md) | Issue links always “relate”; keys in comments become links | Accepted (2026-11-18) |

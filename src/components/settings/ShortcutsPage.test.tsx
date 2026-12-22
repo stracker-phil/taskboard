@@ -30,7 +30,7 @@ const menuKeys: MenuShortcut[] = [
   menuShortcut("File", "Refresh", "sync:refresh", "Mod+R"),
   menuShortcut("Taskboard (Debug)", "Quit Taskboard", "app:quit", "Mod+Q"),
   menuShortcut("View", "Toggle Sidebar", "view:toggleSidebar", "Mod+\\"),
-  menuShortcut("Go", "Command Palette…", "page:palette.open", "Mod+K"),
+  menuShortcut("Go", "Search…", "page:search.open", "Mod+K"),
 ];
 
 const commands = [
@@ -136,7 +136,7 @@ describe("ShortcutsPage", () => {
     });
 
     it.each([
-      ["a page item", "Command Palette…"],
+      ["a page item", "Search…"],
       ["a bus command a page command runs", "Toggle Sidebar"],
     ])("leaves out %s", async (_kind, title) => {
       await renderPage();
@@ -285,7 +285,7 @@ describe("ShortcutsPage", () => {
   });
 
   describe("taking a key that belongs to the menu", () => {
-    it("refuses on the row and saves nothing", async () => {
+    it("refuses a key of a command only the menu has, on the row, and saves nothing", async () => {
       await renderPage();
 
       await record("Copy Link", "{Meta>}r{/Meta}");
@@ -295,13 +295,35 @@ describe("ShortcutsPage", () => {
       expect(mocked.keybindingEdit).not.toHaveBeenCalled();
     });
 
-    it("does not refuse a key that only a page item of the menu holds", async () => {
+    it.each([
+      ["a page item", "{Meta>}k{/Meta}", "Mod+K", "⌘K is used by “Open Search”", "search.open"],
+      ["a bus twin's item", "{Meta>}\\{/Meta}", "Mod+\\", "⌘\\ is used by “Toggle sidebar”", "sidebar.toggle"],
+    ])("asks to reassign a key that %s shares with its page command", async (_kind, keys, binding, question, holder) => {
       await renderPage();
 
-      await record("Copy Link", "{Meta>}k{/Meta}");
+      await record("Copy Link", keys);
+      const sheet = await screen.findByRole("alertdialog");
+      expect(sheet).toHaveTextContent(question);
+      await userEvent.click(within(sheet).getByRole("button", { name: "Reassign" }));
 
-      expect(await screen.findByRole("alertdialog")).toHaveTextContent("⌘K is used by “Open Search”");
-      expect(screen.queryByText(/belongs to Command Palette/)).not.toBeInTheDocument();
+      expect(mocked.keybindingEdit).toHaveBeenCalledWith({ action: "set", command: "issue.copy", binding, takenFrom: [holder] });
+      expect(screen.queryByText(/in the menu\./)).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ["a page item", "search.open", "Copy Link", "issue.copy", "{Meta>}k{/Meta}", "Mod+K"],
+      ["a bus twin's item", "sidebar.toggle", "Copy Link", "issue.copy", "{Meta>}\\{/Meta}", "Mod+\\"],
+      ["a bus twin's item", "sidebar.toggle", "Next Issue", "issue.next", "{Meta>}\\{/Meta}", "Mod+\\"],
+    ])("saves the old key %s still shows once %s was rebound, recorded on %s", async (_kind, rebound, title, id, keys, binding) => {
+      mocked.getKeybindings.mockResolvedValue({ [rebound]: "Mod+J" });
+      await renderPage();
+      await screen.findByText("⌘J");
+
+      await record(title, keys);
+
+      expect(mocked.keybindingEdit).toHaveBeenCalledWith({ action: "set", command: id, binding, takenFrom: [] });
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      expect(screen.queryByText(/in the menu\./)).not.toBeInTheDocument();
     });
 
     it("lets a command take back its own default that the menu holds too", async () => {

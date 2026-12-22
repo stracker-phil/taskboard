@@ -39,7 +39,7 @@ export const INVALIDATIONS: { [E in EventName]?: Invalidation<E> } = {
   // A mode changes every view's rows and the sidebar's counts.
   modes_changed: [MODES_KEY, VIEW_ROWS_KEY, MATCH_COUNT_KEY, SIDEBAR_KEY],
   sync_state: [SYNC_KEY],
-  keybindings_changed: [SETTINGS_KEYS.keybindings],
+  keybindings_changed: [SETTINGS_KEYS.keybindings, SETTINGS_KEYS.menuKeys],
 };
 
 /** Subscribes to every event of `INVALIDATIONS` while mounted and reads what went stale while the window was

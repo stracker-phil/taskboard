@@ -22,6 +22,7 @@ import { useModes } from "./modes";
 import { useLocalDays } from "./localDays";
 import { createQueryClient } from "./queryClient";
 import { useIssue, useIssueActivity } from "./issues";
+import { useMenuKeys } from "./settings";
 import { useNav, useSpaces } from "./sidebar";
 import { useEvents } from "./useEvents";
 import { MATCH_COUNT_KEY, useFilterOptions, useStatusStyles, useViewRows } from "./views";
@@ -107,6 +108,28 @@ describe("useEvents", () => {
     );
 
     await waitFor(() => expect(screen.getByLabelText("Email")).toHaveValue("sam.lee@example.com"));
+  });
+
+  it("refetches the menu's keys when keybindings_changed arrives", async () => {
+    function MenuKeysHarness() {
+      useEvents();
+      const { data: menuKeys } = useMenuKeys();
+      return <p>Menu: {menuKeys?.map((k) => `${k.label} ${k.key}`).join(", ") ?? "loading"}</p>;
+    }
+    const sidebarKey = { menu: "View", label: "Toggle Sidebar", command: "view:toggleSidebar", defaultKey: "Mod+\\", key: "Mod+\\" };
+    mocked.menuKeys.mockResolvedValue([sidebarKey]);
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MenuKeysHarness />
+      </QueryClientProvider>,
+    );
+    await screen.findByText("Menu: Toggle Sidebar Mod+\\");
+    await waitFor(() => expect(mocked.listen).toHaveBeenCalledWith("keybindings_changed", expect.any(Function)));
+    mocked.menuKeys.mockResolvedValue([{ ...sidebarKey, key: "Mod+J" }]);
+
+    act(() => emitEvent(api, "keybindings_changed", { "sidebar.toggle": "Mod+J" }));
+
+    expect(await screen.findByText("Menu: Toggle Sidebar Mod+J")).toBeInTheDocument();
   });
 
   describe("view rows and status styles", () => {

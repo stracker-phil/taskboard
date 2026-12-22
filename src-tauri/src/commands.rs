@@ -139,6 +139,7 @@ pub async fn keybinding_edit(
     edit: KeyEdit,
 ) -> AppResult<Keybindings> {
     let saved = state.keybindings.edit(edit).await?;
+    crate::menu::refresh(&app);
     if let Err(e) = app.emit(KEYBINDINGS_CHANGED_EVENT, &saved) {
         log::warn!("Couldn't announce the saved shortcuts: {e}");
     }

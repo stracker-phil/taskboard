@@ -60,13 +60,11 @@ export function shortcutRows(commands: readonly PageCommand[], menuKeys: readonl
   return shortcutGroups(commands, {}, menuKeys).flatMap((group) => group.rows.map((row) => ({ id: row.id, title: row.title })));
 }
 
-/** A menu item holds the key, unless it is the command's own default (the sidebar key is the menu's too). Bus twins
- *  count: their menu item keeps its key when the page command is rebound. `page:` items don't, as the page's
- *  holders already cover their commands. */
-function menuRefusal(menuKeys: readonly MenuShortcut[], item: ShortcutItem, binding: string): string | undefined {
+/** A command only the menu has holds the key, and its keys are fixed. The other items follow their page command,
+ *  whose key the page's holders cover. */
+function menuRefusal(menuKeys: readonly MenuShortcut[], binding: string): string | undefined {
   const label = chordLabel(binding);
-  if (label === chordLabel(item.defaultBinding)) return undefined;
-  const menuKey = menuKeys.find((key) => !key.command.startsWith("page:") && chordLabel(key.key) === label);
+  const menuKey = menuKeys.find((key) => ownKey(key) && chordLabel(key.key) === label);
   return menuKey && `${label} belongs to ${menuKey.label} in the menu.`;
 }
 
@@ -102,7 +100,7 @@ export function ShortcutsPage() {
       <BurrowShortcutsPage
         groups={shortcutGroups(commands, bindings, menuKeys)}
         holders={(item, binding) => bindingHolders(item.id, binding, bindings)}
-        refuse={(item, binding) => menuRefusal(menuKeys, item, binding)}
+        refuse={(_, binding) => menuRefusal(menuKeys, binding)}
         onChange={save}
         onRecordingChange={(recording) => void attempt(api.pauseMenuKeys(recording), "Could not rest the menu's shortcuts")}
       />

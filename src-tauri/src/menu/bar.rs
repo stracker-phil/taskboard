@@ -4,18 +4,21 @@ use burrow_tauri::menu::{MenuBar, Plan};
 use tauri::{AppHandle, Manager, WindowEvent};
 
 use super::items::menus;
+use super::keys::menu_overrides;
 use super::place::{self, Place};
 use crate::bus::{self, Bus};
+use crate::state::AppState;
 
-/// The plan for `place`. Menu keys are fixed: page command ids differ from the menu's `page:` ids, so the
-/// owner's bindings don't reach the menu.
+/// The plan for `place`, with the owner's keys.
 pub(super) fn plan_for(app: &AppHandle, bar: &MenuBar, place: &Place) -> Plan {
     bar.plan(&menus(place), &app.state::<Bus>().available(app))
 }
 
 /// Puts the menu bar up before there is a place; called once from `setup`, on the main thread.
 pub fn show_first(app: &AppHandle) {
-    let bar = MenuBar::new();
+    let handle = app.clone();
+    let bar = MenuBar::new()
+        .with_keys(move || menu_overrides(handle.state::<AppState>().keybindings.get()));
     let turn = bar.begin();
     bar.show(app, turn, plan_for(app, &bar, &Place::default()));
     app.manage(bar);
