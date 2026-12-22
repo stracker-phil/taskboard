@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { rememberedAppearance } from "@burrow/ui";
 
 vi.mock("./api", async (orig) => ({ ...(await orig<object>()), api: (await import("./test/apiMock")).createApiMock() }));
 
@@ -113,6 +114,22 @@ describe("App", () => {
 
       await waitFor(() => expect(mocked.navCurrent).toHaveBeenCalled());
       await waitFor(() => expect(document.documentElement).toHaveAttribute("data-accent", "purple"));
+    });
+
+    it("remembers the app's accent for the next window while showing a Space's own, also after the setting changes", async () => {
+      localStorage.clear();
+      mocked.getSettings.mockResolvedValue(settings({ accent: "purple" }));
+      showSpace("teal");
+      await renderApp();
+      await waitFor(() => expect(document.documentElement).toHaveAttribute("data-accent", "teal"));
+      expect(rememberedAppearance()?.accent).toBe("purple");
+
+      await waitFor(() => expect(mocked.listen).toHaveBeenCalledWith("settings_changed", expect.any(Function)));
+      mocked.getSettings.mockResolvedValue(settings({ accent: "blue" }));
+      act(() => emitEvent(api, "settings_changed", settings({ accent: "blue" })));
+
+      await waitFor(() => expect(rememberedAppearance()?.accent).toBe("blue"));
+      expect(document.documentElement).toHaveAttribute("data-accent", "teal");
     });
   });
 

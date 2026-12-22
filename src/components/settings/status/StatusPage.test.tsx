@@ -188,13 +188,13 @@ describe("StatusPage", () => {
       expect(screen.queryByRole("button", { name: "Open System Settings" })).not.toBeInTheDocument();
     });
 
-    it("shows an error toast naming the command when it fails", async () => {
+    it("shows an error toast with the reason when the command fails", async () => {
       mocked.runCommand.mockRejectedValue({ kind: "io", message: "Not allowed", code: null });
       renderPage({ groups: [{ title: "This Mac", rows: [withCommand] }] });
 
       await userEvent.click(await screen.findByRole("button", { name: "Open System Settings" }));
 
-      expect(await screen.findByText(/Could not run Open System Settings/)).toBeInTheDocument();
+      expect(await screen.findByText("Could not run the command: Not allowed")).toBeInTheDocument();
     });
 
     it.each([

@@ -1,6 +1,6 @@
 /** The Settings pages in list order and the rows the search finds on them; ids are what `open_settings` names. */
 import { Activity, Bell, CircleDot, FolderKanban, Info, Keyboard, LayoutGrid, Palette, PlugZap, RefreshCw, ShieldCheck, SlidersHorizontal, TextCursorInput, Users, type LucideIcon } from "lucide-react";
-import { listPageCommands, type SettingsPage, type SettingsRow } from "@burrow/ui";
+import { listPageCommands, settingsIndexRows, type SettingsPage, type SettingsRow } from "@burrow/ui";
 import type { MenuShortcut } from "../../api";
 import { AppearancePage } from "./AppearancePage";
 import { AboutPage } from "./AboutPage";
@@ -137,11 +137,7 @@ export const settingsPages = (menuKeys: readonly MenuShortcut[]): readonly Setti
     group: "System",
     title: "About",
     icon: pageIcon(Info),
-    rows: [
-      { id: "about-version", title: "Version" },
-      { id: "about-data", title: "Data", keywords: ["data folder"] },
-      { id: "about-logs", title: "Logs", keywords: ["log folder", "bug report"] },
-    ],
+    rows: settingsIndexRows().about,
     component: AboutPage,
   },
 ];

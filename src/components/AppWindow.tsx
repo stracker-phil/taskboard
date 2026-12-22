@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import { ErrorBoundary as BurrowErrorBoundary } from "@burrow/ui";
+import { WindowRoot } from "@burrow/ui";
 import { api } from "../api";
+import { reportUncaught } from "../state/requests";
 
 /** A component in React's stack with its script position: `Board@tauri://localhost/index.js:1:20` in WebKit,
  *  `    at Board (…/index.js:1:20)` in the tests. */
@@ -14,11 +15,11 @@ function logCrash(report: string) {
 
 const openLog = () => void api.openLogFolder().catch(() => {});
 
-/** Burrow's crash screen; the crash goes to the log, which its button opens. */
-export function ErrorBoundary({ children }: { children: ReactNode }) {
+/** Burrow's `WindowRoot` around a window's page, reporting errors and crashes the way Taskboard does. */
+export function AppWindow({ children }: { children: ReactNode }) {
   return (
-    <BurrowErrorBoundary onCrash={logCrash} onOpenLog={openLog}>
+    <WindowRoot onError={reportUncaught} onCommandError={reportUncaught} onCrash={logCrash} onOpenLog={openLog}>
       {children}
-    </BurrowErrorBoundary>
+    </WindowRoot>
   );
 }

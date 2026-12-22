@@ -1,8 +1,9 @@
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useCommandKeys } from "./commands";
 import { useMenuKeysInTooltips } from "./commands/useMenuKeysInTooltips";
-import { ConfirmHost, MenuHost, TooltipHost, trackWindowFocus, useAppearance, useRecordedOverlays, useWindowErrors, Toasts } from "@burrow/ui";
+import { AppWindow } from "./components/AppWindow";
+import { rememberAppearance, useAppearance } from "@burrow/ui";
 import { queryClient } from "./queries/queryClient";
 import { useSettings } from "./queries/settings";
 import { useShownSpaceAccent } from "./shell/useShownSpaceAccent";
@@ -12,14 +13,15 @@ import { usePinExpiry } from "./queries/pins";
 import { useEvents } from "./queries/useEvents";
 import { MainBody } from "./shell/MainBody";
 import { Window } from "./shell/Window";
-import { reportUncaught } from "./state/requests";
 import { useAppEvents } from "./state/useAppEvents";
 import { useStore } from "./state/store";
 
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <MainWindow />
+      <AppWindow>
+        <MainWindow />
+      </AppWindow>
     </QueryClientProvider>
   );
 }
@@ -33,9 +35,10 @@ function MainWindow() {
   const { data: settings } = useSettings();
   const spaceAccent = useShownSpaceAccent();
   useAppearance(settings?.appearance, spaceAccent ?? settings?.accent);
-  useWindowErrors(reportUncaught);
-  useEffect(trackWindowFocus, []);
-  useRecordedOverlays();
+  // `useAppearance` remembers the Space's accent it shows; the next window opens in the app's own.
+  useLayoutEffect(() => {
+    if (settings) rememberAppearance(settings.appearance, settings.accent);
+  }, [settings, spaceAccent]);
   const sidebarHidden = useStore((s) => s.sidebarHidden);
   return (
     <>
@@ -44,10 +47,6 @@ function MainWindow() {
       </Window>
       <CommandPalette />
       <SpaceSheet />
-      <TooltipHost />
-      <ConfirmHost />
-      <MenuHost />
-      <Toasts />
     </>
   );
 }

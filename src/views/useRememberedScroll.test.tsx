@@ -4,10 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
+import { api } from "../api";
 import { narrowingKey } from "../state/slices/narrowing";
 import { EMPTY_PLACE } from "../state/slices/places";
 import { resetStore, useStore } from "../state/store";
+import { restoreDocumentVisibility, setDocumentVisibility } from "../test/visibility";
 import { useRememberedScroll } from "./useRememberedScroll";
+
+const mocked = vi.mocked(api, true);
 
 function Scroller({ listId, viewId }: { listId: number; viewId: number }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -35,6 +39,7 @@ beforeEach(() => {
 afterEach(async () => {
   await vi.runOnlyPendingTimersAsync();
   vi.useRealTimers();
+  restoreDocumentVisibility();
 });
 
 describe("useRememberedScroll", () => {
@@ -85,6 +90,16 @@ describe("useRememberedScroll", () => {
     await pass(0);
 
     expect(stored(OLD)).toBe(250);
+  });
+
+  it("saves a scroll made just before the window hides without waiting for a timer", async () => {
+    render(<Scroller listId={11} viewId={103} />);
+
+    scrollTo(360);
+    act(() => setDocumentVisibility("hidden"));
+    await pass(0);
+
+    expect(mocked.placeSet).toHaveBeenCalledWith(11, 103, { ...EMPTY_PLACE, scrollTop: 360 });
   });
 
   it("scrolls back to the saved position once the place has loaded", async () => {

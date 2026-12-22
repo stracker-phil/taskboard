@@ -1,7 +1,7 @@
 import { useEffect } from "react";
-import { focusSettingsSearch, installPageKeys, parseBinding, recordCommand, registerPageCommands, registerPageScope, setBindingOverrides, setPageCommandErrorHandler } from "@burrow/ui";
-import { api } from "../api";
-import { reportUncaught, runBusCommand } from "../state/requests";
+import { installPageKeys, parseBinding, recordCommand, registerPageCommands, registerPageScope, setBindingOverrides, settingsWindowCommands, useListen } from "@burrow/ui";
+import { api, type Keybindings } from "../api";
+import { runBusCommand } from "../state/requests";
 import { useStore } from "../state/store";
 import type { Command } from "./registry";
 import { ISSUE_KEY_COMMANDS } from "./issueKeys";
@@ -54,8 +54,7 @@ const APP_COMMANDS: Command[] = [
   ...ISSUE_KEY_COMMANDS,
   ...ACTIVITY_KEY_COMMANDS,
   ...INBOX_KEY_COMMANDS,
-  { id: "settings.close", title: "Close Settings", scope: "settings", defaultBinding: "Escape", skipInText: true, run: () => runBusCommand("window:close", "Could not close the window") },
-  { id: "settings.search", title: "Search Settings", scope: "settings", defaultBinding: "Mod+F", run: () => void focusSettingsSearch() },
+  ...settingsWindowCommands({ close: () => runBusCommand("window:close", "Could not close the window") }).map((command) => ({ ...command, scope: "settings" })),
 ];
 
 /** A ⌘, ⌃ or ⌥ key also works above a sheet or popover; a bare key never changes what is behind one, and Escape
@@ -81,18 +80,14 @@ export function installCommands(windowName: WindowName) {
   registerPageCommands(APP_COMMANDS.map(withOverlayRule).map(recorded));
 }
 
+const onKeybindingsChanged = (handler: (bindings: Keybindings) => void) => api.listen("keybindings_changed", handler);
+
 /** Routes the window's keys to the commands while mounted, with the user's overrides from Rust (`get_keybindings`,
  *  then `keybindings_changed`). */
 export function useCommandKeys() {
+  useListen(onKeybindingsChanged, setBindingOverrides);
   useEffect(() => {
-    setPageCommandErrorHandler(reportUncaught);
     void api.getKeybindings().then(setBindingOverrides, () => {});
-    const unlisten = api.listen("keybindings_changed", setBindingOverrides);
-    const uninstall = installPageKeys();
-    return () => {
-      void unlisten.then((fn) => fn()).catch(() => {});
-      uninstall();
-      setPageCommandErrorHandler(null);
-    };
+    return installPageKeys();
   }, []);
 }

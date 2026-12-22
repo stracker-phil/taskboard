@@ -10,6 +10,7 @@ written to disk: not to SQLite, JSON files, logs, exports or caches.
 - **Logs** name issues by key or id only, and errors by kind; never a title, comment or name.
 - **The usage log** (owner, 2026-12-15; ADR 0078) records command ids, page kinds, window and overlay kinds and
   error kinds; never an issue key, a list, or anything typed.
+- **The look** (`localStorage`, `burrow.appearance`): the scheme and accent last shown, so a new window opens in them.
 - **Exceptions (owner, 2026-11-12):**
   - The record of changes sent to Jira (`writes::sent`) keeps a change's kind; for a value picked from a list
     (status, priority, assignee) the value itself; for typed text (a title, a comment, a web link) only its length

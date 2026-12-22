@@ -1,85 +1,43 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
+import { SettingsWindow, useAppearance, useSettingsRoute } from "@burrow/ui";
 import { api } from "../../api";
 import { useCommandKeys } from "../../commands";
-import { SETTINGS_PAGES, settingsPages } from "../../components/settings/pages";
-import {
-  ConfirmHost,
-  MenuHost,
-  resolveSettingsTarget,
-  type SettingsReveal,
-  SettingsWindow,
-  Toasts,
-  TooltipHost,
-  trackWindowFocus,
-  useAppearance,
-  useRecordedOverlays,
-  useRecordedView,
-  useWindowErrors,
-} from "@burrow/ui";
+import { AppWindow } from "../../components/AppWindow";
+import { settingsPages } from "../../components/settings/pages";
 import { queryClient as defaultClient } from "../../queries/queryClient";
 import { useMenuKeys, useSettings } from "../../queries/settings";
 import { useEvents } from "../../queries/useEvents";
-import { reportUncaught } from "../../state/requests";
 
-/** What the window shows: a page id or `<page>/<detail>`, and the row to reveal there (a new object per ask). */
-interface Shown {
-  page: string;
-  reveal?: SettingsReveal;
-}
+/** `space:<projectId>`, from links made before detail pages, is the Space's detail page. */
+const currentAddress = (id: string) => (id.startsWith("space:") ? `spaces/${id.slice("space:".length)}` : id);
 
-/** The page, detail or row an id names; `space:<projectId>` (links made before detail pages) is the Space's
- *  detail page. */
-function shownFor(id: string | undefined): Shown {
-  const address = id?.startsWith("space:") ? `spaces/${id.slice("space:".length)}` : id;
-  const target = resolveSettingsTarget(SETTINGS_PAGES, address);
-  return { page: target?.page ?? "", reveal: target?.row ? { row: target.row } : undefined };
-}
+const listenForOpen = (open: (id: string) => void) => api.listen("open_settings", (id) => open(currentAddress(id)));
 
-/** The page or row Rust opened the window at (`?page=`); later ones arrive as `open_settings`. */
-const initialShown = () => shownFor(new URLSearchParams(window.location.search).get("page") ?? undefined);
-
-/** Shows the pages and rows Rust asks for. */
-function useOpenSettingsEvents(open: (id: string) => void) {
-  useEffect(() => {
-    const unlisten = api.listen("open_settings", open);
-    return () => void unlisten.then((fn) => fn()).catch(() => {});
-  }, [open]);
+/** The page or row Rust opened the window at. */
+function openedAt(): string | undefined {
+  const page = new URLSearchParams(window.location.search).get("page");
+  return page ? currentAddress(page) : undefined;
 }
 
 function SettingsRoot() {
-  const [shown, setShown] = useState(initialShown);
   const { data: menuKeys } = useMenuKeys();
   const pages = useMemo(() => settingsPages(menuKeys ?? []), [menuKeys]);
-  const openId = useCallback((id: string) => setShown(shownFor(id)), []);
-  const openPage = useCallback((page: string) => setShown({ page }), []);
-  useOpenSettingsEvents(openId);
+  const { page, onPageChange, reveal } = useSettingsRoute(pages, { initial: openedAt(), listen: listenForOpen });
   useCommandKeys();
   useEvents();
   const { data: settings } = useSettings();
   useAppearance(settings?.appearance, settings?.accent);
-  useWindowErrors(reportUncaught);
-  useEffect(trackWindowFocus, []);
-  // The page only: a detail page's part is an id.
-  useRecordedView(shown.page && `settings/${shown.page.split("/")[0]}`);
-  useRecordedOverlays();
-
-  return (
-    <>
-      <SettingsWindow pages={pages} page={shown.page} onPageChange={openPage} reveal={shown.reveal} />
-      <Toasts />
-      <TooltipHost />
-      <MenuHost />
-      <ConfirmHost />
-    </>
-  );
+  return <SettingsWindow pages={pages} page={page} onPageChange={onPageChange} reveal={reveal} />;
 }
 
 /** The Settings window's page; tests pass a fresh query client. */
 export function SettingsApp({ client = defaultClient }: { client?: QueryClient }) {
   return (
     <QueryClientProvider client={client}>
-      <SettingsRoot />
+      <AppWindow>
+        <SettingsRoot />
+      </AppWindow>
     </QueryClientProvider>
   );
 }

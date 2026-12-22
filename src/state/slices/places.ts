@@ -1,3 +1,4 @@
+import { createAutosave, type StandingAutosave } from "@burrow/ui";
 import { api, type ViewPlace } from "../../api";
 import { fail } from "../requests";
 import type { Slice } from "../store";
@@ -17,21 +18,20 @@ export const EMPTY_PLACE: ViewPlace = { scrollTop: 0, toggled: {}, collapsedPare
 const SAVE_DELAY_MS = 300;
 /** Steady changes (a long scroll) still save this often. */
 const SAVE_MAX_WAIT_MS = 2000;
-type Timer = ReturnType<typeof setTimeout>;
-const pending = new Map<string, { pause: Timer; deadline: Timer }>();
 
-/** Saves a moment after the last call; a deadline set by the first unsaved call keeps running. */
-function scheduleSave(key: string, save: () => void) {
-  const run = () => {
-    const timers = pending.get(key);
-    clearTimeout(timers?.pause);
-    clearTimeout(timers?.deadline);
-    pending.delete(key);
-    save();
-  };
-  const timers = pending.get(key);
-  clearTimeout(timers?.pause);
-  pending.set(key, { pause: setTimeout(run, SAVE_DELAY_MS), deadline: timers?.deadline ?? setTimeout(run, SAVE_MAX_WAIT_MS) });
+const saves = new Map<string, StandingAutosave<ViewPlace>>();
+
+function autosaveFor(key: string, listId: number, viewId: number): StandingAutosave<ViewPlace> {
+  const known = saves.get(key);
+  if (known) return known;
+  const autosave = createAutosave<ViewPlace>({
+    delayMs: SAVE_DELAY_MS,
+    maxWaitMs: SAVE_MAX_WAIT_MS,
+    save: (place) => api.placeSet(listId, viewId, place),
+    onError: (e) => fail(e, "Could not remember where you were"),
+  });
+  saves.set(key, autosave);
+  return autosave;
 }
 
 export const placesSlice: Slice<PlacesSlice> = {
@@ -51,11 +51,12 @@ export const placesSlice: Slice<PlacesSlice> = {
     },
     updatePlace(listId, viewId, patch) {
       const key = narrowingKey(listId, viewId);
-      set((s) => ({ places: { ...s.places, [key]: { ...(s.places[key] ?? EMPTY_PLACE), ...patch } } }));
-      scheduleSave(key, () => {
-        const place = get().places[key];
-        if (place) void api.placeSet(listId, viewId, place).catch((e: unknown) => fail(e, "Could not remember where you were"));
-      });
+      const place = { ...(get().places[key] ?? EMPTY_PLACE), ...patch };
+      set((s) => ({ places: { ...s.places, [key]: place } }));
+      const autosave = autosaveFor(key, listId, viewId);
+      autosave.change(place);
+      // The last scroll arrives here after the window hid, when the autosave has already saved.
+      if (document.visibilityState === "hidden") void autosave.flush();
     },
   }),
 };

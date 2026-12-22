@@ -237,9 +237,9 @@ src/
                              menus' and the page's commands, the rows and their keys)
   commands/                  in-window keys (the scopes and commands on @burrow/ui's page commands and keys)
   components/ (issue/: rings, pills, chips, avatars; look/: tiles and the look editor)
-                             ErrorBoundary.tsx: a thin wrapper of @burrow/ui's (sheets, popovers, tooltips, toasts,
-                             confirmations, menus, pop-up buttons, segmented controls and the appearance (`useAppearance`) come
-                             from @burrow/ui directly)
+                             AppWindow.tsx: @burrow/ui's `WindowRoot` with Taskboard's error reports, around both
+                             windows; sheets, popovers, tooltips, toasts, confirmations, menus, pop-up buttons,
+                             segmented controls and the appearance (`useAppearance`) come from @burrow/ui directly
   components/settings/       the Settings pages on @burrow/ui's Settings kit (`SettingsWindow`, blocks, commit fields,
                              `ShortcutsPage`, `AboutPage`, `DiagnosticsGroups`); pages.tsx the page list (`settingsPages`)
   windows/<name>/ lib/ styles/ test/

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MenuHost, Modal, openMenu, registerPageCommands, runPageCommand, setUsageRecorder, shownToasts, useOverlay } from "@burrow/ui";
+import { MenuHost, Modal, openMenu, runPageCommand, setUsageRecorder, useOverlay } from "@burrow/ui";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -267,30 +267,6 @@ describe("Escape in a text field", () => {
 
     expect(unhandled).toBe(true);
     expect(handlers.closePeek).not.toHaveBeenCalled();
-  });
-});
-
-describe("a command that fails", () => {
-  const boom = (run: () => void | Promise<void>) => registerPageCommands([{ id: "test.boom", title: "Boom", scope: "main", defaultBinding: "F9", run }]);
-
-  it("shows the error of a command that throws as a toast", async () => {
-    boom(() => {
-      throw new Error("Disk full");
-    });
-    await renderKeys();
-
-    fireEvent.keyDown(document.body, { key: "F9" });
-
-    expect(shownToasts()).toMatchObject([{ kind: "error", message: "Disk full" }]);
-  });
-
-  it("shows the error of a command whose promise is rejected as a toast", async () => {
-    boom(() => Promise.reject(new Error("Network down")));
-    await renderKeys();
-
-    fireEvent.keyDown(document.body, { key: "F9" });
-
-    await waitFor(() => expect(shownToasts()).toMatchObject([{ kind: "error", message: "Network down" }]));
   });
 });
 

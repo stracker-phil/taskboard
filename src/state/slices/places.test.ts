@@ -4,6 +4,7 @@ import { shownToasts } from "@burrow/ui";
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, type ViewPlace } from "../../api";
+import { restoreDocumentVisibility, setDocumentVisibility } from "../../test/visibility";
 import { resetStore, useStore } from "../store";
 import { EMPTY_PLACE } from "./places";
 
@@ -23,6 +24,7 @@ beforeEach(() => {
 afterEach(async () => {
   await vi.runOnlyPendingTimersAsync();
   vi.useRealTimers();
+  restoreDocumentVisibility();
 });
 
 describe("loadPlace", () => {
@@ -175,6 +177,24 @@ describe("updatePlace", () => {
 
     expect(mocked.placeSet).toHaveBeenCalledWith(11, 101, { ...EMPTY_PLACE, scrollTop: 10 });
     expect(mocked.placeSet).toHaveBeenCalledWith(11, 102, { ...EMPTY_PLACE, scrollTop: 20 });
+  });
+
+  it("saves a waiting place at once when the window hides", async () => {
+    useStore.getState().updatePlace(11, 103, { scrollTop: 30 });
+
+    setDocumentVisibility("hidden");
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(mocked.placeSet).toHaveBeenCalledWith(11, 103, { ...EMPTY_PLACE, scrollTop: 30 });
+  });
+
+  it("saves a change made while the window is hidden at once", async () => {
+    setDocumentVisibility("hidden");
+
+    useStore.getState().updatePlace(11, 104, { scrollTop: 40 });
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(mocked.placeSet).toHaveBeenCalledWith(11, 104, { ...EMPTY_PLACE, scrollTop: 40 });
   });
 
   it("shows a toast when the save fails", async () => {

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { DiagnosticsGroups, type DiagnosticGroup } from "@burrow/ui";
+import { DiagnosticsGroups, statusDiagnostics, type DiagnosticGroup } from "@burrow/ui";
 import { api, type Diagnostics } from "../../../api";
 import { SYNC_KEY } from "../../../queries/sync";
 import { attempt } from "../../../state/requests";
@@ -15,27 +15,13 @@ export const STATUS_GROUPS = [
   { id: "status-sent", title: "Changes Sent to Jira" },
 ];
 
-/** Rust's report as Status groups, a row's bus command as the button after its value. */
+/** Rust's report as Status groups, each under its search anchor. */
 function groupsOf(data: Diagnostics, onRan: () => void): DiagnosticGroup[] {
-  const run = async (command: string, label: string) => {
-    await attempt(api.runCommand(command), `Could not run ${label}`);
+  const run = async (command: string) => {
+    await attempt(api.runCommand(command), "Could not run the command");
     onRan();
   };
-  return data.groups.map((group) => ({
-    title: group.title,
-    anchor: STATUS_GROUPS.find((known) => known.title === group.title)?.id,
-    rows: group.rows.map(({ label, value, tone, copyText, command, commandLabel }) => ({
-      label,
-      value,
-      tone,
-      copyText,
-      action: command && commandLabel && (
-        <button type="button" className="btn" onClick={() => void run(command, commandLabel)}>
-          {commandLabel}
-        </button>
-      ),
-    })),
-  }));
+  return statusDiagnostics(data.groups, run).map((group) => ({ ...group, anchor: STATUS_GROUPS.find((known) => known.title === group.title)?.id }));
 }
 
 /** Settings → Status: what the connection, the sync and this Mac report, read again when the window comes back. */

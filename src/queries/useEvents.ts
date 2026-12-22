@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { api, type EventName, type EventPayloads, type IssuesChanged } from "../api";
+import { unlisten } from "@burrow/ui";
 import { catchUpOnShow, invalidate } from "@burrow/ui/query";
 import { SETTINGS_KEYS } from "./settings";
 import { NAV_KEY, SIDEBAR_KEY, VIEWS_KEY } from "./sidebar";
@@ -47,17 +48,17 @@ export const INVALIDATIONS: { [E in EventName]?: Invalidation<E> } = {
 export function useEvents() {
   const client = useQueryClient();
   useEffect(() => {
-    const unlisten = Object.entries(INVALIDATIONS).map(([event, invalidation]) =>
+    const subscriptions = Object.entries(INVALIDATIONS).map(([event, invalidation]) =>
       api.listen(event as EventName, (payload) => {
         const keys = typeof invalidation === "function" ? (invalidation as (p: unknown) => QueryKey[])(payload) : invalidation;
         invalidate(client, keys);
       }),
     );
-    unlisten.push(api.listen("nav_changed", (nav) => client.setQueryData(NAV_KEY, nav)));
+    subscriptions.push(api.listen("nav_changed", (nav) => client.setQueryData(NAV_KEY, nav)));
     const stopCatchingUp = catchUpOnShow(client);
     return () => {
       stopCatchingUp();
-      unlisten.forEach((p) => void p.then((fn) => fn()).catch(() => {}));
+      subscriptions.forEach(unlisten);
     };
   }, [client]);
 }

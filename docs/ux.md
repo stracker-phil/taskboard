@@ -656,7 +656,7 @@ view with its place intact).
 Table, `views/list/useRowsPlace.ts`; the Board keeps its current card and scrolls back to it;
 the scroll is written a moment after scrolling stops, every second while it goes on, and on leaving,
 `views/useRememberedScroll.ts`; `state/slices/places.ts`, saved by Rust in `places.json` a moment after the
-last change and every two seconds during steady changes, at most 200
+last change, every two seconds during steady changes and when the window hides, at most 200
 views), also across restarts. The Me chip is saved with the view and the text filter is never saved
 ([below](#toolbar)); while the Issue view, the preview or the Peek is open over a view, its drafts and text stay.
 The open preview is kept only across a restart and a switch between app tabs: going to another place in the
@@ -675,7 +675,7 @@ a button. Only descriptions, comment bodies, bookmark reasons and empty-state te
 Every context menu and every pop-up button (Group, "…", "+ View", the pickers in Space settings) is one in-app
 menu ([ADR 0034](adr/0034-menus-are-drawn-in-the-page.md)); only the app's menu bar is native.
 `openMenu(entries, at, label)` or, for a right-click, `openContextMenu(e, entries, label)` from @burrow/ui
-asks for it; @burrow/ui's `MenuHost`, mounted once per window (`App.tsx`, `windows/settings/SettingsApp.tsx`),
+asks for it; @burrow/ui's `MenuHost`, mounted once per window (`components/AppWindow.tsx`),
 draws it with @burrow/ui's `menu.css`.
 
 - **Look**: the popover panel (`--radius-lg`, `--border`, `--shadow-popover`, 6px padding), rising in. Rows
@@ -871,7 +871,7 @@ not, and the Summary header lines up with them; each level indents one caret's r
 ## Tokens
 
 Two palettes in `src/styles/palettes/` (`light.css`, `dark.css`), selected by `data-scheme` on `<html>`
-and the accent by `data-accent` (`@burrow/ui`'s `applyAppearance` before the first render in each window's `main.tsx`,
+and the accent by `data-accent` (`@burrow/ui`'s `applyRememberedAppearance`, the look last shown, before the first render in each window's `main.tsx`,
 then `useAppearance` in `App.tsx` and `SettingsApp.tsx`; the main window passes the shown Space's own accent over
 the app's): Settings → Appearance is Automatic (follows macOS, the default), Light or Dark (ADR 0073).
 Every palette defines the same tokens; the dark one is designed (macOS dark grays, status fills kept, tints at
@@ -943,7 +943,8 @@ titlebar row, so its bar never reaches the window buttons.
 ## Overlays inside a window
 
 Sheets, popovers, toasts and tooltips are @burrow/ui's (`Modal`, `Popover`, `Toasts`, `TooltipHost`); each window
-mounts `ConfirmHost`, `Toasts` and `TooltipHost`. A failure goes through `state/requests.ts` (`attempt`, `showError`,
+mounts their hosts through `WindowRoot` (`components/AppWindow.tsx`). It gets no `focusFallback`: with the focus on
+nothing, the issue list's keys work already. A failure goes through `state/requests.ts` (`attempt`, `showError`,
 `reportUncaught`): an error toast with the message, and only its label and kind in the log and the usage log. Toasts (`--radius`, bottom right above the status bar) dismiss themselves
 (success 2.5 s, info 4 s, errors 8 s, with an action 10 s; the time runs only while the window shows and nobody
 reads it: pointer over the stack, focus inside or Details open), repeats

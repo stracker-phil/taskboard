@@ -378,6 +378,17 @@ describe("SettingsApp", () => {
       expect(await screen.findByRole("region", { name: "Layouts" })).toBeInTheDocument();
     });
 
+    it("leaves the Space's detail page for the page the next open_settings event names", async () => {
+      window.history.replaceState({}, "", "/?page=space%3A10001");
+      await renderSettings();
+      expect(await screen.findByRole("region", { name: "Layouts" })).toBeInTheDocument();
+
+      act(() => emitEvent(api, "open_settings", "behavior"));
+
+      expect(screen.getByRole("heading", { name: "Behavior", level: 2 })).toBeInTheDocument();
+      expect(screen.queryByRole("region", { name: "Layouts" })).not.toBeInTheDocument();
+    });
+
     it("opens the tab an address names", async () => {
       window.history.replaceState({}, "", "/?page=spaces%2F10001%2Fteam");
 

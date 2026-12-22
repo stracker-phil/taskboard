@@ -1,11 +1,12 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { registerPageCommands, runPageCommand } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
 import { api } from "../api";
-import { ErrorBoundary } from "./ErrorBoundary";
+import { AppWindow } from "./AppWindow";
 
 const mocked = vi.mocked(api, true);
 
@@ -24,24 +25,24 @@ afterEach(() => {
   consoleError.mockRestore();
 });
 
-describe("ErrorBoundary", () => {
-  it("shows its children while nothing throws", () => {
+describe("AppWindow", () => {
+  it("shows its page while nothing throws", () => {
     render(
-      <ErrorBoundary>
+      <AppWindow>
         <p>All fine</p>
-      </ErrorBoundary>,
+      </AppWindow>,
     );
 
     expect(screen.getByText("All fine")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  describe("when a child throws", () => {
+  describe("when the page crashes", () => {
     function renderBroken() {
       render(
-        <ErrorBoundary>
+        <AppWindow>
           <Broken />
-        </ErrorBoundary>,
+        </AppWindow>,
       );
     }
 
@@ -68,9 +69,9 @@ describe("ErrorBoundary", () => {
       }
 
       render(
-        <ErrorBoundary>
+        <AppWindow>
           <BrokenWithDetails />
-        </ErrorBoundary>,
+        </AppWindow>,
       );
 
       expect(mocked.logError).toHaveBeenCalledWith(expect.stringContaining("BrokenWithDetails"));
@@ -83,6 +84,35 @@ describe("ErrorBoundary", () => {
       await userEvent.click(screen.getByRole("button", { name: "Open Log Folder" }));
 
       expect(mocked.openLogFolder).toHaveBeenCalled();
+    });
+  });
+
+  describe("errors outside rendering", () => {
+    it.each([
+      [
+        "throws",
+        () => {
+          throw new Error("Disk full");
+        },
+      ],
+      ["returns a rejected promise", () => Promise.reject(new Error("Disk full"))],
+    ])("shows an error toast for a page command that %s", async (_how, run) => {
+      render(<AppWindow>Page</AppWindow>);
+      registerPageCommands([{ id: "test.boom", title: "Boom", scope: "main", run }]);
+
+      act(() => void runPageCommand("test.boom"));
+
+      expect(await screen.findByText("Disk full")).toBeInTheDocument();
+    });
+
+    it("shows an error toast for a rejected promise nothing caught", async () => {
+      render(<AppWindow>Page</AppWindow>);
+
+      act(() => {
+        window.dispatchEvent(Object.assign(new Event("unhandledrejection"), { reason: { kind: "io", message: "Network down", code: null } }));
+      });
+
+      expect(await screen.findByText("Network down")).toBeInTheDocument();
     });
   });
 });

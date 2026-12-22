@@ -20,8 +20,9 @@ the current Settings page with the accent.
   window (sidebar, content, Settings). The dark one is designed for dark (macOS dark grays, readable status
   fills, low-strength tints), not inverted. Tests keep the token sets equal and check contrast in both.
 - **`settings.appearance`** is `system` (the default), `light` or `dark`, changed by `appearance_set`; Settings →
-  Appearance shows it as Automatic / Light / Dark. `@burrow/ui`'s `applyAppearance` sets `data-scheme` on
-  `<html>` before the first render, then `useAppearance` follows the setting and, on Automatic, macOS.
+  Appearance shows it as Automatic / Light / Dark. `@burrow/ui`'s `applyRememberedAppearance` sets `data-scheme` and
+  `data-accent` on `<html>` before the first render, from the look last shown (`localStorage`; the app's accent, never
+  a Space's), then `useAppearance` follows the setting and, on Automatic, macOS.
 - **`settings.accent`** is `system` (the default) or one of the family's hues: orange, gold, red, magenta, purple,
   indigo, blue, teal, graphite (`look::Accent`), changed by `accent_set`, set as `data-accent`. System is the macOS
   accent color (`AccentColor`); each palette defines every hue and the shade it uses as text.

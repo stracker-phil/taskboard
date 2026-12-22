@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { api, type LaunchEvent, type Location } from "../api";
-import { runPageCommand, runVia, useLaunchEvents, toast } from "@burrow/ui";
+import { runPageCommand, runVia, toast, useLaunchEvents, useListen } from "@burrow/ui";
 import { narrowingKey } from "./slices/narrowing";
 import { showError } from "./requests";
 import { useStore } from "./store";
@@ -32,6 +32,8 @@ async function handleLaunchEvent(event: LaunchEvent) {
   if (event.type === "search") useStore.getState().setPaletteOpen(true, event.text);
 }
 
+const onToggleSidebar = (handler: (payload: unknown) => void) => api.listen("toggle_sidebar", handler);
+const onPageCommand = (handler: (id: string) => void) => api.listen("page_command", handler);
 const onLaunchError = (e: unknown) => showError(e, "Launch request failed");
 
 /** The main window's state from Rust: loads the window layout, handles launch requests, follows
@@ -44,13 +46,7 @@ export function useAppEvents() {
     handle: handleLaunchEvent,
     onError: onLaunchError,
   });
-  useEffect(() => {
-    const { loadUiState, toggleSidebar } = useStore.getState();
-    void loadUiState();
-    const unlisten = [
-      api.listen("toggle_sidebar", toggleSidebar),
-      api.listen("page_command", (id) => void runVia(null, () => runPageCommand(id))),
-    ];
-    return () => unlisten.forEach((p) => void p.then((fn) => fn()).catch(() => {}));
-  }, []);
+  useListen(onToggleSidebar, () => useStore.getState().toggleSidebar());
+  useListen(onPageCommand, (id) => void runVia(null, () => runPageCommand(id)));
+  useEffect(() => void useStore.getState().loadUiState(), []);
 }

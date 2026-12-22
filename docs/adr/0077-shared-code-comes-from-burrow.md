@@ -13,7 +13,9 @@ Updated (2026-12-03): Burrow's errors reach `AppError` through `from_burrow_erro
 Updated (2026-12-22): Taskboard pins Burrow 0.14.0; shortcuts are saved as one edit per change;
 the launch (`cli`), the socket's error and quit (`remote`) and the error JSON (`error_json`), `PageLaunches`,
 `window::run_event`, `folders` and `Plan::commands` replaced Taskboard's own. `ui_state.json` and `places.json` don't use
-`JsonStore::coalescing`: its failed write is only logged, and Taskboard shows one.
+`JsonStore::coalescing`: its failed write is only logged, and Taskboard shows one. On the page, `WindowRoot`,
+`useSettingsRoute`, `createAutosave` and `useListen` did the same; `useElementWidth` stays, as `useElementSize` measures the
+outer width.
 
 Updated (2026-12-16): Taskboard pins Burrow 0.13.0; the settings and shortcuts stores report a moved-aside
 file through Burrow's `loaded()`.
