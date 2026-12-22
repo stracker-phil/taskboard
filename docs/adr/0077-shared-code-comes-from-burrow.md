@@ -10,7 +10,7 @@ Updated (2026-12-04): Taskboard pins Burrow 0.6.0.
 
 Updated (2026-12-03): Burrow's errors reach `AppError` through `from_burrow_errors!`.
 
-Updated (2026-12-22): Taskboard pins Burrow 0.14.0; shortcuts are saved as one edit per change;
+Updated (2026-12-22): Taskboard pins Burrow 0.14.1; shortcuts are saved as one edit per change;
 the launch (`cli`), the socket's error and quit (`remote`) and the error JSON (`error_json`), `PageLaunches`,
 `window::run_event`, `folders` and `Plan::commands` replaced Taskboard's own. `ui_state.json` and `places.json` don't use
 `JsonStore::coalescing`: its failed write is only logged, and Taskboard shows one. On the page, `WindowRoot`,
@@ -68,5 +68,5 @@ pieces.
   (ADR 0020) is about what the running app reaches, not the build.
 - `burrow-tauri` brings `tauri-plugin-autostart` into the build even while Taskboard does not register it.
 - Taskboard's look and key labels follow the family's (`⇧⌘K`, the accent menu highlight).
-- Every module Taskboard had a copy of is Burrow's now; the pin is `v0.14.0` in `package.json` and
+- Every module Taskboard had a copy of is Burrow's now; the pin is `v0.14.1` in `package.json` and
   `src-tauri/Cargo.toml`. A Burrow export Taskboard has no copy of is adopted only as a feature of its own.
