@@ -35,7 +35,7 @@ impl Handler for Answering {
     }
 
     fn malformed(&self) -> IpcError {
-        IpcError::unknown_request()
+        unknown_request()
     }
 }
 
@@ -174,10 +174,10 @@ async fn a_malformed_line_gets_the_unknown_request_error_and_reaches_no_handler(
             "id": "",
             "ok": false,
             "result": null,
-            "error": serde_json::to_value(IpcError::unknown_request()).unwrap()
+            "error": serde_json::to_value(unknown_request()).unwrap()
         })
     );
-    assert_eq!(IpcError::unknown_request().kind, ErrorKind::InvalidInput);
+    assert_eq!(unknown_request().kind, ErrorKind::InvalidInput);
 
     ask(&served.socket, IpcMessage::Hide).await.unwrap();
     assert_eq!(served.seen.recv().await, Some(IpcMessage::Hide));
@@ -200,7 +200,7 @@ async fn a_request_with_an_unknown_message_type_gets_the_unknown_request_error_u
             "id": "7",
             "ok": false,
             "result": null,
-            "error": { "kind": "invalid_input", "message": IpcError::unknown_request().message }
+            "error": { "kind": "invalid_input", "message": unknown_request().message }
         })
     );
 

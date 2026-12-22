@@ -1,11 +1,11 @@
 //! Taskboard's side of the socket's wire format (Burrow's `ipc` frames it): the messages, the error a
 //! failed request sends back, and how long either side waits.
 
-use std::fmt;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
+use crate::PRODUCT;
 use crate::error::{AppError, ErrorKind};
 use crate::views::Layout;
 
@@ -94,7 +94,6 @@ pub enum IpcMessage {
 }
 
 impl IpcMessage {
-    /// The message type for logs; never its contents (scripts).
     /// A command line request, not an activation, a launch error or a dev hook.
     pub fn is_request(&self) -> bool {
         match self {
@@ -107,6 +106,7 @@ impl IpcMessage {
         }
     }
 
+    /// The message type for logs; never its contents (scripts).
     pub fn kind(&self) -> &'static str {
         match self {
             IpcMessage::Activate { .. } => "Activate",
@@ -135,6 +135,26 @@ impl IpcMessage {
         }
     }
 }
+
+/// Why a request failed, as its sender sees it.
+pub type IpcError = burrow_core::remote::IpcError<ErrorKind>;
+
+/// The answer to a line that is no message this build knows.
+pub fn unknown_request() -> IpcError {
+    IpcError::unknown_request(ErrorKind::InvalidInput, PRODUCT)
+}
+
+impl From<AppError> for IpcError {
+    fn from(e: AppError) -> Self {
+        Self::new(e.kind(), e.to_string())
+    }
+}
+
+/// What handling a message produced: a JSON result, or an error for the sender.
+pub type HandlerResult = Result<serde_json::Value, IpcError>;
+
+/// How long either side waits for the other.
+pub const TIMEOUT: Duration = Duration::from_secs(5);
 
 #[cfg(test)]
 mod tests {
@@ -191,45 +211,3 @@ mod tests {
         }
     }
 }
-
-/// Why a request failed, as its sender sees it.
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
-pub struct IpcError {
-    pub kind: ErrorKind,
-    pub message: String,
-}
-
-impl IpcError {
-    pub fn new(kind: ErrorKind, message: impl Into<String>) -> Self {
-        Self {
-            kind,
-            message: message.into(),
-        }
-    }
-
-    /// The answer to a line that is no message this build knows.
-    pub fn unknown_request() -> Self {
-        Self::new(
-            ErrorKind::InvalidInput,
-            "The running Taskboard does not know this request; it may be older than this command",
-        )
-    }
-}
-
-impl fmt::Display for IpcError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.message)
-    }
-}
-
-impl From<AppError> for IpcError {
-    fn from(e: AppError) -> Self {
-        Self::new(e.kind(), e.to_string())
-    }
-}
-
-/// What handling a message produced: a JSON result, or an error for the sender.
-pub type HandlerResult = Result<serde_json::Value, IpcError>;
-
-/// How long either side waits for the other.
-pub const TIMEOUT: Duration = Duration::from_secs(5);

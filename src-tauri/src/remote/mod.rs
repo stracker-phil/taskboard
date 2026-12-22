@@ -7,20 +7,17 @@ mod places;
 pub(crate) use places::open_issue;
 
 use crate::usage::Via;
-use std::time::Duration;
 
+use burrow_tauri::remote::quit_after_reply;
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
 
 use crate::cli::reply::StatusReport;
 use crate::error::AppError;
-use crate::ipc::{HandlerResult, IpcError, IpcMessage};
+use crate::ipc::{HandlerResult, IpcError, IpcMessage, unknown_request};
 use crate::state::AppState;
 use crate::sync::{Job, SyncEngine, overview};
 use crate::{launch, window};
-
-/// Lets the reply to `quit` reach the sender before the app exits.
-const QUIT_DELAY: Duration = Duration::from_millis(200);
 
 fn json(value: impl Serialize) -> HandlerResult {
     serde_json::to_value(value).map_err(|e| AppError::from(e).into())
@@ -34,13 +31,6 @@ async fn status_report(app: &AppHandle) -> Result<StatusReport, AppError> {
         sync: overview(&app.state::<AppState>().db, sync).await?,
         place: places::place(app).await?,
     })
-}
-
-fn quit_after_reply(app: AppHandle) {
-    tauri::async_runtime::spawn(async move {
-        tokio::time::sleep(QUIT_DELAY).await;
-        app.exit(0);
-    });
 }
 
 /// The app's side of Burrow's socket: every message goes to `handle`.
@@ -60,7 +50,7 @@ impl burrow_core::ipc::Handler for Remote {
     }
 
     fn malformed(&self) -> IpcError {
-        IpcError::unknown_request()
+        unknown_request()
     }
 }
 

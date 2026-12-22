@@ -40,18 +40,9 @@ from: ChangeValue | null, to: ChangeValue | null,
 author: Person | null, at: string, fresh: boolean, };
 
 /**
- * The JSON shape of an `AppError`.
+ * `AppError` in the page's generated types.
  */
-export type AppError = { kind: ErrorKind, message: string, 
-/**
- * The form field the error is about (`InvalidField` only).
- */
-field?: AppErrorField, };
-
-/**
- * `message` is the error's message without the `` `path`: `` prefix.
- */
-export type AppErrorField = { path: string, message: string, };
+export type AppError = import("@burrow/ui").AppError<ErrorKind>;
 
 export type AppStatusRow = { id: string, name: string, 
 /**

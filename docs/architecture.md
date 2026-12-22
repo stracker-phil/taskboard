@@ -66,11 +66,11 @@ These rules hold everywhere in the code. Keep them when you change things.
 
 - **One instance.** The first process holds `taskboard.lock` and binds `taskboard.sock` in the config dir; a
   second `taskboard …` sends its request over the socket and exits ([ADR 0008](adr/0008-cli-asks-the-running-app.md)).
-  The mechanics are Burrow's `instance` and `ipc`: `instance.rs` `forward_or_lock` and `ask` put them in
-  Taskboard's words, `app.rs` binds with the lock before the app is built, and `remote::Remote` is the `Handler`.
+  The mechanics are Burrow's `instance` and `ipc`: Burrow's `cli` turns the parsed command line (`cli::parse`) into a start or an exit code
+  (`lib.rs` `run`), `app.rs` binds with the lock before the app is built, and `remote::Remote` is the `Handler`.
   A launch that can't take the lock at all fails instead of running beside the owner; one that finds the owner
   starting or quitting waits up to `ipc::TIMEOUT` (5 s). The socket serves at most 32 clients at once and drops
-  the rest; a line that is no known message is answered with `IpcError::unknown_request()` and logged by serde's
+  the rest; a line that is no known message is answered with `ipc::unknown_request()` and logged by serde's
   error class only, never its text.
 - **State opens once the log runs.** `app.rs` registers Burrow's `log::after_logging` right after the log
   plugin and opens `AppState` there, so a store that moves a broken file aside, or a database that fails, says
@@ -149,7 +149,7 @@ src-tauri/
                              names sidebar levels and views; remote/places lists and opens them;
                              remote/links follows a taskboard:// link that links.rs parsed)
   src/events.rs state.rs     every event name; AppState
-  src/error.rs lock.rs       AppError (+ ErrorKind); poison-tolerant lock helpers (Burrow's `lock`)
+  src/error.rs lock.rs       AppError (+ ErrorKind, sent as Burrow's `error_json`); poison-tolerant lock helpers (Burrow's `lock`)
   src/time.rs text.rs        stored timestamps (UTC text with milliseconds); HTML as plain text for search
   src/usage/                 the usage log on Burrow's `usage`: its source, switch, page command, Show Usage Log (ADR 0078)
   src/store/                 JsonFile, JsonStore and keybindings (Burrow's), settings/, ui_state, modes (app-wide

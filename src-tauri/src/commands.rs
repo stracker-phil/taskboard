@@ -199,17 +199,17 @@ pub fn open_log_folder(app: AppHandle) -> AppResult<()> {
         .map_err(|e| AppError::Io(e.to_string()))
 }
 
-/// https only, and without credentials, which the browser would send on.
+/// https only, stricter than Burrow's check, which allows http too.
 pub fn is_web_url(url: &str) -> bool {
-    url::Url::parse(url)
-        .is_ok_and(|u| u.scheme() == "https" && u.username().is_empty() && u.password().is_none())
+    burrow_core::links::is_web_url(url)
+        && url::Url::parse(url).is_ok_and(|parsed| parsed.scheme() == "https")
 }
 
 /// Opens a link in the default browser; the webview itself never navigates away.
 #[tauri::command]
 pub fn open_url(app: AppHandle, url: String) -> AppResult<()> {
     if !is_web_url(&url) {
-        return Err(AppError::InvalidInput(format!("Not a web link: {url}")));
+        return Err(AppError::InvalidInput("Not a web link".into()));
     }
     app.opener()
         .open_url(url, None::<&str>)
@@ -251,6 +251,9 @@ mod tests {
             ("", false),
             ("https://user:pw@example.com", false),
             ("https://user@example.com", false),
+            ("https:///path", false),
+            ("https://exa mple.com", false),
+            ("https://example.com/a b", false),
         ] {
             assert_eq!(is_web_url(url), allowed, "{url}");
         }

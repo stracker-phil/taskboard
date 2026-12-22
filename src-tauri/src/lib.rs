@@ -57,10 +57,11 @@ pub mod views;
 pub mod window;
 pub mod writes;
 
-use std::path::PathBuf;
+use std::path::Path;
 
-use crate::cli::{CliOutcome, CliRequest};
-use crate::ipc::IpcMessage;
+use burrow_core::cli::{Start, ask, config_dir, fail};
+
+use crate::ipc::{IpcError, IpcMessage, TIMEOUT};
 use crate::store::json_file::create_private_dir;
 
 /// The bundle identifier and config folder name; the debug build's own keeps its data apart (ADR 0011).
@@ -75,6 +76,8 @@ pub const APP_NAME: &str = if cfg!(debug_assertions) {
 } else {
     "Taskboard"
 };
+/// What the command line calls the app, in both builds.
+const PRODUCT: &str = "Taskboard";
 const SOCKET_NAME: &str = "taskboard.sock";
 /// Debug builds claim their own scheme (`tauri.debug.conf.json`), so links reach the installed app.
 pub const LINK_SCHEME: &str = if cfg!(debug_assertions) {
@@ -83,56 +86,30 @@ pub const LINK_SCHEME: &str = if cfg!(debug_assertions) {
     "taskboard"
 };
 
-/// Same directory Tauri resolves as `app_config_dir`, but available before the app starts.
-fn config_dir() -> PathBuf {
-    home_dir()
-        .join("Library/Application Support")
-        .join(IDENTIFIER)
-}
-
-fn home_dir() -> PathBuf {
-    std::env::home_dir()
-        .unwrap_or_else(|| fail("Cannot locate the home directory for Taskboard's settings"))
-}
-
-fn fail(message: &str) -> ! {
-    eprintln!("{message}");
-    std::process::exit(2);
+/// Prints the running app's answer and returns the exit code; `None` when nothing listens.
+fn ask_running(socket: &Path, message: &IpcMessage, json: bool) -> Option<i32> {
+    ask::<_, IpcError>(socket, message, json, TIMEOUT, cli::reply::render)
+        .unwrap_or_else(|e| fail(&e.sentence(PRODUCT)))
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let config_dir = config_dir();
+    let config_dir = config_dir(IDENTIFIER)
+        .unwrap_or_else(|| fail("Cannot locate the home directory for Taskboard's settings"));
     if let Err(e) = create_private_dir(&config_dir) {
         eprintln!("Cannot create {}: {e}", config_dir.display());
     }
     let socket = config_dir.join(SOCKET_NAME);
 
-    let (message, log_level, hidden) = match cli::parse(std::env::args_os()) {
-        CliOutcome::Exit { message, code } => {
-            if code == 0 {
-                print!("{message}");
-            } else {
-                eprint!("{message}");
-            }
-            std::process::exit(code);
-        }
-        CliOutcome::Run { hidden, log_level } => {
-            (IpcMessage::Activate { hidden }, log_level, hidden)
-        }
-        CliOutcome::Ask(CliRequest { message, json }) => {
-            match instance::ask(&socket, &message, json) {
-                Some(code) => std::process::exit(code),
-                None => fail("Taskboard isn't running"),
-            }
-        }
-        CliOutcome::Remote(CliRequest { message, json }) => {
-            if let Some(code) = instance::ask(&socket, &message, json) {
-                std::process::exit(code);
-            }
-            (message, None, false)
-        }
-    };
+    let Start {
+        message,
+        hidden,
+        log_level,
+    } = cli::parse(std::env::args_os()).start_or_exit(
+        PRODUCT,
+        |hidden| IpcMessage::Activate { hidden },
+        |message, json| ask_running(&socket, message, json),
+    );
 
     let log_level = log_level.unwrap_or_default();
     // Keeps what is logged before the log plugin opens the file.

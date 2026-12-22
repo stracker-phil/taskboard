@@ -79,20 +79,6 @@ fn an_unknown_log_level_is_a_usage_error() {
 }
 
 #[test]
-fn log_levels_map_to_log_filters() {
-    for (level, filter) in [
-        (LogLevel::Error, log::LevelFilter::Error),
-        (LogLevel::Warn, log::LevelFilter::Warn),
-        (LogLevel::Info, log::LevelFilter::Info),
-        (LogLevel::Debug, log::LevelFilter::Debug),
-        (LogLevel::Trace, log::LevelFilter::Trace),
-    ] {
-        assert_eq!(log::LevelFilter::from(level), filter, "{level:?}");
-    }
-    assert_eq!(LogLevel::default(), LogLevel::Info);
-}
-
-#[test]
 fn version_prints_the_name_and_version_and_exits_cleanly() {
     match parse_args(&["--version"]) {
         CliOutcome::Exit { message, code } => {

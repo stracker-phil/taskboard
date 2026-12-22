@@ -5,4 +5,4 @@ mod protocol;
 #[cfg(test)]
 mod tests;
 
-pub use protocol::{HandlerResult, IpcError, IpcMessage, TIMEOUT};
+pub use protocol::{HandlerResult, IpcError, IpcMessage, TIMEOUT, unknown_request};

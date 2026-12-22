@@ -9,33 +9,11 @@ pub mod rows;
 
 use std::ffi::OsString;
 
+pub use burrow_core::cli::LogLevel;
 use clap::{Parser, Subcommand};
 
 use crate::ipc::IpcMessage;
 use crate::views::Layout;
-
-/// The `--log-level` of the CLI; without it the app logs at `Info`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default, clap::ValueEnum)]
-pub enum LogLevel {
-    Error,
-    Warn,
-    #[default]
-    Info,
-    Debug,
-    Trace,
-}
-
-impl From<LogLevel> for log::LevelFilter {
-    fn from(level: LogLevel) -> Self {
-        match level {
-            LogLevel::Error => log::LevelFilter::Error,
-            LogLevel::Warn => log::LevelFilter::Warn,
-            LogLevel::Info => log::LevelFilter::Info,
-            LogLevel::Debug => log::LevelFilter::Debug,
-            LogLevel::Trace => log::LevelFilter::Trace,
-        }
-    }
-}
 
 const EXAMPLES: &str = "Examples:
   taskboard                          start Taskboard or bring it to the front
@@ -188,27 +166,9 @@ enum DevCommand {
     },
 }
 
-/// A message for the running app and how to print its reply.
-#[derive(Debug, PartialEq)]
-pub struct CliRequest {
-    pub message: IpcMessage,
-    pub json: bool,
-}
-
-#[derive(Debug, PartialEq)]
-pub enum CliOutcome {
-    /// Start the app, or hand the launch to the running one.
-    Run {
-        hidden: bool,
-        log_level: Option<LogLevel>,
-    },
-    /// `--help`, `--version` or a usage error: print `message` and exit with `code` (0 or 2).
-    Exit { message: String, code: i32 },
-    /// A subcommand the running app answers; it never starts the app.
-    Ask(CliRequest),
-    /// A subcommand the running app answers, or the app starts with it (`show`, `focus`, `open`, `go`).
-    Remote(CliRequest),
-}
+pub type CliRequest = burrow_core::cli::CliRequest<IpcMessage>;
+/// What the command line asks for; `show`, `focus`, `open` and `go` start the app when it isn't running.
+pub type CliOutcome = burrow_core::cli::CliOutcome<IpcMessage>;
 
 /// Parses the full argv (including the program name).
 pub fn parse<I, S>(args: I) -> CliOutcome

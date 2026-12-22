@@ -5,6 +5,7 @@ use ts_rs::TS;
 
 use burrow_core::bus::BusError;
 use burrow_core::error::ErrorClass;
+use burrow_core::error_json::{ErrorJson, FieldJson};
 use burrow_core::keybindings::KeyError;
 
 use crate::secrets::SecretError;
@@ -73,34 +74,15 @@ impl AppError {
 
 impl Serialize for AppError {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        ErrorJson {
-            kind: self.kind(),
-            message: self.to_string(),
-            field: self.field(),
-        }
-        .serialize(serializer)
+        ErrorJson::new(self.kind(), self.to_string(), self.field()).serialize(serializer)
     }
 }
 
-/// The JSON shape of an `AppError`.
-#[derive(Serialize, TS)]
+/// `AppError` in the page's generated types.
+#[derive(TS)]
 #[ts(export, export_to = "src/api/types.gen.ts", rename = "AppError")]
-struct ErrorJson<'a> {
-    kind: ErrorKind,
-    message: String,
-    /// The form field the error is about (`InvalidField` only).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    field: Option<FieldJson<'a>>,
-}
-
-/// `message` is the error's message without the `` `path`: `` prefix.
-#[derive(Serialize, TS, Debug, PartialEq, Eq)]
-#[ts(export, export_to = "src/api/types.gen.ts", rename = "AppErrorField")]
-pub struct FieldJson<'a> {
-    pub path: &'a str,
-    pub message: &'a str,
-}
+#[allow(dead_code)]
+struct AppErrorType(ErrorJson<'static, ErrorKind>);
 
 #[derive(Serialize, Deserialize, TS, Debug, Clone, Copy, PartialEq, Eq)]
 #[ts(export, export_to = "src/api/types.gen.ts")]

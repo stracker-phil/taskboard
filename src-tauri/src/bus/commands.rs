@@ -117,6 +117,17 @@ mod tests {
     }
 
     #[test]
+    fn no_command_is_registered_under_an_old_spelling_of_a_standard_id() {
+        let mut bus = registered();
+        crate::nav::commands::register(&mut bus);
+        crate::notify::commands::register(&mut bus);
+
+        for (id, _) in bus.infos() {
+            assert_eq!(burrow_core::bus::standard::renamed(id), None, "{id}");
+        }
+    }
+
+    #[test]
     fn settings_page_ids_resolve_to_the_hidden_family() {
         let bus = registered();
 

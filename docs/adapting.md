@@ -33,7 +33,7 @@ own name, identifier, data, socket and URL scheme
 | URL scheme | `taskboard://` | `taskboard-debug://` | both Tauri configs; `lib.rs` `LINK_SCHEME` (tested) |
 | Image scheme | `inline-image://` (inside the webview only) | the same | `issues::INLINE_IMAGE_SCHEME`, `app.rs`, `api.inlineImageUrl`, the CSP in `tauri.conf.json` |
 | Socket, lock | `taskboard.sock`, `taskboard.lock` in the config dir | the same in the debug config dir | `lib.rs`, `instance.rs`; `scripts/dev/js.sh` |
-| Config dir | `~/Library/Application Support/com.philippstracker.taskboard/` | `….taskboard.debug/` | `lib.rs` `config_dir()` |
+| Config dir | `~/Library/Application Support/com.philippstracker.taskboard/` | `….taskboard.debug/` | `lib.rs` `IDENTIFIER` (Burrow's `cli::config_dir`) |
 | Logs | `~/Library/Logs/com.philippstracker.taskboard/` | `….taskboard.debug/` | Tauri's `app_log_dir`; Burrow's `log::plugin` (registered first in `app.rs`) makes it 0700 and the log files 0600 before it opens them (5 MB per file, three kept) |
 | Signing certificate | `TASKBOARD_SIGN_IDENTITY`, else an `Apple Development` certificate, else `Taskboard Local Signing` | the same | `scripts/create-signing-cert.sh`, `scripts/sign-app.sh` |
 | Env vars | `TASKBOARD_SIGN_IDENTITY` | also `TASKBOARD_WINDOW_FRAME`, `TASKBOARD_BACKGROUND`, `TASKBOARD_DEV_TERMINAL` | `scripts/sign-app.sh`; `dev/mod.rs` `PREFIX` (Burrow's `dev` builds the names from it); `scripts/dev/launch.sh` |
