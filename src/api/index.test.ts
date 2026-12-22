@@ -13,7 +13,7 @@ describe("toAppError", () => {
     ["an object with an unknown kind", { kind: "mystery", message: "odd" }, "odd"],
     ["an object without a message", { kind: "io" }, "[object Object]"],
     ["null", null, "null"],
-  ])("wraps %s as an io error", (_name, input, message) => {
-    expect(toAppError(input)).toEqual({ kind: "io", message });
+  ])("wraps %s as an internal error", (_name, input, message) => {
+    expect(toAppError(input)).toEqual({ kind: "internal", message });
   });
 });

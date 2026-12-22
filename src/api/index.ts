@@ -400,4 +400,4 @@ const ERROR_KINDS: Record<ErrorKind, true> = {
   internal: true,
 };
 
-export const toAppError = createErrorReader(ERROR_KINDS, "io");
+export const toAppError = createErrorReader(ERROR_KINDS, "internal");

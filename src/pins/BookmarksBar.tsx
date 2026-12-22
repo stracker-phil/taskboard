@@ -36,6 +36,7 @@ export function BookmarksBar() {
   };
 
   const toSidebar = () => void attempt(api.modeSet("bookmarksBar", false), "Could not move the bookmarks");
+  const toSidebarEntry = (): MenuEntry => ({ text: "Show Bookmarks in Sidebar", keys: bindingOf("bookmarksBar.toggle") ?? undefined, run: toSidebar });
   const rename = (pin: PinItem, title: string | null) => void attempt(api.pinRename(pin.id, title), "Could not rename the bookmark");
   const pinEntries = (pin: PinItem): MenuEntry[] => [
     { text: "Open", run: () => open(pin) },
@@ -44,7 +45,7 @@ export function BookmarksBar() {
     ...(pin.title ? [{ text: "Use Original Name", hint: pinName({ ...pin, title: null }), run: () => rename(pin, null) }] : []),
     { text: "Remove Bookmark", run: () => void attempt(api.pinRemove(pin.id), "Could not remove the bookmark") },
     "separator",
-    { text: "Show Bookmarks in Sidebar", keys: bindingOf("bookmarksBar.toggle") ?? undefined, run: toSidebar },
+    toSidebarEntry(),
   ];
   const bookmarksPage = tree?.home.find((node) => node.kind === "pinned");
   const more = (e: MouseEvent<HTMLButtonElement>) =>
@@ -64,7 +65,7 @@ export function BookmarksBar() {
       aria-label="Bookmarks"
       data-tauri-drag-region
       onContextMenu={(e) => {
-        if (e.target === e.currentTarget) openContextMenu(e, [{ text: "Show Bookmarks in Sidebar", keys: bindingOf("bookmarksBar.toggle") ?? undefined, run: toSidebar }], "Bookmarks bar");
+        if (e.target === e.currentTarget) openContextMenu(e, [toSidebarEntry()], "Bookmarks bar");
       }}
     >
       <div ref={setRow} className="bookmarks-bar__items" data-tauri-drag-region>

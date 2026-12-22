@@ -9,7 +9,6 @@ use super::place::{self, Place};
 use crate::bus::{self, Bus};
 use crate::state::AppState;
 
-/// The plan for `place`, with the owner's keys.
 pub(super) fn plan_for(app: &AppHandle, bar: &MenuBar, place: &Place) -> Plan {
     bar.plan(&menus(place), &app.state::<Bus>().available(app))
 }

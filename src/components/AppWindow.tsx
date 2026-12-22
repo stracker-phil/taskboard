@@ -15,7 +15,6 @@ function logCrash(report: string) {
 
 const openLog = () => void api.openLogFolder().catch(() => {});
 
-/** Burrow's `WindowRoot` around a window's page, reporting errors and crashes the way Taskboard does. */
 export function AppWindow({ children }: { children: ReactNode }) {
   return (
     <WindowRoot onError={reportUncaught} onCommandError={reportUncaught} onCrash={logCrash} onOpenLog={openLog}>
