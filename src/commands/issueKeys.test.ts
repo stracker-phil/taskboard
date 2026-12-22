@@ -470,7 +470,7 @@ describe("issue keys", () => {
     });
 
     it("titles M's command as marking the issue read or unread", () => {
-      expect(getPageCommand("issue.markSeen")?.title).toBe("Mark the issue as read or unread");
+      expect(getPageCommand("issue.markSeen")?.title).toBe("Mark as Read or Unread");
     });
 
     it("ignores M without a selected row", () => {

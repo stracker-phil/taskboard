@@ -1112,7 +1112,8 @@ lists and rebinds the page's keys: a key another command holds is taken only aft
 command only the menu has is refused, and Reset shows only while a key differs from its default
 ([ADR 0072](adr/0072-a-taken-key-is-reassigned-after-asking.md)); the menu shows the key the owner
 chose for a page command, and none for one they cleared. There are no
-global shortcuts. A key pressed while an input method composes text (Japanese, Chinese, accents) belongs to the
+global shortcuts. A command that is also a menu item has the item's wording as its title, so Shortcuts, the palette and
+the menu name it alike. A key pressed while an input method composes text (Japanese, Chinese, accents) belongs to the
 input method: the window's keys and every field's Return ignore it (`isComposing`). Keys are stored as
 `Mod+Ctrl+Alt+Shift+Key` and shown as macOS writes them, modifiers in the order ⌃⌥⇧⌘ (⇧⌘K, ⌥↩, ⌘Space):
 @burrow/ui's `parseBinding`, `formatBinding`, `chordOfEvent` and `chordLabel`. `keybindings.json` holds the overrides

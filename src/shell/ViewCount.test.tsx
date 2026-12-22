@@ -41,12 +41,12 @@ describe("ViewCount", () => {
     expect(await screen.findByText("42 issues")).toBeInTheDocument();
   });
 
-  it("separates the thousands of a large total", async () => {
-    mocked.viewRows.mockResolvedValue(viewData([], [], { total: 1234 }));
+  it("separates the thousands of a large total with a comma, whatever the locale", async () => {
+    mocked.viewRows.mockResolvedValue(viewData([], [], { total: 12345 }));
 
     renderCount(101);
 
-    expect(await screen.findByText(`${new Intl.NumberFormat().format(1234)} issues`)).toBeInTheDocument();
+    expect(await screen.findByText("12,345 issues")).toBeInTheDocument();
   });
 
   it("says 'issue' for a single one", async () => {

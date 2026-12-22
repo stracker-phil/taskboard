@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { installPageKeys, parseBinding, recordCommand, registerPageCommands, registerPageScope, setBindingOverrides, settingsWindowCommands, useListen } from "@burrow/ui";
+import { installPageKeys, parseBinding, recorded, registerPageCommands, registerPageScope, setBindingOverrides, settingsWindowCommands, useListen } from "@burrow/ui";
 import { api, type Keybindings } from "../api";
 import { runBusCommand } from "../state/requests";
 import { useStore } from "../state/store";
@@ -41,10 +41,10 @@ const busCommand = (id: string, title: string, defaultBinding: string, bus: stri
 /** The windows' own keys. Settings (⌘,), Quit and Close Window are Rust commands with app menu keys only. The
  *  sidebar key is the menu item's too; the page claims it so it can be rebound, and runs the same bus command. */
 const APP_COMMANDS: Command[] = [
-  busCommand("sidebar.toggle", "Toggle sidebar", "Mod+\\", "view:toggleSidebar", "Could not toggle the sidebar"),
+  busCommand("sidebar.toggle", "Toggle Sidebar", "Mod+\\", "view:toggleSidebar", "Could not toggle the sidebar"),
   busCommand("bookmarksBar.toggle", "Show Bookmarks Bar", "Mod+Shift+B", "view:toggleBookmarksBar", "Could not move the bookmarks"),
   busCommand("space.previous", "Previous Space", "Mod+Alt+ArrowUp", "nav:previousSpace", "Could not open the Space"),
-  { id: "palette.open", title: "Command palette", scope: "main", defaultBinding: "Mod+K", run: () => useStore.getState().setPaletteOpen(true) },
+  { id: "palette.open", title: "Command Palette…", scope: "main", defaultBinding: "Mod+K", run: () => useStore.getState().setPaletteOpen(true) },
   busCommand("space.next", "Next Space", "Mod+Alt+ArrowDown", "nav:nextSpace", "Could not open the Space"),
   busCommand("list.previous", "Previous List", "Mod+Alt+[", "nav:previousList", "Could not open the list"),
   busCommand("list.next", "Next List", "Mod+Alt+]", "nav:nextList", "Could not open the list"),
@@ -63,15 +63,6 @@ function withOverlayRule(command: Command): Command {
   const chord = command.defaultBinding ? parseBinding(command.defaultBinding) : null;
   return { ...command, aboveOverlays: command.aboveOverlays ?? (!!chord && (chord.mod || chord.ctrl || chord.alt)) };
 }
-
-/** Running the command records it in the usage log, with where it came from (`runVia`). */
-const recorded = (command: Command): Command => ({
-  ...command,
-  run: () => {
-    recordCommand(command.id);
-    return command.run();
-  },
-});
 
 /** Every window registers every command, so Settings can list them; a scope keeps a key to its window. */
 export function installCommands(windowName: WindowName) {

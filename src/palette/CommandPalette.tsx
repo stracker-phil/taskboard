@@ -8,8 +8,8 @@ import { useStore } from "../state/store";
 import { useIssueActions } from "../views/list/useIssueActions";
 import { collectCommands, snapshotPage, type PaletteCommand } from "./commands";
 import { PaletteFooter, rowOf, type Item } from "./PaletteRows";
-import { parsePrefix, PREFIXES, SCOPES, type Prefix } from "./prefixes";
-import { Palette, ranked, runVia, type PaletteRow, type PaletteRunEvent } from "@burrow/ui";
+import { PREFIXES, SCOPES, type Prefix } from "./prefixes";
+import { Palette, parsePrefix, plural, ranked, runVia, type PaletteRow, type PaletteRunEvent } from "@burrow/ui";
 import { saveSearch } from "./saveSearch";
 
 /** Without a prefix at most this many commands show, so issues and lists stay in sight. */
@@ -72,10 +72,10 @@ function PaletteSheet({ initialText }: { initialText: string }) {
   const actions = useIssueActions();
   const openPlace = useOpenPlace();
 
-  const { prefix, query } = parsePrefix(text);
+  const { prefix, query } = parsePrefix(text, PREFIXES);
   const mode = prefix?.mode ?? null;
   const settledText = useSettled(text);
-  const settled = parsePrefix(settledText);
+  const settled = parsePrefix(settledText, PREFIXES);
   const scope = searchScope(settled.prefix);
   const { data: results, isFetching, isPlaceholderData, isError } = useQuery({
     queryKey: ["palette", scope, settled.query],
@@ -143,7 +143,7 @@ function PaletteSheet({ initialText }: { initialText: string }) {
   };
   const shown = sections.flatMap((section) => section.items);
   const shownOf = (...kinds: Item["kind"][]) => shown.filter((item) => kinds.includes(item.kind)).length;
-  const counts = [plural(shownOf("issue"), "issue"), plural(shownOf("list", "view"), "list"), plural(shownOf("command"), "command")].filter(Boolean).join(" · ");
+  const counts = [countOf(shownOf("issue"), "issue"), countOf(shownOf("list", "view"), "list"), countOf(shownOf("command"), "command")].filter(Boolean).join(" · ");
 
   const dismiss = () => close(false);
   const toJira = (hit: IssueHit | undefined) => {
@@ -244,7 +244,7 @@ function PaletteSheet({ initialText }: { initialText: string }) {
   );
 }
 
-const plural = (count: number, word: string) => (count > 0 ? `${count} ${word}${count === 1 ? "" : "s"}` : "");
+const countOf = (count: number, word: string) => (count > 0 ? plural(count, word, `${word}s`) : "");
 
 const searchScope = (prefix: Prefix | null) => (prefix && prefix.mode !== "commands" ? SCOPES[prefix.mode] : "all");
 

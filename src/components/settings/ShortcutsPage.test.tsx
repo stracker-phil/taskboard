@@ -35,7 +35,7 @@ const menuKeys: MenuShortcut[] = [
 
 const commands = [
   command("search.open", "Open Search", "main", "Mod+K"),
-  command("sidebar.toggle", "Toggle sidebar", "main", "Mod+\\"),
+  command("sidebar.toggle", "Toggle Sidebar", "main", "Mod+\\"),
   command("issue.copy", "Copy Link", "main"),
   command("issue.next", "Next Issue", "issues", "J"),
   command("inbox.next", "Next Notification", "inbox"),
@@ -246,7 +246,7 @@ describe("ShortcutsPage", () => {
       mocked.getKeybindings.mockResolvedValue({ "sidebar.toggle": "Mod+J", "issue.copy": "Mod+\\" });
       await renderPage();
 
-      await userEvent.click(await screen.findByRole("button", { name: "Reset Toggle sidebar" }));
+      await userEvent.click(await screen.findByRole("button", { name: "Reset Toggle Sidebar" }));
       await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Reassign" }));
 
       expect(mocked.keybindingEdit).toHaveBeenCalledWith({ action: "reset", command: "sidebar.toggle", takenFrom: ["issue.copy"] });
@@ -297,7 +297,7 @@ describe("ShortcutsPage", () => {
 
     it.each([
       ["a page item", "{Meta>}k{/Meta}", "Mod+K", "⌘K is used by “Open Search”", "search.open"],
-      ["a bus twin's item", "{Meta>}\\{/Meta}", "Mod+\\", "⌘\\ is used by “Toggle sidebar”", "sidebar.toggle"],
+      ["a bus twin's item", "{Meta>}\\{/Meta}", "Mod+\\", "⌘\\ is used by “Toggle Sidebar”", "sidebar.toggle"],
     ])("asks to reassign a key that %s shares with its page command", async (_kind, keys, binding, question, holder) => {
       await renderPage();
 
@@ -330,7 +330,7 @@ describe("ShortcutsPage", () => {
       mocked.getKeybindings.mockResolvedValue({ "sidebar.toggle": "Mod+J" });
       await renderPage();
 
-      await userEvent.click(await screen.findByRole("button", { name: "Reset Toggle sidebar" }));
+      await userEvent.click(await screen.findByRole("button", { name: "Reset Toggle Sidebar" }));
 
       expect(screen.queryByText(/belongs to Toggle Sidebar in the menu/)).not.toBeInTheDocument();
       expect(mocked.keybindingEdit).toHaveBeenCalledWith({ action: "reset", command: "sidebar.toggle", takenFrom: [] });

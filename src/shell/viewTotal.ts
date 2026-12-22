@@ -1,9 +1,8 @@
 import { keepPreviousData, skipToken, useQuery } from "@tanstack/react-query";
+import { plural } from "@burrow/ui";
 import type { BoardData, ViewData } from "../api";
 import { useViews } from "../queries/sidebar";
 import { useRequestNarrowing, viewDataQuery } from "../queries/views";
-
-const COUNT = new Intl.NumberFormat();
 
 /** How many rows the view shows with its narrowing, read from the view's own query so it always matches them;
  *  none until its first rows load. */
@@ -22,5 +21,5 @@ export function useViewTotal(listId: number, viewId: number): number | undefined
   return (data as ViewData | BoardData | undefined)?.total;
 }
 
-export const issueCount = (n: number) => `${COUNT.format(n)} ${n === 1 ? "issue" : "issues"}`;
-export const matchCount = (n: number) => `${COUNT.format(n)} ${n === 1 ? "issue matches" : "issues match"}`;
+export const issueCount = (n: number) => plural(n, "issue", "issues");
+export const matchCount = (n: number) => plural(n, "issue matches", "issues match");

@@ -414,7 +414,7 @@ describe("Sidebar", () => {
       expect(mocked.navGo).toHaveBeenCalledWith(listId, null);
     });
 
-    it("has no Go to Unread action, and offers no Go to Bookmarks when the tree has no such Home row", async () => {
+    it("has no Go to Unread action, and offers no Bookmarks action when the tree has no such Home row", async () => {
       const tree = treeWith();
       tree.home = [];
       await renderSidebar(tree);

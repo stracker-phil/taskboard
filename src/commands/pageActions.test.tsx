@@ -114,7 +114,7 @@ describe("page action commands", () => {
     expect(command.when?.()).toBe(false);
   });
 
-  it("binds Go to Recently Viewed to ⌘Y by default", () => {
+  it("binds Recently Viewed to ⌘Y by default", () => {
     expect(getPageCommand("go.viewed")?.defaultBinding).toBe("Mod+Y");
   });
 
@@ -133,8 +133,8 @@ describe("page action commands", () => {
 
 describe("page action titles", () => {
   it.each([
-    ["go.pinned", "Go to Bookmarks"],
-    ["go.viewed", "Go to Recently Viewed"],
+    ["go.pinned", "Bookmarks"],
+    ["go.viewed", "Recently Viewed"],
     ["inbox.toggle", "Notifications"],
     ["inbox.open", "Show Notifications"],
     ["history.back", "Back"],

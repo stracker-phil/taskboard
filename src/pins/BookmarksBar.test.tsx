@@ -2,11 +2,12 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MenuHost, shownToasts } from "@burrow/ui";
+import { MenuHost, setBindingOverrides, shownToasts } from "@burrow/ui";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
 import { api, type PinItem } from "../api";
+import { installCommands } from "../commands";
 import { createQueryClient } from "../queries/queryClient";
 import { resetStore, useStore } from "../state/store";
 import { nav, tab, tabbedNav } from "../test/nav";
@@ -44,6 +45,7 @@ const choose = (name: RegExp | string) => userEvent.click(within(screen.getByRol
 beforeEach(() => {
   vi.clearAllMocks();
   resetStore();
+  setBindingOverrides({});
   mocked.navCurrent.mockResolvedValue(nav({ listId: 11, viewId: 101 }));
   mocked.sidebarTree.mockResolvedValue({ ...sidebarTree([]), home: [listNode({ id: 3, kind: "pinned", name: "Bookmarks", count: null })] });
 });
@@ -249,6 +251,19 @@ describe("BookmarksBar", () => {
       await choose("Show Bookmarks in Sidebar");
 
       expect(mocked.modeSet).toHaveBeenCalledWith("bookmarksBar", false);
+    });
+
+    it.each([
+      ["the default key", {}, "⇧⌘B"],
+      ["the new key after rebinding", { "bookmarksBar.toggle": "Mod+Alt+B" }, "⌥⌘B"],
+    ])("shows %s of the command beside the switch", async (_case, overrides, key) => {
+      installCommands("main");
+      setBindingOverrides(overrides);
+      await renderBar();
+
+      await rightClick(bookmark("My open issues"));
+
+      expect(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Show Bookmarks in Sidebar" })).toHaveTextContent(key);
     });
 
     it("shows an error toast when a bookmark cannot be removed", async () => {

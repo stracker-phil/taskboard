@@ -1,3 +1,4 @@
+import { formatCount } from "@burrow/ui";
 import { api, type LocalDays, type ProjectCounts, type SyncOverview, type SyncProgress } from "../api";
 import { formatLocalTime } from "../lib/time";
 import { useLocalDays } from "../queries/localDays";
@@ -63,7 +64,7 @@ export function FirstSync({ projects, progress }: { projects: ProjectCounts[]; p
       <div className="first-sync__bar" role="progressbar" aria-label="Issues loaded" aria-valuemin={0} aria-valuemax={known ? total : undefined} aria-valuenow={known ? fetched : undefined}>
         <div className="first-sync__bar-done" style={{ width: `${share * 100}%` }} />
       </div>
-      <p className="first-sync__meta">{known ? `About ${fetched.toLocaleString("en")} of ${total.toLocaleString("en")} issues` : `${fetched.toLocaleString("en")} issues so far`}</p>
+      <p className="first-sync__meta">{known ? `About ${formatCount(fetched)} of ${formatCount(total)} issues` : `${formatCount(fetched)} issues so far`}</p>
       <ul className="first-sync__spaces">
         {rows.map(({ project, state, progress: p }) => (
           <li key={project.id} className={`first-sync__space first-sync__space--${state}`}>

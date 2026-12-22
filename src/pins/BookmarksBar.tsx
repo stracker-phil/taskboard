@@ -2,7 +2,7 @@ import { ChevronsRight, Folder, MessageSquare } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { api, type PinItem } from "../api";
 import { StatusSquare } from "../components/issue/StatusSquare";
-import { InlineText, openContextMenu, openMenu, type MenuEntry } from "@burrow/ui";
+import { bindingOf, InlineText, openContextMenu, openMenu, type MenuEntry } from "@burrow/ui";
 import { usePins } from "../queries/pins";
 import { useSidebar, useNavGo } from "../queries/sidebar";
 import { useDragReorder } from "../shell/Sidebar/useDragReorder";
@@ -44,7 +44,7 @@ export function BookmarksBar() {
     ...(pin.title ? [{ text: "Use Original Name", hint: pinName({ ...pin, title: null }), run: () => rename(pin, null) }] : []),
     { text: "Remove Bookmark", run: () => void attempt(api.pinRemove(pin.id), "Could not remove the bookmark") },
     "separator",
-    { text: "Show Bookmarks in Sidebar", run: toSidebar },
+    { text: "Show Bookmarks in Sidebar", keys: bindingOf("bookmarksBar.toggle") ?? undefined, run: toSidebar },
   ];
   const bookmarksPage = tree?.home.find((node) => node.kind === "pinned");
   const more = (e: MouseEvent<HTMLButtonElement>) =>
@@ -64,7 +64,7 @@ export function BookmarksBar() {
       aria-label="Bookmarks"
       data-tauri-drag-region
       onContextMenu={(e) => {
-        if (e.target === e.currentTarget) openContextMenu(e, [{ text: "Show Bookmarks in Sidebar", run: toSidebar }], "Bookmarks bar");
+        if (e.target === e.currentTarget) openContextMenu(e, [{ text: "Show Bookmarks in Sidebar", keys: bindingOf("bookmarksBar.toggle") ?? undefined, run: toSidebar }], "Bookmarks bar");
       }}
     >
       <div ref={setRow} className="bookmarks-bar__items" data-tauri-drag-region>

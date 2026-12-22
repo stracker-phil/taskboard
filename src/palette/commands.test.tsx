@@ -70,7 +70,7 @@ describe("collectCommands", () => {
   });
 
   describe("menu items for page commands", () => {
-    const pageItem = item({ menu: "Go", label: "Next view", command: "page:view.next" });
+    const pageItem = item({ menu: "Go", label: "Next View", command: "page:view.next" });
 
     it("runs the registered page command", () => {
       const next = command("view.next");
@@ -106,7 +106,7 @@ describe("collectCommands", () => {
       const snapshot = snapshotPage();
       enabled = false;
 
-      expect(collectCommands([pageItem], snapshot).map((c) => c.label)).toContain("Next view");
+      expect(collectCommands([pageItem], snapshot).map((c) => c.label)).toContain("Next View");
     });
   });
 
