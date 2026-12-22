@@ -36,6 +36,7 @@ pub mod nav;
 pub mod net;
 pub mod notify;
 mod order;
+pub mod panic_log;
 pub mod pins;
 pub mod pull_requests;
 #[cfg(target_os = "macos")]
@@ -114,7 +115,7 @@ pub fn run() {
 
     let log_level = log_level.unwrap_or_default();
     // Keeps what is logged before the log plugin opens the file.
-    burrow_tauri::log::start(log_level.into());
+    panic_log::start_log(log_level.into());
     let instance_lock = instance::forward_or_lock(&config_dir, &socket, &message);
     app::start(
         config_dir,

@@ -150,6 +150,7 @@ src-tauri/
                              names sidebar levels and views; remote/places lists and opens them;
                              remote/links follows a taskboard:// link that links.rs parsed)
   src/events.rs state.rs     every event name; AppState
+  src/panic_log.rs           a panic's thread and place in the log, never its message
   src/error.rs lock.rs       AppError (+ ErrorKind, sent as Burrow's `error_json`); poison-tolerant lock helpers (Burrow's `lock`)
   src/time.rs text.rs        stored timestamps (UTC text with milliseconds); HTML as plain text for search
   src/usage/                 the usage log on Burrow's `usage`: its source, switch, page command, Show Usage Log (ADR 0078)

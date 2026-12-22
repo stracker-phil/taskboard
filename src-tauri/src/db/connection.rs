@@ -19,7 +19,6 @@ pub fn local_path(dir: &Path) -> PathBuf {
 }
 
 fn open_file(path: &Path) -> AppResult<Connection> {
-    sqlite_file::make_private(path)?;
     let conn = Connection::open(path)?;
     conn.busy_timeout(BUSY_TIMEOUT)?;
     conn.execute_batch(
@@ -55,7 +54,10 @@ impl Cache {
 
 /// Runs before any connection attaches the cache; also removes a mirror file an earlier version left behind.
 pub fn prepare(dir: &Path) -> AppResult<Cache> {
-    let mut local = open_file(&local_path(dir))?;
+    let path = local_path(dir);
+    // Only before the first connection: it opens and closes the file, and that drops the locks SQLite holds on it.
+    sqlite_file::make_private(&path)?;
+    let mut local = open_file(&path)?;
     require_fts5(&local)?;
     migrate::migrate(&mut local, "local", LOCAL)?;
     sqlite_file::remove(&dir.join(CACHE_FILE))?;
@@ -122,6 +124,7 @@ mod tests {
     use super::*;
     use crate::test_support::temp_config_dir;
     use std::fs::Permissions;
+    use std::os::fd::AsRawFd;
     use std::os::unix::fs::PermissionsExt;
 
     fn table_names(conn: &Connection, schema: &str) -> Vec<String> {
@@ -170,6 +173,59 @@ mod tests {
             .query_row("SELECT issue_id FROM issue_seen", [], |r| r.get(0))
             .unwrap();
         assert_eq!(seen, "20001");
+    }
+
+    fn open_and_read(dir: &Path, cache: &Cache) -> Connection {
+        let conn = open(dir, cache).unwrap();
+        conn.query_row("SELECT COUNT(*) FROM issue_seen", [], |r| {
+            r.get::<_, i64>(0)
+        })
+        .unwrap();
+        conn
+    }
+
+    /// Whether anything, this process included, holds SQLite's SHARED lock on the file. Closing the probe's own
+    /// file drops this process's locks, so only the first answer counts.
+    fn holds_shared_lock(path: &Path) -> bool {
+        let file = std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(path)
+            .unwrap();
+        let mut lock = libc::flock {
+            l_start: 0x4000_0002,
+            l_len: 510,
+            l_pid: 0,
+            l_type: libc::F_WRLCK,
+            l_whence: libc::SEEK_SET as libc::c_short,
+        };
+        // An open-file-description query, unlike F_GETLK, also reports the process's own POSIX locks.
+        let result = unsafe { libc::fcntl(file.as_raw_fd(), libc::F_OFD_GETLK, &mut lock) };
+        assert_eq!(result, 0, "{}", std::io::Error::last_os_error());
+        lock.l_type != libc::F_UNLCK
+    }
+
+    #[test]
+    fn a_second_connection_leaves_the_first_ones_lock_on_the_file_in_place() {
+        let dir = temp_config_dir();
+        let cache = prepare(dir.path()).unwrap();
+        let _first = open_and_read(dir.path(), &cache);
+
+        let _second = open(dir.path(), &cache).unwrap();
+
+        assert!(holds_shared_lock(&local_path(dir.path())));
+    }
+
+    #[test]
+    fn opening_and_closing_the_file_beside_a_connection_drops_its_lock() {
+        let dir = temp_config_dir();
+        let cache = prepare(dir.path()).unwrap();
+        let _conn = open_and_read(dir.path(), &cache);
+        let path = local_path(dir.path());
+
+        drop(std::fs::File::open(&path).unwrap());
+
+        assert!(!holds_shared_lock(&path));
     }
 
     #[test]
