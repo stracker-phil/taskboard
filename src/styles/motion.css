@@ -1,5 +1,5 @@
-/* Taskboard's own motion on top of @burrow/ui's motion.css (tokens, rise-in, fade-in, spin, .flash, .motion-off,
-   .restyling): popovers leaving, disclosures, hover tints. */
+/* Taskboard's own motion on top of @burrow/ui's motion.css (tokens, rise-in, fade-in, spin, [data-flash],
+   [data-motion-off], [data-restyling]): popovers leaving, disclosures, hover tints. */
 
 /* Popovers rise in and fade out (`usePresence` keeps them mounted for the exit). */
 .fading { display: contents; }

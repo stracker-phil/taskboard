@@ -49,9 +49,7 @@ export function useAppEvents() {
     void loadUiState();
     const unlisten = [
       api.listen("toggle_sidebar", toggleSidebar),
-      // A menu or notification click is deliberate, so an open sheet or popover does not hold it back.
-      // Rust recorded where the command came from.
-      api.listen("page_command", (id) => void runVia(null, () => runPageCommand(id, { fromMenuBar: true }))),
+      api.listen("page_command", (id) => void runVia(null, () => runPageCommand(id))),
     ];
     return () => unlisten.forEach((p) => void p.then((fn) => fn()).catch(() => {}));
   }, []);

@@ -39,9 +39,7 @@ pub fn start(
     let listener = listen(socket, &instance_lock);
     tauri::Builder::default()
         .manage(commands_bus())
-        .plugin(burrow_tauri::log::private_log_dir())
-        .plugin(burrow_tauri::log::log_plugin())
-        .plugin(burrow_tauri::log::init_logging(log_level.into()))
+        .plugin(burrow_tauri::log::plugin(log_level.into()))
         .plugin(burrow_tauri::log::after_logging(move |app| {
             let state = AppState::open(&config_dir).inspect_err(|e| {
                 log::error!("Taskboard can't open its data: {:?}", e.kind());
@@ -81,6 +79,7 @@ pub fn start(
             {
                 api.prevent_close();
             }
+            menu::wake_keys_on(window.app_handle(), event);
         })
         .setup(move |app| {
             log::info!("Taskboard {} started", env!("CARGO_PKG_VERSION"));

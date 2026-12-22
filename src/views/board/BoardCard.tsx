@@ -41,7 +41,8 @@ export const BoardCard = memo(function BoardCard({ row, fields, inlineLabels = f
   const labels = shows("labels") && row.labels.length > 0;
   return (
     <article
-      className={["board-card", flashing && "flash", selected && "board-card--selected", picked && "board-card--picked"].filter(Boolean).join(" ")}
+      className={["board-card", selected && "board-card--selected", picked && "board-card--picked"].filter(Boolean).join(" ")}
+      data-flash={flashing || undefined}
       aria-current={selected || picked || undefined}
       tabIndex={0}
       aria-label={`${row.key} ${row.summary}`}

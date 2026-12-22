@@ -403,7 +403,7 @@ unread (`src-tauri/src/changes/`). The UI says read and unread; the code says se
 - Rows, cards and sidebar counts carry no unread marker ([ADR 0059](adr/0059-the-inbox-lists-unread-issues.md));
   the inbox lists what is unread. Changed epic children and related issues in the Issue view keep `--changed-bg`.
 - A row or card whose issue changes while it is on screen (a sync brought a change, or your own change settled:
-  `Row.updatedAt` moved) flashes once: `useFlash` (@burrow/ui) adds `.flash` (@burrow/ui's
+  `Row.updatedAt` moved) flashes once: `useFlash` (@burrow/ui) sets `data-flash` (@burrow/ui's
   `motion.css`), an accent wash that fades over 1.2 s without moving anything; none under reduced motion. Rows scrolled in later
   don't flash.
 - The Since-yesterday banner (`SinceBanner`, `--banner-info-*`) in the preview and the Issue view: "Since
@@ -945,13 +945,13 @@ titlebar row, so its bar never reaches the window buttons.
 Sheets, popovers, toasts and tooltips are @burrow/ui's (`Modal`, `Popover`, `Toasts`, `TooltipHost`); each window
 mounts `ConfirmHost`, `Toasts` (`components/Toasts.tsx`, whose `toast()` also logs an error through
 `api.logError`) and `TooltipHost`. Toasts (`--radius`, bottom right above the status bar) dismiss themselves
-(success 2.5 s, info 4 s, errors 8 s, with an action 10 s; the time runs only while the window shows), repeats
+(success 2.5 s, info 4 s, errors 8 s, with an action 10 s; the time runs only while the window shows and nobody
+reads it: pointer over the stack, focus inside or Details open), repeats
 count up (`×3`); an error reads "Something went wrong" with Details. Uncaught errors toast as "Unexpected
 error: …" (`lib/useErrorToasts.ts`). A view whose rows fail to load says so in one ("Could not load this view";
 `meta.failure` on a query in `queries/queryClient.ts`). Sheets (`Modal`, `--radius-lg`, 20px padding, over `--scrim`) take Esc
-first, Tab cycles inside them, and closing returns the focus to where it was; a click on the scrim cancels
-every sheet, confirmations included (Burrow's default; a sheet that must be answered would pass
-`dismissOnScrim={false}`, none does today).
+first, Tab cycles inside them, and closing returns the focus to where it was; a sheet closes by its
+buttons or Esc, never by a stray click on the scrim (Burrow's default).
 Everything that loses the owner's setup asks first in a `ConfirmSheet` (the page calls @burrow/ui's
 `confirm({ title, text, action })` and `ConfirmHost` shows it): deleting a filter list
 or a view, Stop tracking, Refetch from Jira. The question names what goes and what stays; Cancel and Esc keep it.
@@ -979,7 +979,7 @@ differ from Taskboard's earlier own. The surfaces come from the palette's `--set
   (fields on blur or ↩); only small forms whose fields belong together (the Jira site, the scope query) save with
   their own Save button. Esc (unless a field, the search or a sheet takes it), ⌘W and the close button hide the
   window; it reopens on the page it showed. While another window is in front, switches, primary buttons and the
-  page list's current row turn gray (`window-blurred`), as macOS does.
+  page list's current row turn gray (`data-window-blurred`), as macOS does.
 - **Blocks** are @burrow/ui's: `Group` (a 13px semibold heading over its inset group, 12px radius), `Row` (label
   and an optional description on the left, the control on the right, hairlines between rows), `Switch`,
   `SegmentedRow`, `SettingsFilter` (the filter at the top of a long list; Esc clears it first). A row with an open
@@ -1104,8 +1104,8 @@ The app is fully keyboard controllable, and every action is also a menu item (ow
 actions are Rust commands ([ADR 0012](adr/0012-commands-live-in-rust.md)); what the page does is in the page's
 registry, @burrow/ui's page commands (`registerPageCommands`, scopes and the commands in `src/commands/`), and the
 menus reach it through the bus family `page:<id>`, which shows the main window and emits `page_command`
-(`state/useAppEvents.ts` calls `runPageCommand`, which runs it when its key would, except that an open
-sheet or popover doesn't hold it back: a menu or notification click is deliberate, so it passes `fromMenuBar`; any page command run closes an open @burrow/ui menu). Components offer
+(`state/useAppEvents.ts` calls `runPageCommand`, which runs it when its key would; a notification's
+`inbox.open` also runs over an open sheet, as it is `aboveOverlays`; any page command run closes an open @burrow/ui menu). Components offer
 their actions while on screen with `usePageAction(id, run)` (`commands/pageActions.ts`), and their own menus
 to the palette with `usePaletteMenu(id, menu)` (`palette/menus.ts`). Settings → Shortcuts
 lists and rebinds the page's keys: a key another command holds is taken only after a Reassign sheet, a menu key

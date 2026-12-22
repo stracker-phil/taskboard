@@ -21,7 +21,7 @@ describe("BoardCard", () => {
   it("does not flash when it mounts", () => {
     render(card("2026-10-28T10:00:00.000Z"));
 
-    expect(screen.getByRole("article")).not.toHaveClass("flash");
+    expect(screen.getByRole("article")).not.toHaveAttribute("data-flash");
   });
 
   it("flashes when its issue is updated while it stays mounted", () => {
@@ -29,6 +29,6 @@ describe("BoardCard", () => {
 
     rerender(card("2026-10-28T11:30:00.000Z"));
 
-    expect(screen.getByRole("article")).toHaveClass("flash");
+    expect(screen.getByRole("article")).toHaveAttribute("data-flash");
   });
 });

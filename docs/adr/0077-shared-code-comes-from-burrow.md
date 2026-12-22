@@ -10,6 +10,8 @@ Updated (2026-12-04): Taskboard pins Burrow 0.6.0.
 
 Updated (2026-12-03): Burrow's errors reach `AppError` through `from_burrow_errors!`.
 
+Updated (2026-12-22): Taskboard pins Burrow 0.14.0; shortcuts are saved as one edit per change.
+
 Updated (2026-12-16): Taskboard pins Burrow 0.13.0; the settings and shortcuts stores report a moved-aside
 file through Burrow's `loaded()`.
 

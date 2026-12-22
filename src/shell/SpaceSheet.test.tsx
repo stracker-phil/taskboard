@@ -69,14 +69,14 @@ describe("SpaceSheet", () => {
     expect(useStore.getState().spaceSheet).toBeNull();
   });
 
-  it("closes when the dimmed window around the sheet is pressed", async () => {
+  it("stays open when the dimmed window around the sheet is pressed", async () => {
     renderSheet("10001");
     const scrim = (await screen.findByRole("dialog", { name: "Space Settings" })).parentElement!;
 
     await userEvent.pointer({ keys: "[MouseLeft>]", target: scrim });
 
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(useStore.getState().spaceSheet).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Space Settings" })).toBeInTheDocument();
+    expect(useStore.getState().spaceSheet).toBe("10001");
   });
 
   it("stays open when the sheet itself is pressed", async () => {

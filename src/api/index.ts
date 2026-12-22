@@ -1,7 +1,7 @@
 import { getName, getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import type { UsageEvent } from "@burrow/ui";
+import type { ShortcutEdit, UsageEvent } from "@burrow/ui";
 import type {
   ActivityItem,
   AppError,
@@ -97,7 +97,7 @@ export const api = {
   getSettings: () => invoke<Settings>("get_settings"),
   /** Returns the settings as Rust saved them. */
   getKeybindings: () => invoke<Keybindings>("get_keybindings"),
-  setKeybindings: (bindings: Keybindings) => invoke<Keybindings>("set_keybindings", { bindings }),
+  keybindingEdit: (edit: ShortcutEdit) => invoke<Keybindings>("keybinding_edit", { edit }),
   getUiState: () => invoke<UiState>("get_ui_state"),
   setUiState: (ui: UiState) => invoke<UiState>("set_ui_state", { ui }),
   /** Me mode in every view and where the bookmarks show (`modes.json`). */

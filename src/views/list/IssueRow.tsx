@@ -54,7 +54,7 @@ export const IssueRow = memo(function IssueRow(props: Props) {
   const { nesting = null, subtasksOpen = true, onToggleSubtasks, childChip = false, pinned = false, guides } = props;
   const nested = (nesting?.depth ?? 0) > 0;
   const flashing = useFlash(row.updatedAt);
-  const className = ["list-row", `list-row--${position}`, wrap && "list-row--wrap", nested && "list-row--child", flashing && "flash", selected && "list-row--selected", picked && "list-row--picked"]
+  const className = ["list-row", `list-row--${position}`, wrap && "list-row--wrap", nested && "list-row--child", selected && "list-row--selected", picked && "list-row--picked"]
     .filter(Boolean)
     .join(" ");
   // A wrapping title takes the chips into its flow, each after a space that vanishes at a line start; on one
@@ -72,6 +72,7 @@ export const IssueRow = memo(function IssueRow(props: Props) {
       {nesting?.parent && <SubtaskCaret className={caretClass} style={indentStyle} open={subtasksOpen} onToggle={() => onToggleSubtasks?.(row.id)} />}
       <div
         className={className}
+        data-flash={flashing || undefined}
         style={indentStyle}
         role="row"
         aria-selected={selected || picked}

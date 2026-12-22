@@ -9,5 +9,5 @@ pub mod palette;
 pub mod place;
 pub mod shortcuts;
 
-pub use bar::{clicked, refresh, show_first};
+pub use bar::{clicked, refresh, show_first, wake_keys_on};
 pub use items::menus;

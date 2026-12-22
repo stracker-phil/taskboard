@@ -1,8 +1,8 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ConfirmHost, registerPageCommands, resetPageCommands } from "@burrow/ui";
+import { ConfirmHost, registerPageCommands, resetPageCommands, shownToasts } from "@burrow/ui";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
@@ -191,59 +191,65 @@ describe("ShortcutsPage", () => {
   });
 
   describe("saving", () => {
-    it("saves a recorded key as the command's override", async () => {
+    it("sets a recorded key on the command", async () => {
       await renderPage();
 
       await record("Copy Link", "{Meta>}{Shift>}l{/Shift}{/Meta}");
 
-      expect(mocked.setKeybindings).toHaveBeenCalledWith({ "issue.copy": "Mod+Shift+L" });
+      expect(mocked.keybindingEdit).toHaveBeenCalledWith({ action: "set", command: "issue.copy", binding: "Mod+Shift+L", takenFrom: [] });
     });
 
-    it("keeps the other overrides when saving a new one", async () => {
-      mocked.getKeybindings.mockResolvedValue({ "sidebar.toggle": "Mod+J" });
-      await renderPage();
-      await screen.findByText("⌘J");
-
-      await record("Copy Link", "{Meta>}l{/Meta}");
-
-      expect(mocked.setKeybindings).toHaveBeenCalledWith({ "sidebar.toggle": "Mod+J", "issue.copy": "Mod+L" });
-    });
-
-    it("saves null when the shortcut is removed", async () => {
+    it("clears the command's key when the shortcut is removed", async () => {
       await renderPage();
 
       await userEvent.click(screen.getByRole("button", { name: "Remove shortcut for Open Search" }));
 
-      expect(mocked.setKeybindings).toHaveBeenCalledWith({ "search.open": null });
+      expect(mocked.keybindingEdit).toHaveBeenCalledWith({ action: "clear", command: "search.open" });
     });
 
-    it("saves without an override when the default key is recorded", async () => {
-      mocked.getKeybindings.mockResolvedValue({ "search.open": "Mod+J", "issue.copy": "Mod+H" });
+    it("resets the command when its default key is recorded", async () => {
+      mocked.getKeybindings.mockResolvedValue({ "search.open": "Mod+J" });
       await renderPage();
       await screen.findByText("⌘J");
 
       await record("Open Search", "{Meta>}k{/Meta}");
 
-      expect(mocked.setKeybindings).toHaveBeenCalledWith({ "issue.copy": "Mod+H" });
+      expect(mocked.keybindingEdit).toHaveBeenCalledWith({ action: "reset", command: "search.open", takenFrom: [] });
+    });
+
+    it("shows a toast when the edit cannot be saved", async () => {
+      mocked.keybindingEdit.mockRejectedValue({ kind: "io", message: "Disk full", code: null });
+      await renderPage();
+
+      await record("Copy Link", "{Meta>}l{/Meta}");
+
+      await waitFor(() => expect(shownToasts()).toMatchObject([{ kind: "error", message: "Could not save the shortcut: Disk full" }]));
     });
   });
 
   describe("taking a key another command holds", () => {
-    it("asks first and, after Reassign, saves once with the holder cleared", async () => {
-      mocked.getKeybindings.mockResolvedValue({ "sidebar.toggle": "Mod+J" });
+    it("asks first and, after Reassign, takes the key from its holder", async () => {
       await renderPage();
-      await screen.findByText("⌘J");
 
       await record("Copy Link", "{Meta>}k{/Meta}");
 
       const sheet = await screen.findByRole("alertdialog");
       expect(within(sheet).getByRole("heading")).toHaveTextContent("⌘K is used by “Open Search”");
-      expect(mocked.setKeybindings).not.toHaveBeenCalled();
+      expect(mocked.keybindingEdit).not.toHaveBeenCalled();
 
       await userEvent.click(within(sheet).getByRole("button", { name: "Reassign" }));
 
-      expect(mocked.setKeybindings).toHaveBeenCalledTimes(1);
-      expect(mocked.setKeybindings).toHaveBeenCalledWith({ "sidebar.toggle": "Mod+J", "search.open": null, "issue.copy": "Mod+K" });
+      expect(mocked.keybindingEdit).toHaveBeenCalledWith({ action: "set", command: "issue.copy", binding: "Mod+K", takenFrom: ["search.open"] });
+    });
+
+    it("asks before a Reset takes the default back from its holder", async () => {
+      mocked.getKeybindings.mockResolvedValue({ "sidebar.toggle": "Mod+J", "issue.copy": "Mod+\\" });
+      await renderPage();
+
+      await userEvent.click(await screen.findByRole("button", { name: "Reset Toggle sidebar" }));
+      await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Reassign" }));
+
+      expect(mocked.keybindingEdit).toHaveBeenCalledWith({ action: "reset", command: "sidebar.toggle", takenFrom: ["issue.copy"] });
     });
 
     it.each([
@@ -263,7 +269,7 @@ describe("ShortcutsPage", () => {
       await record("Next Notification", "j");
 
       expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-      expect(mocked.setKeybindings).toHaveBeenCalledWith({ "inbox.next": "J" });
+      expect(mocked.keybindingEdit).toHaveBeenCalledWith({ action: "set", command: "inbox.next", binding: "J", takenFrom: [] });
     });
 
     it("saves nothing when Cancel is chosen", async () => {
@@ -272,7 +278,7 @@ describe("ShortcutsPage", () => {
 
       await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
 
-      expect(mocked.setKeybindings).not.toHaveBeenCalled();
+      expect(mocked.keybindingEdit).not.toHaveBeenCalled();
       expect(field("Open Search")).toHaveTextContent("⌘K");
       expect(field("Copy Link")).toHaveTextContent("None");
     });
@@ -286,7 +292,7 @@ describe("ShortcutsPage", () => {
 
       expect(await screen.findByText("⌘R belongs to Refresh in the menu.")).toBeInTheDocument();
       expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-      expect(mocked.setKeybindings).not.toHaveBeenCalled();
+      expect(mocked.keybindingEdit).not.toHaveBeenCalled();
     });
 
     it("does not refuse a key that only a page item of the menu holds", async () => {
@@ -305,7 +311,7 @@ describe("ShortcutsPage", () => {
       await userEvent.click(await screen.findByRole("button", { name: "Reset Toggle sidebar" }));
 
       expect(screen.queryByText(/belongs to Toggle Sidebar in the menu/)).not.toBeInTheDocument();
-      expect(mocked.setKeybindings).toHaveBeenCalledWith({});
+      expect(mocked.keybindingEdit).toHaveBeenCalledWith({ action: "reset", command: "sidebar.toggle", takenFrom: [] });
     });
   });
 

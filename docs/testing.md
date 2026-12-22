@@ -40,7 +40,7 @@ at the end of every step.
   `export_bindings_*` test (`bun run types`). What Daybook calls (`taskboard open <KEY>`, the `issue/<KEY>` link) is
   pinned in `cli/tests.rs` and `links.rs` ([ADR 0070](adr/0070-daybook-reaches-taskboard-through-its-cli-and-links.md)).
 - **No network** (`tests/no_network.rs`): Burrow's `no_network` check on `Cargo.toml` and `cargo tree`; only
-  the Jira gateway's `reqwest` (and the `hyper` it resolves to) may appear
+  the Jira gateway's `reqwest` (and the `hyper` and `rustls` it resolves to) may appear
   ([ADR 0020](adr/0020-jira-site-and-atlassian-gateway-are-the-hosts.md), [ADR 0025](adr/0025-all-jira-traffic-goes-through-one-allowlisted-gateway.md)).
 - **Performance** (`tests/performance.rs`, ignored): `synthetic(5000)` synced from the fake Jira into a temp
   database; the median of 20 `view_rows` runs (Everything by status, by project, with a text narrowing) stays

@@ -237,7 +237,7 @@ describe("Activity", () => {
         const el = await grip();
 
         fireEvent.pointerDown(el, { button: 0, clientX: 500, pointerId: 1 });
-        fireEvent.pointerMove(el, { clientX: 450, pointerId: 1 });
+        fireEvent.pointerMove(el, { buttons: 1, clientX: 450, pointerId: 1 });
         expect(el).toHaveAttribute("aria-valuenow", "450");
         expect(useStore.getState().activityWidth).toBeNull();
 
@@ -251,7 +251,7 @@ describe("Activity", () => {
         const el = await grip();
 
         fireEvent.pointerDown(el, { button: 2, clientX: 500, pointerId: 1 });
-        fireEvent.pointerMove(el, { clientX: 450, pointerId: 1 });
+        fireEvent.pointerMove(el, { buttons: 2, clientX: 450, pointerId: 1 });
 
         expect(el).toHaveAttribute("aria-valuenow", "400");
       });

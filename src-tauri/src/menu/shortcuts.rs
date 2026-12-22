@@ -1,6 +1,6 @@
 //! The menu's keys as Settings → Shortcuts lists them, and resting them while it records a key.
 
-use burrow_tauri::menu::{MenuBar, MenuShortcut, Plan, PlanOptions};
+use burrow_tauri::menu::{MenuBar, MenuShortcut, Plan};
 use tauri::{AppHandle, Manager};
 
 use super::bar::{plan_for, refresh};
@@ -17,7 +17,7 @@ fn keys(plan: &Plan) -> Vec<MenuShortcut> {
 /// The menu's keys, planned without a place, so the level's view items are not among them.
 #[tauri::command]
 pub fn menu_keys(app: AppHandle) -> Vec<MenuShortcut> {
-    keys(&plan_for(&app, &Place::default(), PlanOptions::default()))
+    keys(&plan_for(&app, &app.state::<MenuBar>(), &Place::default()))
 }
 
 /// Rests the menu's keys while Settings records a shortcut, so a key the menu holds reaches the recorder.
@@ -33,7 +33,7 @@ mod tests {
     use super::*;
     use burrow_core::bus::CommandStatus;
     use burrow_core::keys::KeyOverrides;
-    use burrow_tauri::menu::{plan, plan_with};
+    use burrow_tauri::menu::{PlanOptions, plan, plan_with};
 
     struct Unknown(&'static [&'static str]);
 

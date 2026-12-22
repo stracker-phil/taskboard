@@ -93,7 +93,7 @@ describe("Header", () => {
     it("renames a Space when its name is clicked", async () => {
       await renderHeader(SPACE_LEVEL);
 
-      const title = screen.getByRole("button", { name: "Space name" });
+      const title = screen.getByRole("button", { name: /^Space name/ });
       expect(title).toHaveTextContent("Website relaunch");
       await userEvent.click(title);
       const field = screen.getByRole("textbox", { name: "Space name" });
@@ -107,7 +107,7 @@ describe("Header", () => {
     it("renames a filter list when its name is clicked", async () => {
       await renderHeader(LIST_LEVEL);
 
-      const title = screen.getByRole("button", { name: "Filter list name" });
+      const title = screen.getByRole("button", { name: /^Filter list name/ });
       expect(title).toHaveTextContent("My open issues");
       await userEvent.click(title);
       const field = screen.getByRole("textbox", { name: "Filter list name" });
@@ -120,11 +120,11 @@ describe("Header", () => {
     it("keeps the name when the rename is canceled", async () => {
       await renderHeader(SPACE_LEVEL);
 
-      await userEvent.click(screen.getByRole("button", { name: "Space name" }));
+      await userEvent.click(screen.getByRole("button", { name: /^Space name/ }));
       await userEvent.type(screen.getByRole("textbox", { name: "Space name" }), "Other{Escape}");
 
       expect(mocked.spaceUpdate).not.toHaveBeenCalled();
-      expect(screen.getByRole("button", { name: "Space name" })).toHaveTextContent("Website relaunch");
+      expect(screen.getByRole("button", { name: /^Space name/ })).toHaveTextContent("Website relaunch");
     });
 
     it.each([

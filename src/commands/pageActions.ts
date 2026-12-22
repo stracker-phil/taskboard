@@ -60,5 +60,6 @@ export const PAGE_ACTION_COMMANDS: Command[] = [
   action("history.back", "Back", "Mod+["),
   action("history.forward", "Forward", "Mod+]"),
   action("inbox.toggle", "Notifications", "Mod+Shift+U"),
-  action("inbox.open", "Show Notifications"),
+  // Only a notification's button runs it, a deliberate click from outside the window.
+  { ...action("inbox.open", "Show Notifications"), aboveOverlays: true },
 ];

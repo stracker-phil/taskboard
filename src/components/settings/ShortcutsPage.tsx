@@ -7,9 +7,9 @@ import {
   usePageCommands,
   type PageCommand,
   type SettingsRow,
+  type ShortcutEdit,
   type ShortcutGroup,
   type ShortcutItem,
-  withBinding,
 } from "@burrow/ui";
 import { api, type Keybindings, type MenuShortcut } from "../../api";
 import { BUS_TWINS } from "../../commands";
@@ -85,15 +85,16 @@ function Conflicts({ bindings }: { bindings: Keybindings }) {
 }
 
 /** The rebindable keys of Taskboard's windows and the menu's fixed keys; a key another command holds moves only on
- *  Reassign, in one save (ADR 0072). */
+ *  Reassign, in one edit (ADR 0072). */
 export function ShortcutsPage() {
   const { data: bindings = {} } = useKeybindings();
   const commands = usePageCommands();
   const { data: menuKeys = [] } = useMenuKeys();
-  const save = (item: ShortcutItem, binding: string | null, takenFrom: string[]) => {
+  const save = (edit: ShortcutEdit) => {
     const known = (id: string) => commands.some((command) => command.id === id);
-    if (!known(item.id)) return;
-    void attempt(api.setKeybindings(withBinding(bindings, item.id, binding, takenFrom.filter(known))), "Could not save the shortcut");
+    if (!known(edit.command)) return;
+    const saved = "takenFrom" in edit ? { ...edit, takenFrom: edit.takenFrom.filter(known) } : edit;
+    void attempt(api.keybindingEdit(saved), "Could not save the shortcut");
   };
   return (
     <>

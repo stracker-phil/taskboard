@@ -1,6 +1,6 @@
 //! The owner's shortcut overrides (`keybindings.json`) on Burrow's `KeybindingsStore`:
 //! `{ "commandId": "Mod+Shift+K" | null }`, `null` for a command left without a key. The defaults live in
-//! the page, so the store keeps whatever the page saves, in Burrow's stored form.
+//! the page, which sends each change as one edit; the store keeps the keys in Burrow's stored form.
 
 use std::path::Path;
 
@@ -36,11 +36,12 @@ impl KeybindingsStore {
         self.store.overrides()
     }
 
-    /// Replaces all overrides and returns them as saved.
-    pub async fn update(&self, bindings: Keybindings) -> AppResult<Keybindings> {
-        // With no defaults known, Burrow keeps every override, `null` included.
+    /// Applies one change to the stored keys and returns all overrides as saved, so two windows never undo each
+    /// other's.
+    pub async fn edit(&self, edit: KeyEdit) -> AppResult<Keybindings> {
+        // The defaults live in the page, which sends a default key as a reset.
         self.store
-            .apply_async(KeyEdit::replace(bindings), KeyDefaults::default())
+            .apply_async(edit, KeyDefaults::default())
             .await
             .map_err(AppError::from)?;
         Ok(self.store.overrides())
@@ -50,7 +51,9 @@ impl KeybindingsStore {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::error::ErrorKind;
     use crate::test_support::temp_config_dir;
+    use serde_json::json;
 
     fn bindings<const N: usize>(entries: [(&str, Option<&str>); N]) -> Keybindings {
         entries
@@ -97,42 +100,134 @@ mod tests {
         assert_eq!(store.get(), Keybindings::new());
     }
 
-    #[tokio::test]
-    async fn saved_overrides_including_an_unbound_command_survive_a_reopen() {
-        let dir = temp_config_dir();
-        let saved = bindings([
-            ("settings.toggle", Some("Mod+Shift+P")),
-            ("window.hide", None),
-        ]);
+    /// An edit as the Shortcuts page sends it.
+    fn page_edit(json: serde_json::Value) -> KeyEdit {
+        serde_json::from_value(json).unwrap()
+    }
 
-        let returned = KeybindingsStore::open(dir.path())
-            .update(saved.clone())
-            .await
-            .unwrap();
+    fn set(command: &str, binding: &str) -> KeyEdit {
+        page_edit(json!({"action": "set", "command": command, "binding": binding}))
+    }
 
-        assert_eq!(returned, saved);
-        assert_eq!(KeybindingsStore::open(dir.path()).get(), saved);
+    fn clear(command: &str) -> KeyEdit {
+        page_edit(json!({"action": "clear", "command": command}))
     }
 
     #[tokio::test]
-    async fn update_returns_and_persists_bindings_in_the_stored_form() {
+    async fn set_and_cleared_keys_survive_a_reopen() {
         let dir = temp_config_dir();
         let store = KeybindingsStore::open(dir.path());
 
+        store
+            .edit(set("settings.toggle", "Mod+Shift+P"))
+            .await
+            .unwrap();
+        let returned = store.edit(clear("window.hide")).await.unwrap();
+
+        let expected = bindings([
+            ("settings.toggle", Some("Mod+Shift+P")),
+            ("window.hide", None),
+        ]);
+        assert_eq!(returned, expected);
+        assert_eq!(KeybindingsStore::open(dir.path()).get(), expected);
+    }
+
+    #[tokio::test]
+    async fn a_set_binding_is_returned_and_persisted_in_the_stored_form() {
+        for (input, stored) in [("shift+cmd+k", "Mod+Shift+K"), ("CmdOrCtrl+Comma", "Mod+,")] {
+            let dir = temp_config_dir();
+
+            let returned = KeybindingsStore::open(dir.path())
+                .edit(set("a.one", input))
+                .await
+                .unwrap();
+
+            let expected = bindings([("a.one", Some(stored))]);
+            assert_eq!(returned, expected, "{input}");
+            assert_eq!(
+                KeybindingsStore::open(dir.path()).get(),
+                expected,
+                "{input}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn taking_a_key_leaves_its_holder_without_one_in_the_same_edit() {
+        let dir = temp_config_dir();
+        let store = KeybindingsStore::open(dir.path());
+        store.edit(set("a.holder", "Mod+J")).await.unwrap();
+
         let returned = store
-            .update(bindings([
-                ("a.one", Some("shift+cmd+k")),
-                ("a.two", Some("CmdOrCtrl+Comma")),
-                ("a.three", Some("Hyper+K")),
-                ("a.four", Some("Mod+")),
-                ("", Some("Mod+J")),
-            ]))
+            .edit(page_edit(json!({
+                "action": "set",
+                "command": "a.taker",
+                "binding": "Mod+J",
+                "takenFrom": ["a.holder", "a.default_holder"],
+            })))
             .await
             .unwrap();
 
-        let expected = bindings([("a.one", Some("Mod+Shift+K")), ("a.two", Some("Mod+,"))]);
+        let expected = bindings([
+            ("a.holder", None),
+            ("a.default_holder", None),
+            ("a.taker", Some("Mod+J")),
+        ]);
         assert_eq!(returned, expected);
         assert_eq!(KeybindingsStore::open(dir.path()).get(), expected);
+    }
+
+    #[tokio::test]
+    async fn a_reset_removes_the_override() {
+        let dir = temp_config_dir();
+        let store = KeybindingsStore::open(dir.path());
+        store.edit(set("a.one", "Mod+J")).await.unwrap();
+        store.edit(clear("a.two")).await.unwrap();
+
+        let returned = store
+            .edit(page_edit(json!({"action": "reset", "command": "a.one"})))
+            .await
+            .unwrap();
+
+        let expected = bindings([("a.two", None)]);
+        assert_eq!(returned, expected);
+        assert_eq!(KeybindingsStore::open(dir.path()).get(), expected);
+    }
+
+    #[tokio::test]
+    async fn an_unusable_edit_is_refused_and_leaves_the_keys_as_they_were() {
+        let dir = temp_config_dir();
+        let store = KeybindingsStore::open(dir.path());
+        store.edit(set("a.holder", "Mod+J")).await.unwrap();
+        let before = bindings([("a.holder", Some("Mod+J"))]);
+
+        for (command, binding) in [
+            ("a.one", "Hyper+K"),
+            ("a.one", "Mod+"),
+            ("a.one", "Mod+Shift"),
+            ("", "Mod+J"),
+        ] {
+            let edit = page_edit(json!({
+                "action": "set",
+                "command": command,
+                "binding": binding,
+                "takenFrom": ["a.holder"],
+            }));
+
+            let error = store.edit(edit).await.unwrap_err();
+
+            assert_eq!(
+                error.kind(),
+                ErrorKind::InvalidInput,
+                "{command:?} {binding}"
+            );
+            assert_eq!(store.get(), before, "{command:?} {binding}");
+            assert_eq!(
+                KeybindingsStore::open(dir.path()).get(),
+                before,
+                "{command:?} {binding}"
+            );
+        }
     }
 
     #[test]
@@ -175,7 +270,7 @@ mod tests {
         let saved = bindings([("page:foo-bar", Some("Mod+Shift+B"))]);
 
         let returned = KeybindingsStore::open(dir.path())
-            .update(saved.clone())
+            .edit(set("page:foo-bar", "Mod+Shift+B"))
             .await
             .unwrap();
 

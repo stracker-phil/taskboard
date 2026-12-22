@@ -134,13 +134,16 @@ pub fn run() {
         }
     };
 
+    let log_level = log_level.unwrap_or_default();
+    // Keeps what is logged before the log plugin opens the file.
+    burrow_tauri::log::start(log_level.into());
     let instance_lock = instance::forward_or_lock(&config_dir, &socket, &message);
     app::start(
         config_dir,
         &socket,
         instance_lock,
         message,
-        log_level.unwrap_or_default(),
+        log_level,
         hidden,
     );
 }

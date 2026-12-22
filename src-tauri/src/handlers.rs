@@ -22,7 +22,7 @@ pub fn handlers() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         commands::jira_capabilities,
         commands::jira_capability_set,
         commands::get_keybindings,
-        commands::set_keybindings,
+        commands::keybinding_edit,
         commands::get_ui_state,
         commands::modes_get,
         commands::mode_set,

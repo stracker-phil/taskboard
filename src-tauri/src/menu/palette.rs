@@ -1,8 +1,8 @@
 //! The app menu's items as the command palette lists them.
 
-use burrow_tauri::menu::{Plan, PlanOptions};
+use burrow_tauri::menu::{MenuBar, Plan};
 use serde::Serialize;
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 use ts_rs::TS;
 
 use super::bar::plan_for;
@@ -40,11 +40,10 @@ fn listed(plan: &Plan) -> Vec<MenuCommand> {
         .collect()
 }
 
-/// Planned without resting keys, so the palette shows them even while Settings records a shortcut.
 #[tauri::command]
 pub async fn menu_commands(app: AppHandle) -> Vec<MenuCommand> {
     let place = place::read(&app).await;
-    listed(&plan_for(&app, &place, PlanOptions::default()))
+    listed(&plan_for(&app, &app.state::<MenuBar>(), &place))
 }
 
 #[cfg(test)]

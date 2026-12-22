@@ -8,7 +8,7 @@
 .space-sheet .settings__pane { min-height: 0; border-radius: inherit; }
 .space-sheet__head { display: flex; flex: none; align-items: center; height: 52px; padding: 8px 16px 0 20px; }
 .space-sheet__spacer { flex: 1; }
-/* Over the panel, clear of the status bar's 32px. */
-.toasts { bottom: 48px; transition: bottom var(--motion-base) var(--ease-out); }
+/* Over the panel, clear of the status bar's 32px: 48px up with @burrow/ui's 20px inset. */
+:root { --toasts-lift: 28px; }
 /* Above the bulk bar while issues are picked, so a narrow window never puts one over the other. */
-body:has(.bulk-bar:not(.bulk-bar--leaving)) .toasts { bottom: 96px; }
+:root:has(.bulk-bar:not(.bulk-bar--leaving)) { --toasts-lift: 76px; }

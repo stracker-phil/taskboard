@@ -252,7 +252,7 @@ describe("useAppEvents page_command", () => {
 
   it("closes an open menu when a menu command runs", async () => {
     const run = vi.fn();
-    registerPageCommands([{ id: "test.menu", title: "Menu item", scope: "main", run }]);
+    registerPageCommands([{ id: "test.menu", title: "Menu item", scope: "main", aboveOverlays: true, run }]);
     render(<MenuHost />);
     act(() => openMenu([{ text: "Archive" }], { x: 20, y: 30 }, "Actions"));
     expect(screen.getByRole("menu")).toBeInTheDocument();
@@ -292,54 +292,54 @@ describe("useAppEvents page_command", () => {
       expect(run).toHaveBeenCalled();
     });
 
-    it("runs a command that has no key, because a menu click is deliberate", async () => {
+    it("runs Show Notifications, which a notification's button asks for", async () => {
+      const run = vi.fn();
+      renderHook(() => usePageAction("inbox.open", run));
+      await mountEvents();
+
+      pageCommand("inbox.open");
+
+      expect(run).toHaveBeenCalled();
+    });
+
+    it("skips a command that has no key", async () => {
       const run = vi.fn();
       renderHook(() => usePageAction("toolbar.meOptions", run));
       await mountEvents();
 
       pageCommand("toolbar.meOptions");
 
+      expect(run).not.toHaveBeenCalled();
+    });
+
+    it("runs a command that runs above overlays", async () => {
+      const run = vi.fn();
+      registerPageCommands([{ id: "test.menu", title: "Menu item", scope: "main", aboveOverlays: true, run }]);
+      await mountEvents();
+
+      pageCommand("test.menu");
+
       expect(run).toHaveBeenCalled();
     });
 
-    it("runs a bare-key command, because a menu click is deliberate", async () => {
+    it.each([false, undefined])("skips a command whose aboveOverlays is %s", async (aboveOverlays) => {
       const run = vi.fn();
-      registerPageCommands([{ id: "test.bare", title: "Bare", scope: "main", defaultBinding: "B", aboveOverlays: false, run }]);
+      registerPageCommands([{ id: "test.menu", title: "Menu item", scope: "main", aboveOverlays, run }]);
       await mountEvents();
 
-      pageCommand("test.bare");
-
-      expect(run).toHaveBeenCalled();
-    });
-
-    it("still skips a command whose condition does not allow it", async () => {
-      const run = vi.fn();
-      registerPageCommands([{ id: "test.bare", title: "Bare", scope: "main", when: () => false, aboveOverlays: false, run }]);
-      await mountEvents();
-
-      pageCommand("test.bare");
+      pageCommand("test.menu");
 
       expect(run).not.toHaveBeenCalled();
     });
 
-    describe("when its bare key is pressed", () => {
-      let removeKeys: () => void;
-      beforeEach(() => {
-        removeKeys = installPageKeys();
-      });
-      afterEach(() => removeKeys());
+    it("still skips a command above overlays whose condition does not allow it", async () => {
+      const run = vi.fn();
+      registerPageCommands([{ id: "test.menu", title: "Menu item", scope: "main", when: () => false, aboveOverlays: true, run }]);
+      await mountEvents();
 
-      it("does not run the command, while the same command runs from the menu", async () => {
-        const run = vi.fn();
-        registerPageCommands([{ id: "test.bare", title: "Bare", scope: "main", defaultBinding: "B", aboveOverlays: false, run }]);
-        await mountEvents();
+      pageCommand("test.menu");
 
-        await userEvent.keyboard("b");
-        expect(run).not.toHaveBeenCalled();
-
-        pageCommand("test.bare");
-        expect(run).toHaveBeenCalled();
-      });
+      expect(run).not.toHaveBeenCalled();
     });
   });
 
@@ -348,14 +348,14 @@ describe("useAppEvents page_command", () => {
       renderHook(() => useOverlay("popover"));
     });
 
-    it("runs a menu command, because a menu click is deliberate", async () => {
+    it("skips a command that does not run above overlays", async () => {
       const run = vi.fn();
-      registerPageCommands([{ id: "test.bare", title: "Bare", scope: "main", defaultBinding: "B", aboveOverlays: false, run }]);
+      registerPageCommands([{ id: "test.menu", title: "Menu item", scope: "main", run }]);
       await mountEvents();
 
-      pageCommand("test.bare");
+      pageCommand("test.menu");
 
-      expect(run).toHaveBeenCalled();
+      expect(run).not.toHaveBeenCalled();
     });
   });
 

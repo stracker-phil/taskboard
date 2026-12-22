@@ -1,7 +1,7 @@
 //! Puts the menu table for the current place up through Burrow's `MenuBar`.
 
-use burrow_tauri::menu::{KeyOverrides, MenuBar, Plan, PlanOptions, plan_with};
-use tauri::{AppHandle, Manager};
+use burrow_tauri::menu::{MenuBar, Plan};
+use tauri::{AppHandle, Manager, WindowEvent};
 
 use super::items::menus;
 use super::place::{self, Place};
@@ -9,27 +9,15 @@ use crate::bus::{self, Bus};
 
 /// The plan for `place`. Menu keys are fixed: page command ids differ from the menu's `page:` ids, so the
 /// owner's bindings don't reach the menu.
-pub(super) fn plan_for(app: &AppHandle, place: &Place, options: PlanOptions) -> Plan {
-    let commands = app.state::<Bus>();
-    plan_with(
-        &menus(place),
-        &commands.available(app),
-        &KeyOverrides::new(),
-        options,
-    )
-}
-
-fn options(bar: &MenuBar) -> PlanOptions {
-    PlanOptions {
-        keys_paused: bar.keys_paused(),
-    }
+pub(super) fn plan_for(app: &AppHandle, bar: &MenuBar, place: &Place) -> Plan {
+    bar.plan(&menus(place), &app.state::<Bus>().available(app))
 }
 
 /// Puts the menu bar up before there is a place; called once from `setup`, on the main thread.
 pub fn show_first(app: &AppHandle) {
     let bar = MenuBar::new();
     let turn = bar.begin();
-    bar.show(app, turn, plan_for(app, &Place::default(), options(&bar)));
+    bar.show(app, turn, plan_for(app, &bar, &Place::default()));
     app.manage(bar);
 }
 
@@ -39,8 +27,19 @@ pub fn refresh(app: &AppHandle) {
         let bar = app.state::<MenuBar>().inner().clone();
         let turn = bar.begin();
         let place = place::read(&app).await;
-        bar.show(&app, turn, plan_for(&app, &place, options(&bar)));
+        bar.show(&app, turn, plan_for(&app, &bar, &place));
     });
+}
+
+/// Wakes keys a recording left resting, when its window loses the focus, closes or goes away.
+pub fn wake_keys_on(app: &AppHandle, event: &WindowEvent) {
+    // A window event can come before the first bar is managed.
+    if app
+        .try_state::<MenuBar>()
+        .is_some_and(|bar| bar.wake_keys_on(event))
+    {
+        refresh(app);
+    }
 }
 
 /// A clicked check item keeps its mark until the command's refresh says otherwise; ids the bus doesn't know

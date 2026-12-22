@@ -275,12 +275,12 @@ mod tests {
     }
 
     #[test]
-    fn an_unreadable_save_target_converts_to_an_io_error_naming_the_path() {
+    fn an_unreadable_save_target_converts_to_an_io_error_naming_the_file() {
         let err = AppError::from(SaveError::Unreadable("/tmp/demo/settings.json".into()));
         assert_eq!(err.kind(), ErrorKind::Io);
         assert_eq!(
             err.to_string(),
-            "File error: /tmp/demo/settings.json could not be read or moved aside, so it is not overwritten"
+            "File error: settings.json could not be read or moved aside, so it is not overwritten"
         );
     }
 

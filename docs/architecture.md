@@ -37,12 +37,12 @@ These rules hold everywhere in the code. Keep them when you change things.
     nothing in the repo carries real data ([`demo-data.md`](../.claude/rules/demo-data.md)).
 12. **Local first** ([ADR 0020](adr/0020-jira-site-and-atlassian-gateway-are-the-hosts.md)): offline by default, network only
     to listed hosts, tokens in the Keychain. `tests/no_network.rs` (Burrow's `no_network`) allows `reqwest` as the
-    only declared network crate and `reqwest` and `hyper` as the resolved ones.
+    only declared network crate and `reqwest`, `hyper` and `rustls` as the resolved ones.
 13. **Shared code comes from Burrow** ([ADR 0077](adr/0077-shared-code-comes-from-burrow.md)): `@burrow/ui`,
     `burrow-core` and `burrow-tauri` at a pinned tag; Taskboard keeps one thin wrapper where it adds its texts,
     log, store or `AppError`, never a copy. Among them: the main window's show, hide and page commands
     (`burrow_tauri::window::MainWindow`, wrapped in `window/mod.rs`), private files (`burrow_core::fs::write_new`
-    for the Quick Look copy), the activity column's `Splitter` and `usePaneSize`, `withBinding` (Shortcuts),
+    for the Quick Look copy), the activity column's `Splitter` and `usePaneSize`,
     `revealIn` (Board, inbox), the Status page's `StatusGroup` types, the comment field's `MarkdownEditor`
     (`@burrow/ui/markdown`, CodeMirror), the usage log (`usage`) and `copyWithToast`.
 
@@ -73,7 +73,7 @@ These rules hold everywhere in the code. Keep them when you change things.
   the rest; a line that is no known message is answered with `IpcError::unknown_request()` and logged by serde's
   error class only, never its text.
 - **State opens once the log runs.** `app.rs` registers Burrow's `log::after_logging` right after the log
-  plugins and opens `AppState` there, so a store that moves a broken file aside, or a database that fails, says
+  plugin and opens `AppState` there, so a store that moves a broken file aside, or a database that fails, says
   so in the log; a failure ends the launch with "Taskboard can't start" on stderr.
 - **Launch requests wait for the page.** `launch.rs` sends each `LaunchEvent` through Burrow's `LaunchQueue`:
   held until the page's `launch` listener is in place and it calls `launch_listen`, then emitted to the main
@@ -139,7 +139,7 @@ Target layout; folders appear with the code that needs them.
 ```
 src-tauri/
   src/main.rs lib.rs         entry; identity (IDENTIFIER, APP_NAME, LINK_SCHEME), argv, then app::start
-  src/app.rs handlers.rs     Tauri builder (the log plugins, `AppState` opened after them, the navigation guard); every registered
+  src/app.rs handlers.rs     Tauri builder (the log plugin, `AppState` opened after them, the navigation guard); every registered
                              command (the install list)
   src/commands.rs launch.rs  settings, key bindings, UI state, links, logs; launch events held for the page
                              (Burrow's `launch`)
